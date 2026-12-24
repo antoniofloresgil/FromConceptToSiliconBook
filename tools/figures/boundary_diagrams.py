@@ -4,39 +4,11 @@ import argparse
 from pathlib import Path
 from architecture import Drawing, outputs, BLUE, GREEN, INK, ORANGE
 
-NAMES = ['debug-access-path', 'debug-soc-integration', 'interface-timing-budget']
-
-
-def access_path():
-    d = Drawing(NAMES[0], 'Debug access: one entry, three ways into the system',
-                'The transport carries requests; the Debug Module decides what reaches the hart or the bus', 610)
-    d.box(28, 95, 200, 76, 'GDB', 'symbols, source')
-    d.box(262, 95, 200, 76, 'Debug server', 'such as OpenOCD')
-    d.box(496, 95, 170, 76, 'Probe', 'host link to JTAG')
-    d.box(700, 95, 232, 76, 'JTAG DTM', 'on-chip transport')
-    for a, b in [(228, 262), (462, 496), (666, 700)]:
-        d.path(f'M{a} 133H{b}')
-    d.box(300, 235, 360, 70, 'Debug Module', 'dmcontrol, dmstatus, commands')
-    d.path('M816 171V270H660')
-    d.text(828, 225, 'DMI', size=18)
-    d.box(28, 370, 250, 66, 'Halt / resume', 'run control', color=ORANGE)
-    d.box(355, 370, 250, 66, 'Abstract commands', 'registers, small programs')
-    d.box(682, 370, 250, 66, 'System Bus Access', 'memory without the hart', color=GREEN)
-    d.path('M480 305V370')
-    d.path('M400 305V338H153V370', ORANGE, dashed=True)
-    d.path('M560 305V338H807V370', GREEN)
-    d.box(28, 500, 250, 76, 'RISC-V hart', 'Debug Mode, dpc, dcsr', kind='cpu')
-    d.box(355, 500, 250, 76, 'Debug ROM', 'and program buffer', color=GREEN, kind='memory')
-    d.box(682, 500, 250, 76, 'SoC interconnect', 'RAM and peripherals', kind='interconnect')
-    d.path('M153 436V500', ORANGE, dashed=True)
-    d.path('M480 436V500')
-    d.path('M355 538H278', GREEN)
-    d.path('M807 436V500', GREEN)
-    d.save()
+NAMES = ['debug-soc-integration', 'interface-timing-budget']
 
 
 def soc_integration():
-    d = Drawing(NAMES[1], 'Debug integration for a single-hart SoC',
+    d = Drawing(NAMES[0], 'Debug integration for a single-hart SoC',
                 'Conceptual execution-based debug • the dashed frame marks the JTAG clock domain', 600)
     d.rect(28, 90, 400, 130, ORANGE, fill='white', dash=True)
     d.text(44, 116, 'TCK domain', size=18)
@@ -65,7 +37,7 @@ def soc_integration():
 
 
 def timing_budget():
-    d = Drawing(NAMES[2], 'One clock period, shared across an interface',
+    d = Drawing(NAMES[1], 'One clock period, shared across an interface',
                 'Constraints tell the block how much of the period is already spent outside it', 520)
     d.rect(330, 90, 300, 180, BLUE, fill='white')
     d.text(480, 116, 'Block under analysis', size=18, anchor='middle')
@@ -87,7 +59,7 @@ def timing_budget():
     d.save()
 
 
-for draw in (access_path, soc_integration, timing_budget):
+for draw in (soc_integration, timing_budget):
     draw()
 
 

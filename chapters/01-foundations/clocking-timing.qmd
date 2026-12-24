@@ -4,7 +4,7 @@ A design that simulates correctly can still fail on a board, because nobody told
 
 The reset-release and bit-synchronizer modules built here are simulated by `python labs/run.py run foundations` in the [laboratory package](../../appendices/reproducible-labs.qmd). A digital run shows the protocol working; it cannot measure metastability, and the chapter says where that limit matters.
 
-## Concepts
+## Concepts {#clocking-timing-concepts}
 
 Digital hardware is only synchronous when a timing contract makes it synchronous. SystemVerilog can describe a register with `always_ff @(posedge clk)`, but that syntax creates no physical clock network and says nothing about how fast the circuit must run. The contract connects three levels of design:
 
@@ -50,6 +50,12 @@ Signals should cross between unrelated domains only through a deliberate clock-d
 | Multi-bit data with control | Handshake with stable payload | Source must hold payload until accepted |
 | Independent streaming clocks | Asynchronous FIFO with Gray-coded pointers | Requires correct pointer synchronization and overflow/underflow policy |
 | Related clocks with known phase | Explicit generated-clock constraints | Relationship must be true in hardware, not assumed |
+
+: Clock-domain crossing mechanisms and their limits {#tbl-clocking-timing-clock-domain-crossing-mechanisms}
+
+@fig-clocking-crossing-chooser maps each kind of crossing to its mechanism and limit.
+
+![What crosses a domain boundary decides the mechanism: a slowly changing bit, a pulse, multi-bit data with control, a streaming interface or related clocks. Each mechanism has a limit to design around.](../../figures/clocking-crossing-chooser.svg){#fig-clocking-crossing-chooser width=100% fig-alt="Five kinds of crossing linked to a mechanism and its limit"}
 
 Metastability cannot be eliminated by RTL. What a synchronizer does is lower the probability that a metastable first-stage output propagates; the first flip-flop itself stays unpredictable. The architecture therefore has to tolerate the synchronizer's latency, and the verification plan tests the protocol, since a digital simulation will never display analog metastability.
 
@@ -97,6 +103,10 @@ T_{cq,min} + T_{comb,min} + T_{route,min} \geq T_{hold} + T_{uncertainty} + T_{s
 $$
 Hold failures are not repaired by reducing the clock frequency. They are minimum-delay failures caused by paths that are too fast relative to the clock arrival relationship. Typical repairs add delay, buffer the data path, adjust clock skew within the clock methodology, or change logic deliberately. A design can meet setup timing and still fail hold timing; both reports are required.
 
+@fig-clocking-setup-hold-timing draws the two inequalities as races against the clock.
+
+![Setup and hold for one register-to-register path. For setup, the slowest data path plus the setup requirement and margin must fit in the clock period; for hold, the fastest data path must outlast the hold requirement at the same edge. The drawing is not to scale.](../../figures/clocking-setup-hold-timing.svg){#fig-clocking-setup-hold-timing width=100% fig-alt="A setup timeline with path terms, slack and setup requirement, and a hold timeline with hold slack"}
+
 ### Slack, corners and modes {#slack-corners-and-modes}
 
 The same path has different delays across process, voltage and temperature corners. Slow cells at low voltage and high temperature often stress setup; fast cells at high voltage and low temperature can stress hold. Libraries encode relevant timing information, and a complete ASIC flow analyzes the required corners and modes. FPGA tools similarly model the selected device and speed grade.
@@ -112,6 +122,8 @@ Timing results must state the implementation context:
 | Worst setup and hold slack | Shows whether both requirements are met |
 | Unconstrained paths and exceptions | Reveals timing that was not checked normally |
 
+: Context that every timing result must record {#tbl-clocking-timing-context-every-timing-result}
+
 An FPGA slack at one speed grade and an ASIC slack at another corner measure different physical situations, so only runs with the same stated assumptions are comparable.
 
 ## From RTL to constraints
@@ -125,6 +137,8 @@ Make a clock/reset table before entering tool commands. For each clock, identify
 | `clk_sys` | Board oscillator or PLL | 100 MHz | Core/interconnect | Primary clock | Reset release synchronized to `clk_sys` |
 | `clk_uart` | Clock-enable, not a new clock | 16× baud tick | UART logic | Derived enable in `clk_sys` domain | Follows `clk_sys` reset |
 | `clk_ext` | External device | Device interface | Asynchronous unless characterized | No assumed relation | Synchronize controls/data protocol |
+
+: Template for a clock and reset inventory {#tbl-clocking-timing-template-clock-reset-inventory}
 
 Prefer a clock enable to fabricating a slow local clock for simple rate division. A clock enable keeps logic in one domain and avoids unnecessary generated-clock and CDC complexity:
 
@@ -203,6 +217,8 @@ Three related terms are often confused:
 | Clock latency | Delay from source definition to a sequential clock pin | Changes the absolute arrival time; after CTS it is part of the clock-path report |
 | Clock skew | Difference in latency at two sequential clock pins | Changes time available for setup and hold on their data path |
 | Jitter | Edge-to-edge variation of a clock source | Reduces the reliable timing budget and is modeled as uncertainty/margin |
+
+: Clock quality terms and their consequence for timing {#tbl-clocking-timing-clock-quality-terms-consequence}
 
 Before clock-tree synthesis, an implementation can use an ideal clock model. That is useful for logical optimization, but it cannot expose the actual latency/skew caused by buffers and wires. After CTS, clocks are propagated through the generated tree and timing analysis uses their physical arrival information. A path that passes with an ideal clock can fail after CTS; a path that passes after CTS can still fail after detailed routing and extraction.
 
@@ -341,6 +357,10 @@ endmodule
 
 Each clock domain needs its own release synchronizer. The design must tolerate the additional two-cycle delay and prevent protocols from interpreting the release difference between domains as a valid transaction.
 
+@fig-clocking-synchronizer-circuits draws the two circuits above.
+
+![A two-flop bit synchronizer for a level signal and a reset-release synchronizer with asynchronous assertion. The first flip-flop may be metastable, the second is the first value the logic may use, and each clock domain needs its own release synchronizer. Neither carries a multi-bit word or a short pulse.](../../figures/clocking-synchronizer-circuits.svg){#fig-clocking-synchronizer-circuits width=100% fig-alt="Two flip-flops in series crossing a clock domain boundary and two flip-flops with an asynchronous reset"}
+
 A word that crosses between two clocks needs more than synchronizers: it needs storage and a rule for who owns each slot. @sec-async-fifo builds that crossing once ready/valid transfer and FIFO capacity have been introduced.
 
 ## Verification and analysis
@@ -388,6 +408,8 @@ A transaction channel contains forward data/valid paths and a backward capacity 
 | Memory result and tag to consumer | Preserve item correspondence | Are data and metadata captured under the same contract? |
 | Clock enable to register | Update only on the specified cycle | Does enable timing meet the mapped cell requirement? |
 
+: Timing questions for a transaction interface {#tbl-clocking-timing-timing-questions-transaction-interface}
+
 The iterative arithmetic unit in the microarchitecture chapter takes several cycles, but its accumulator feedback is used at **every** work edge. It is therefore an ordinary single-cycle timing path. An operation taking 32 cycles does not justify declaring its internal adder a 32-cycle multicycle path.
 
 A real multicycle exception requires a specific launch/capture schedule and proof that intermediate capture edges cannot use changing data. Review setup and hold implications together. Prefer an explicit clock enable and a documented schedule to an exception chosen solely to remove a report violation.
@@ -421,7 +443,7 @@ So make a prediction before any tool runs. Which path is longer? Does it fit? Wh
 
 Do not move the 10 ns in the meantime. A target adjusted to match the result can no longer tell you whether the design is good enough.
 
-## Hands-on Experiments
+## Hands-on Experiments {#clocking-timing-hands-on-experiments}
 
 ### Experiment 1: create and audit an SDC file
 

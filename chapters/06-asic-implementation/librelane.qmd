@@ -1,6 +1,6 @@
 # Integrated ASIC Flow with LibreLane {#sec-librelane}
 
-## Concepts
+## Concepts {#librelane-concepts}
 
 LibreLane is open-source infrastructure for building and running digital ASIC implementation flows. It is the maintained successor to the OpenLane 2 codebase, now under the stewardship of the FOSSi Foundation. Rather than replacing the tools studied in the preceding chapter, it coordinates them: a reference flow named **Classic** runs a design through Yosys, OpenROAD, Magic, KLayout, Netgen and a set of checks to obtain a GDSII for suitable digital designs [@librelaneClassic].
 
@@ -17,6 +17,8 @@ The result is a useful division of responsibilities:
 | OpenROAD | Floorplan, power grid, placement, CTS, routing, extraction and timing |
 | Magic, KLayout and Netgen | Stream-out and physical verification activities supported by the PDK |
 | LibreLane run directory | Preserve states, reports, metrics and resolved settings |
+
+: Layers of the implementation flow and their responsibilities {#tbl-librelane-layers-implementation-flow-responsibilities}
 
 LibreLane therefore makes a flow repeatable; it does not make an incorrect specification correct or make a PDK production-qualified. Every timing constraint, macro view, I/O assumption, physical-verification result and tapeout requirement still needs engineering review.
 
@@ -35,6 +37,8 @@ The preceding chapter used OpenROAD directly so that every floorplan, placement,
 | Best use | Learning, experiments, unusual physical flows | Repeated hardening, CI, shared projects and conventional macros |
 | Main artifact | Tcl, OpenDB/DEF checkpoints and hand-written reports | Resolved configuration, step states, metrics, reports and final views |
 | Main danger | Missing a dependency or an implementation stage | Treating defaults and green logs as a sign-off decision |
+
+: Direct OpenROAD compared with the LibreLane Classic flow {#tbl-librelane-direct-openroad-compared-librelane}
 
 Use direct OpenROAD when the sequence itself is the subject of the work. Use LibreLane when the main question is whether a defined SystemVerilog block can be hardened reproducibly with a known PDK and a conventional flow. A mature project often uses both: investigation in a direct Tcl prototype and stable regression runs through LibreLane.
 
@@ -131,6 +135,8 @@ At minimum, a synchronous digital macro needs the following:
 | `CLOCK_PERIOD` | Clock period in ns | `10.0` |
 | `PDK` | Manufacturing PDK, if overriding the default | `sky130A` |
 | `STD_CELL_LIBRARY` | Standard-cell family, if overriding the default | `sky130_fd_sc_hd` |
+
+: Variables of the minimum LibreLane configuration {#tbl-librelane-variables-minimum-librelane-configuration}
 
 Variables can be scoped to a PDK or standard-cell library. That is useful when the same RTL is evaluated in several technologies. LibreLane evaluates a nested `pdk::sky130A` section only for that PDK and a nested `scl::...` section only for the matching cell library. Simple expressions can derive a placement density from a core-utilization target [@librelaneConfiguration].
 
@@ -266,6 +272,8 @@ LibreLane resolves configuration, checks the PDK and source files, then drives t
 | Clock/routing | CTS, setup/hold repair, global/detailed routing, antenna checks | CTS metrics, route DRCs, post-route timing |
 | Sign-off support | RC extraction, multi-corner STA, stream-out, DRC, LVS, XOR/density as supported | GDSII, DRC/LVS reports and manufacturability summary |
 
+: Flow regions, representative work and the evidence to review {#tbl-librelane-flow-regions-representative-work}
+
 The Classic flow's step list is public and should be consulted for the installed release. A project can disable or substitute a step only when it has a documented reason and an equivalent verification plan [@librelaneClassic].
 
 ### Step 5: inspect the result, as the exit code is not enough
@@ -320,6 +328,8 @@ At the end of a run, commit the small inputs: the YAML configuration, pin-order 
 | Verification result | DRC, LVS, antenna and density status, with justified waivers |
 | Reproduction command | Exact command and run tag |
 
+: Items of the implementation record and their example evidence {#tbl-librelane-items-implementation-record-example}
+
 ## How LibreLane maps configuration to implementation
 
 ### Configuration layering
@@ -327,6 +337,10 @@ At the end of a run, commit the small inputs: the YAML configuration, pin-order 
 The apparent simplicity of a four-line configuration can be misleading. LibreLane resolves values in layers: the built-in flow defines defaults; the PDK and cell library define technology-specific values; the user design file supplies intent; command-line flags make temporary overrides. The final configuration is immutable for the run, which prevents an individual step from silently redefining the project contract [@librelaneArchitecture].
 
 This layering allows a common SystemVerilog design to be evaluated under several PDKs while keeping technology-specific facts in the appropriate place. It also means that a local YAML file does not need to reproduce every PDK default. Specify values that express design intent--clock, sources, core utilization, macro placement, pin plan and justified overrides--and inspect `resolved.json` for the rest.
+
+@fig-librelane-config-layers shows the four layers of the resolved configuration.
+
+![LibreLane resolves the built-in flow defaults, the PDK and cell library values, the design file and command-line overrides, in that order of increasing priority, into an immutable resolved.json for the run. Write design intent in the design file and inspect resolved.json for the rest.](../../figures/librelane-config-layers.svg){#fig-librelane-config-layers width=100% fig-alt="Four configuration layers feeding resolved.json"}
 
 ### States, steps and checkpoints
 
@@ -361,6 +375,8 @@ For example, a project might disable a stream-out tool only when the selected PD
 | DRC/LVS/antenna errors | Specific checker report and layout viewer | Technology, routing, stream-out or connectivity issue | Repair upstream input and rerun affected flow stages |
 | Different results on another machine | `resolved.json`, environment and PDK metadata | Different tool/PDK versions or a missing input | Pin environment and rerun from clean checkout |
 
+: LibreLane debugging observations, where to look and likely cause {#tbl-librelane-librelane-debugging-observations-where}
+
 ## Reading a LibreLane run
 
 ### Treat the run directory as engineering evidence
@@ -375,6 +391,12 @@ A complete run contains far more useful information than its final GDSII. LibreL
 | State/checkpoint | Captures the views that allow a later step or GUI to reopen the design | What was the placed/routed design when the failure happened? |
 | Metrics | Supplies comparable values for design-space exploration and CI | Did an RTL change worsen area or slack? |
 | Final views | Gives DEF, GDSII, netlist, SPEF and other physical handoff products | What exactly was exported? |
+
+: Run evidence, why it matters and the question it answers {#tbl-librelane-run-evidence-why-matters}
+
+@fig-librelane-run-evidence shows how states and evidence accumulate along a run.
+
+![A LibreLane run is a chain of steps, each consuming and extending a state, and each leaving logs, reports, checkpoints, metrics and final views under its run tag. The step names are grouped here, and the directory names depend on the release.](../../figures/librelane-run-evidence.svg){#fig-librelane-run-evidence width=100% fig-alt="Five flow steps and six kinds of evidence kept for each run tag"}
 
 Start at the earliest failing checker, not at the last line of the console. For example, a final hold checker failure can be investigated through the post-route STA report, extracted parasitics and routed state. An LVS failure should be investigated through the corresponding Netgen, extraction and stream-out logs. A later checker often reports the symptom; the earlier step tells you the cause.
 
@@ -413,6 +435,8 @@ LibreLane is especially useful in CI because the resolved configuration and metr
 | Physical | No unreviewed route, DRC, LVS or antenna errors | Preserves manufacturing legality evidence |
 | QoR trend | Area and negative slack stay within reviewed limits | Detects regressions that still technically complete |
 
+: Quality gates for continuous integration {#tbl-librelane-quality-gates-continuous-integration}
+
 Thresholds should be project-specific. A small educational accumulator can require zero violations; a larger SoC may permit a temporary, documented waiver during development but must clear it before tapeout. CI should publish reports and resolved configuration so a reviewer can distinguish a real improvement from an environment change.
 
 ## From the LibreLane GDSII to a tapeout review
@@ -431,7 +455,7 @@ Before declaring the accumulator or a larger SystemVerilog block fabrication-rea
 
 The Google/SkyWater open PDK made the technology collateral inspectable, and open MPW programmes demonstrated that community designs could be fabricated. It does not turn a local flow result into a standing right to manufacture. Use the foundry or shuttle's current rules and acceptance process together with the evidence produced by LibreLane.
 
-## Hands-on Experiments
+## Hands-on Experiments {#librelane-hands-on-experiments}
 
 For a book-wide IP example, use the common source/configuration manifest in @sec-complete-case. Its measured ASIC route uses direct OpenROAD and KLayout, and no LibreLane run is claimed. A managed-flow extension should consume the same three RTL modules and baseline parameters, declare a compatible PDK/library/SDC profile, and regenerate every result. Do not transplant the Nangate45 area/power/timing into a SKY130 LibreLane report or infer sign-off from the existing GDS readback.
 

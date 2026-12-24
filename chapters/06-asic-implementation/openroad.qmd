@@ -1,6 +1,6 @@
 # Physical Design with OpenROAD {#sec-openroad}
 
-## Concepts
+## Concepts {#openroad-concepts}
 
 OpenROAD is an open-source application for the physical implementation of digital integrated circuits. Its purpose is to take a synthesizable hardware design and the views supplied by a technology, then produce a placed and routed layout that can be checked for manufacturing. The project was launched in June 2018 within DARPA's IDEA programme; its name expands to *Foundations and Realization of Open, Accessible Design*. The original objective was ambitious: an autonomous, no-human-in-the-loop RTL-to-GDSII flow with a turnaround close to 24 hours [@openroadProject].
 
@@ -19,6 +19,8 @@ There are two practical ways to harden a SystemVerilog block with this ecosystem
 | Control | Every command, checkpoint and repair point is visible | Flow selects and sequences documented stages |
 | Main risk | The author must maintain all technology details and stage ordering | Defaults can obscure a physical decision unless reports/configuration are reviewed |
 | Common practice | Prototype a command sequence, then keep it in version control | Run the stabilized configuration in CI and compare QoR reports |
+
+: Direct OpenROAD compared with the LibreLane-managed flow {#tbl-openroad-direct-openroad-compared-librelane}
 
 For a small block, direct OpenROAD is the best way to learn why a floorplan, PDN or clock tree is needed. For a larger design, the LibreLane option reduces accidental variation. A robust project can use both: develop and debug a Tcl experiment directly, then transfer the justified parameters into the managed configuration. The LibreLane chapter describes its project structure and commands. With either approach, you still read the timing, routing and physical-verification reports.
 
@@ -41,6 +43,8 @@ OpenROAD contains engines for the central digital back-end tasks:
 | Routing | Global routing and TritonRoute detailed routing | Connect nets with legal tracks, wires and vias |
 | Finishing | Extraction, antenna checks, fill support and reports | Prepare physical data for final verification |
 
+: OpenROAD activities and the engines that provide them {#tbl-openroad-openroad-activities-engines-provide}
+
 Turning RTL into a tapeout takes more than running the application. It needs a PDK, characterized cell libraries, realistic timing and I/O constraints, a power intent, and decisions about the die, pins, macros and packaging. In particular, a foundry's final DRC/LVS deck, pad-ring requirements, ESD rules, package co-design and acceptance review remain separate steps. OpenROAD is an implementation engine, and its output is validated in the context of the target technology.
 
 ### The views that join RTL to geometry
@@ -58,6 +62,12 @@ The same design appears in several forms during implementation. Understanding th
 | SDC | Clocks, I/O delays, uncertainties and timing exceptions | Static timing analysis |
 | SPEF | Extracted resistance and capacitance | Post-route timing and power analysis |
 | GDSII | Exact polygons for all relevant layers | Layout viewing, physical verification and tapeout handoff |
+
+: Views that join RTL to geometry and who uses them {#tbl-openroad-views-join-rtl-geometry}
+
+@fig-openroad-views-matrix shows which activity uses which view.
+
+![The views of the table above against four groups of activities: simulation and synthesis, timing analysis, placement and routing, and verification and hand-off. A dot marks the primary use; mismatched Liberty, LEF and GDSII views can give a run that looks successful and is invalid.](../../figures/openroad-views-matrix.svg){#fig-openroad-views-matrix width=100% fig-alt="A grid of nine views against four activities with dots for primary use"}
 
 Liberty and LEF are complementary. A Liberty file can tell the timer that a NAND gate is fast enough, but it does not tell the placer how wide the gate is or where its pins are. A LEF can describe those pins and the routing blockages but says nothing about delay. Supplying mismatched Liberty, LEF and GDSII views is a frequent cause of apparently successful but invalid runs. Freeze their PDK and library revision together.
 
@@ -177,7 +187,7 @@ openroad -gui -db results/placed.odb
 
 The command-line application supports a Tcl interface and limited Python support. Tcl is the correct choice for the full physical flow; Python support is primarily for database operations [@openroadApplication].
 
-### Constraints are part of the design
+### Constraints are part of the design {#openroad-constraints-are-part-of-the-design}
 
 A module named `clk` is not a clock until the timing model says so. The minimum useful SDC defines a clock and input/output assumptions. For a 10 ns clock with one nanosecond of uncertainty:
 
@@ -517,6 +527,10 @@ A smaller area alone is not a physical improvement. A valid comparison keeps the
 
 Physical-design failures are information. The correct response is to locate the first stage where the design becomes invalid, then repair the relevant input.
 
+@fig-openroad-failure-triage orders the symptoms by the stage that usually owns them.
+
+![Common symptoms grouped by the flow stage that usually owns the repair, each with its first check. Locate the first stage where the design becomes invalid, then change one input and compare with the baseline.](../../figures/openroad-failure-triage.svg){#fig-openroad-failure-triage width=100% fig-alt="Five flow stages with their characteristic symptoms and first checks"}
+
 | Symptom | Likely cause | First checks | Typical correction |
 | --- | --- | --- | --- |
 | Cells cannot be linked | Netlist and Liberty use different cell names or libraries | `check_setup`, synthesis log | Use matching Liberty/LEF/Verilog views |
@@ -527,6 +541,8 @@ Physical-design failures are information. The correct response is to locate the 
 | Hold failure after CTS | Fast data path relative to clock arrival | Minimum-delay report | Apply hold repair; never hide it with an unjustified exception |
 | Repeated antenna/DRC markers | Routing/resource or rule issue | Detailed-route report and GUI markers | Use PDK-approved repair, change route/floorplan |
 | Great reports but no fabrication path | Missing sign-off, pads, package, or accepted PDK flow | Tapeout checklist | Complete integration and foundry requirements |
+
+: Failure symptoms, likely causes, first checks and corrections {#tbl-openroad-failure-symptoms-likely-causes}
 
 ## The accelerator at this stage: a slower clock does not help {#sec-accelerator-hold}
 
@@ -539,13 +555,15 @@ On the FPGA, lowering the clock to 75 MHz was a valid way out. Here is the same 
 | 100 MHz | +4.56402 ns | −0.01845 ns | 48 |
 | 75 MHz | +7.89736 ns | −0.01845 ns | 48 |
 
+: A slower clock changes setup and leaves hold as it was {#tbl-accelerator-slower-clock}
+
 Setup improves by the 3.33 ns added to the period. Hold does not move by a single digit.
 
 The failing path shows why. It starts at the input `m_bvalid`, crosses two gates and reaches a register after 0.236 ns. The clock edge arrives there late, through three levels of buffers. With clock uncertainty and the register's own hold time added, the old value must stay stable until 0.255 ns. The new value comes 18 ps too soon. Launch and capture belong to the *same* clock edge, so the period never enters the calculation.
 
 A setup failure asks for less work per cycle or more time. A hold failure asks for a slower path, or a clock that arrives sooner. Before reading on, decide what you would change in this layout, and which of your other results the change could spoil. @sec-accelerator-repair shows one answer. The values come from a controlled rerun; @sec-complete-closure also keeps the earlier implementation it was compared with.
 
-## Hands-on Experiments
+## Hands-on Experiments {#openroad-hands-on-experiments}
 
 After the accumulator study, follow @sec-complete-case to implement the same dot-product IP used by the book's verification and Wally firmware activities. It has its own locked maximum-256 configuration, Nangate45 placement/CTS/routing, extracted timing/vectorless power and KLayout GDSII stream-out/readback. Use those actual block results to distinguish an implemented layout from timing/foundry qualification.
 
@@ -575,7 +593,7 @@ Return to the baseline floorplan and reduce the clock period in 1 ns steps. Iden
 
 Make a `README` for the run containing the OpenROAD version, host/container identity, PDK commit, library/corner, RTL commit, complete SDC, command line, configuration variables and a report summary. A peer should be able to reproduce the same `DEF` and explain any remaining differences caused by tool nondeterminism or environment changes.
 
-## Further reading
+## Further reading {#openroad-further-reading}
 
 The official OpenROAD documentation is the command reference for the installed release. Its built-in `man` pages and online module pages should take priority over old blog posts and command snippets. The project documents examples from synthesizable RTL through detailed routing for Nangate45 and SKY130HD technologies, which are useful references when adapting a direct Tcl flow [@openroadApplication]. The next chapter, @sec-openroad-study, runs a measured campaign on the same accumulator and turns its failures into a closure method; the LibreLane chapter then returns to a managed flow that packages a similar sequence for repeated runs.
 

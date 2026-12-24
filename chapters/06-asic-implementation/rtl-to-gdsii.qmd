@@ -1,6 +1,6 @@
 # From SystemVerilog RTL to GDSII {#sec-rtl-gdsii}
 
-## Concepts
+## Concepts {#rtl-to-gdsii-concepts}
 
 An ASIC flow translates a verified hardware description into the geometric layers from which a foundry makes masks and wafers. The source is ordinary **SystemVerilog RTL**: modules, parameters, clock/reset contracts, assertions and a top-level interface. Unlike an FPGA implementation, it must be mapped to the transistors and interconnect layers of one specific manufacturing process.
 
@@ -14,6 +14,10 @@ The process design kit (PDK) is the contract between the designer and the foundr
 
 The final GDSII is necessary, and a chip is ready only when more is in place. The tapeout decision also needs clean physical-verification results, a reviewed timing and power budget, the required package and pad-ring integration, and the foundry's current submission requirements. A successful run is therefore a reproducible evidence package, and the layout file is one part of it.
 
+@fig-rtl-to-gdsii-evidence-package shows what a tapeout decision needs besides the layout.
+
+![The inputs of a tapeout decision: the GDSII layout, clean physical verification, a reviewed timing and power budget, package and pad-ring integration, and the current requirements of the foundry. The layout file is necessary but not sufficient.](../../figures/rtl-to-gdsii-evidence-package.svg){#fig-rtl-to-gdsii-evidence-package width=100% fig-alt="Five inputs converging on a tapeout decision"}
+
 | Stage | Main question | Typical result |
 | --- | --- | --- |
 | RTL and constraints | Does the intended synchronous design behave correctly? | SystemVerilog, tests and SDC |
@@ -22,6 +26,8 @@ The final GDSII is necessary, and a chip is ready only when more is in place. Th
 | Placement and CTS | Can cells and clocks meet the physical objectives? | Placed database and clock tree |
 | Routing and extraction | Can all nets be connected with real wires and vias? | Routed DEF/GDS and SPEF parasitics |
 | Sign-off | Is the result legal and electrically consistent? | DRC/LVS/antenna, STA and reports |
+
+: Stages of the RTL-to-GDSII flow, their question and result {#tbl-rtl-to-gdsii-stages-rtl-gdsii-flow}
 
 ## From 28 lines to a checked layout {#sec-small-asic}
 
@@ -57,6 +63,8 @@ The slowest signal starts at input `A[1]` and ends at the `Overflow` register. I
 | **Signal is needed** | **1.0074** |
 | **Setup slack** | **+0.0627** |
 
+: Where the time goes on the accumulator's longest path {#tbl-small-asic-longest-path}
+
 The signal arrives 63 ps early. This layout could therefore run with a period of about 0.937 ns, close to **1.07 GHz**, under the same assumptions. Printed values are rounded, so the last digit may not add up.
 
 Look at the wires: they add 2 ps directly. In a block 29 µm wide, the cells decide the speed. In a large chip, the wires often do.
@@ -71,6 +79,8 @@ Before the clock tree was built, every timing check passed. Then the tool insert
 | Real clock tree | +96.2 | **−48.8** |
 | After repair | +70.6 | +31.2 |
 | Routed, wires extracted | +62.7 | +32.6 |
+
+: Setup and hold slack at each stage of the accumulator {#tbl-small-asic-slack-stages}
 
 The late clock helped the longest path and broke the shortest one. The repair slowed the short paths down with 13 buffers. One of them sits on the longest path, because the `Overflow` register is also reached by a short one. It costs 28 ps there. Timing repairs are trades.
 
@@ -93,6 +103,8 @@ The library knows the energy of each cell when it switches. It cannot know how o
 | Assumed: 0.1 transitions per cycle on every signal | 249 |
 | Recorded: random operands in the gate simulation | 663 |
 
+: Estimated power for assumed and recorded activity {#tbl-small-asic-power}
+
 The result changes by a factor of 2.7, and neither number is wrong. Random operands on every cycle are a demanding workload. A power figure without its activity is only half a result. The recorded figure is still an estimate: this simulation has no gate delays, so it misses the brief extra transitions that real gates produce.
 
 ### Ask for more speed
@@ -105,6 +117,8 @@ Now change only the requested period and run the flow again:
 | 0.90 | 307.8 | 739 | −0.02 | +31.9 | **missed** |
 | 0.80 | 339.1 | 888 | −18.5 | −47.2 | **missed** |
 | 0.70 | 356.7 | 1,090 | −49.6 | −47.6 | **missed** |
+
+: The accumulator at shorter clock periods {#tbl-small-asic-faster-clock}
 
 The tool works harder as the request grows. It spends area and power, and in the end it cannot repair hold either. The 0.90 ns run misses by a fiftieth of a picosecond, and that is still a miss.
 
@@ -131,7 +145,7 @@ Fabrication remains accessible through commercial or institutional routes. In an
 Use the hierarchy and evidence plan in @sec-verification-methodology alongside the process flow. Identify the RTL reference before synthesis, require an explicit equivalence result when claiming behavioral preservation, and repeat affected checks after scan insertion or ECOs. At physical release, require current geometry/connectivity, extraction, timing and electrical evidence tied to the checked layout/netlist/views. Stream-out success and a GDS file are deliverables, not a complete release argument. Manufacturing test and silicon characterization have separate plans and acceptance criteria.
 
 
-## Implementation
+## Implementation {#rtl-to-gdsii-implementation}
 
 []{#ref-rtl-to-gdsii-implementation .reference-destination}
 
@@ -161,7 +175,7 @@ Design-rule checking (DRC) verifies the geometry against manufacturing rules. La
 
 The handoff package normally contains the final GDSII, netlist, constraints, reports, checksums, PDK and tool versions, pad-ring and package information, and any waivers with their rationale. A foundry may apply additional proprietary checks before accepting a tapeout. A local flow that reaches a GDSII output is a milestone; fabrication readiness depends on the whole package.
 
-## Hands-on Experiments
+## Hands-on Experiments {#rtl-to-gdsii-hands-on-experiments}
 
 ### Experiment: run the whole flow, then ask for more speed
 

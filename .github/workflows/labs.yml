@@ -15,6 +15,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Audit reproducible recipe contracts
         run: |
+          python tools/book/check_tables.py
+          python tools/book/test_tables.py
+          python tools/book/subject_index.py
+          python tools/book/test_sections.py
+          python tools/book/test_subject_index.py
           python tools/book/learning_paths.py --check
           python tools/book/test_learning_paths.py
           python tools/book/reference.py
@@ -33,6 +38,8 @@ jobs:
           python tools/figures/boundary_diagrams.py --check
           python tools/figures/accumulator_layout.py --check
           python tools/figures/reusable_ip.py --check
+          python tools/figures/explanatory.py --check
+          python tools/figures/concepts.py --check
           python -m unittest discover -s tools/figures -p 'test_*.py'
           python tools/figures/print_details.py --check
           python tools/figures/print_audit.py --check

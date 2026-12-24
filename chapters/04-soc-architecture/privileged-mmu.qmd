@@ -1,6 +1,6 @@
 # Privileged Architecture and the MMU {#sec-privileged-mmu}
 
-## Concepts
+## Concepts {#privileged-mmu-concepts}
 
 The simplified processor in @sec-core-v-wally executes instructions without the privileged machinery of a complete Wally core. The buses chapter introduces machine-mode interrupts, while the memory chapter introduces translation and protection where they interact with caches. This chapter completes the connection: who may execute an operation, how virtual addresses become physical addresses, and how a rejected operation transfers control to privileged software.
 
@@ -20,7 +20,9 @@ Privilege modes separate trusted platform control, operating-system control and 
 | S | `01` | Kernel, page tables, process management and supervisor traps | Operates under machine policy and physical protection |
 | U | `00` | Applications | Cannot directly perform privileged control operations |
 
-The encoding `10` is reserved in this model. Debug Mode, discussed in @sec-riscv-debug, has its own entry and behavior; it is not an extra ordinary execution mode in this table. The current privilege is hardware state that changes through reset, traps and return instructions. Jumping to an address containing kernel code does not itself change privilege.
+: Privilege modes, encodings and responsibilities {#tbl-privileged-mmu-privilege-modes-encodings-responsibilities}
+
+The encoding `10` is reserved in this model. Debug Mode, discussed in @sec-riscv-debug, has its own entry and behavior; it is not an extra ordinary execution mode in @tbl-privileged-mmu-privilege-modes-encodings-responsibilities. The current privilege is hardware state that changes through reset, traps and return instructions. Jumping to an address containing kernel code does not itself change privilege.
 
 A CSR instruction is also subject to access rules. Some CSR addresses are read-only, and some require a minimum privilege. Unsupported accesses can raise an illegal-instruction exception. Writable fields may be WARL, so not every bit pattern software writes is supported. When adapting a program to another implementation, read back the important setup state to see what was actually accepted.
 
@@ -43,6 +45,8 @@ An `ecall` requests service from the execution environment. Its synchronous exce
 | `mstatus.MPP/MPIE/MIE` | `sstatus.SPP/SPIE/SIE` | Saved privilege and interrupt state |
 | `mscratch` | `sscratch` | Software scratch state for entry conventions |
 
+: Machine and supervisor trap state {#tbl-privileged-mmu-machine-supervisor-trap-state}
+
 The cause CSR's highest bit distinguishes interrupts from synchronous exceptions. Cause 15 with that bit clear is a store/AMO page fault. That is a page fault, and interrupt number 15 is a different event. Trap-value information is cause-specific, so a `tval` value is not always a memory address.
 
 For an access-related page fault in the demonstration, the handler verifies `scause`, the faulting virtual address in `stval`, and the address of the known store in `sepc`. This checks a precise exception: the denied instruction must not update memory and younger execution must not continue as though it succeeded. Earlier accepted MMIO effects cannot be replayed, which is where privileged control meets @sec-transport-pipelines.
@@ -52,6 +56,10 @@ For an access-related page fault in the demonstration, the handler verifies `sca
 `medeleg` controls supported synchronous exceptions delegated from M to S; `mideleg` controls supported interrupt classes. For synchronous exceptions, the bit position corresponds to the exception cause. Delegation routes traps originating in S or U to the supervisor handler where supported. A trap taken in M-mode stays in M-mode, because delegation never moves it down to S-mode [@riscvMachineMmu].
 
 For example, setting `medeleg[15]` allows an S-mode store page fault to enter S-mode. The processor updates supervisor trap state and enters `stvec`. Clearing the bit routes that exception to M-mode instead, using machine trap state. Read back the register to determine whether the implementation accepts the delegation.
+
+@fig-mmu-trap-delegation shows how the delegation bit routes a synchronous exception.
+
+![Routing of a synchronous exception from U or S mode. If the medeleg bit for its cause is set, the supervisor handler runs through stvec and returns with sret; otherwise the machine handler runs through mtvec and returns with mret. A trap taken in M mode stays in M mode. The figure omits interrupts and nesting.](../../figures/mmu-trap-delegation.svg){#fig-mmu-trap-delegation width=100% fig-alt="An exception from U or S mode passes a delegation decision to either an S-mode or an M-mode handler"}
 
 Delegation is not an interrupt enable. An interrupt additionally depends on the applicable pending and enable state and the current privilege. Use the CLINT/PLIC discussion in @sec-buses-interrupts for its origin and acknowledgement protocol. The current experiment delegates only the store page fault; its final S-mode `ecall` remains a machine-handled event.
 
@@ -68,6 +76,8 @@ Keep three mechanisms distinct:
 | PTE permissions | Virtual mapping's allowed accesses and mode | Read-only application page |
 | PMP | Permission for a physical region under machine policy | Denying supervisor access to firmware storage |
 | PMA | Physical region's attributes and supported operations | Uncached, non-idempotent MMIO |
+
+: Translation, protection and memory-attribute mechanisms {#tbl-privileged-mmu-translation-protection-memory-attribute}
 
 A writable PTE cannot override a physical PMP denial. A PMP-granted region does not override a read-only PTE when translation applies. A virtual mapping of MMIO must still respect physical attributes and side effects. A translation result is therefore an intermediate result, not a promise that the physical transaction is legal.
 
@@ -89,6 +99,8 @@ Sv32 divides a 32-bit virtual address into ten-bit VPN[1], ten-bit VPN[0] and tw
 | VPN[0] | 21:12 | Next-table index for a 4 KiB page |
 | Offset | 11:0 | Untranslated byte offset |
 
+: Sv32 virtual address fields {#tbl-privileged-mmu-sv32-virtual-address-fields}
+
 An Sv32 PTE stores PPN at bits 31:10, software-reserved RSW at bits 9:8, and D/A/G/U/X/W/R/V at bits 7:0:
 
 | Bit | Meaning | Consequence |
@@ -101,6 +113,12 @@ An Sv32 PTE stores PPN at bits 31:10, software-reserved RSW at bits 9:8, and D/A
 | G | Global | Affects ASID matching and invalidation scope |
 | A | Accessed | Records or requires handling of page use |
 | D | Dirty | Records or requires handling of writes |
+
+: Sv32 page-table entry bits and their consequence {#tbl-privileged-mmu-sv32-page-table-entry}
+
+@fig-mmu-pte-bits shows the entry layout and the kinds of entry.
+
+![An Sv32 page-table entry: the physical page number in bits 31:10, software bits in 9:8, and D, A, G, U, X, W, R and V in bits 7:0. V = 0 rejects the entry, R = W = X = 0 with V = 1 points to the next-level table, a legal R/W/X combination is a leaf, and W = 1 with R = 0 is reserved. Field widths are not drawn to scale.](../../figures/mmu-pte-bits.svg){#fig-mmu-pte-bits width=100% fig-alt="A page-table entry split into the page number, software bits and eight flag bits, with four rows that classify the entry"}
 
 A valid entry with R=W=X=0 points to another table. A leaf has an executable or readable mapping with legal permissions. A non-leaf must also respect reserved-bit rules; in this baseline its U/A/D fields are zero. PTE RSW bits are reserved for software and carry no hardware access permission.
 
@@ -122,12 +140,18 @@ After validating the leaf and permissions, form the physical address from the le
 
 The worked example uses root table `0x80010000`, second-level table `0x80011000` and data page `0x80012000`. For VA `0x40000120`, VPN[1]=256, VPN[0]=0 and offset=`0x120`. The root entry is at `0x80010400`; its next-table pointer leads to the leaf at `0x80011000`. Translation produces PA `0x80012120`.
 
+Follow @fig-sv32-walk from the virtual-address fields to the physical address: `satp` locates the root table, a non-leaf entry names the next table, and the leaf names the page.
+
+![The worked Sv32 translation of this section. VPN[1] indexes the root table, VPN[0] indexes the level-0 table and the offset is added to the page address. Permission checks, the accessed and dirty bits and the TLB are omitted; they are discussed below.](../../figures/mmu-sv32-two-level-walk.svg){#fig-sv32-walk width=100% fig-alt="A virtual address split into three fields, two page tables and a data page, ending in a physical address"}
+
 | Location | PTE value | Interpretation |
 | --- | --- | --- |
 | Root[256], `0x80010400` | `0x20004401` | Pointer to table `0x80011000` |
 | Leaf[0], `0x80011000` | `0x200048c7` | Data page `0x80012000`, R/W, A/D set, U=0 |
 | Leaf[1], `0x80011004` | `0x20004843` | Same physical page, read-only, A set, U=0 |
 | Root[512], `0x80010800` | `0x200000cf` | Identity-mapped 4 MiB region for supervisor code/data |
+
+: Page-table entries visited by the worked two-level walk {#tbl-privileged-mmu-page-table-entries-visited}
 
 The second alias at `0x40001000` has a different virtual page but the same physical data. A store through it must fault. The writable identity mapping is convenient for trusted teaching firmware; it means this demonstration is not an isolation design for hostile supervisor software.
 
@@ -167,6 +191,8 @@ The demonstration uses ASID zero and `sfence.vma zero, zero` for conservative lo
 | Load | 13 | 5 |
 | Store/AMO | 15 | 7 |
 
+: Page-fault and access-fault codes by original operation {#tbl-privileged-mmu-page-fault-access-fault}
+
 A page fault can result from an invalid entry, denied virtual permissions, misaligned superpage or A/D handling. A physical access fault can arise from PMA/PMP or a failing physical transaction, including one needed to read a PTE. The reported operation stays the original instruction, load or store, so the application never sees the walker's reads as loads of its own.
 
 Recovering software has several choices: repair a mapping and retry the faulting instruction, emulate an operation where legal, reject a request, or terminate the affected process. Retrying normally leaves the saved PC at the faulting instruction. The example instead skips one deliberately denied, known four-byte store after validating its identity. That is a test convention, not a general page-fault handler. Blindly adding four fails for compressed instructions and can hide a real fault.
@@ -184,7 +210,7 @@ Translation state and PMP policy both belong in a configuration record. Testing 
 The plan in @sec-verification-methodology applies at the fault boundary as well as normal retirement. Check cause, fault address, saved PC, privilege/delegation and return behavior, and ensure that a faulting store produces no forbidden memory side effect. Add permission/page-boundary cases and TLB invalidation scenarios with matching reference-model configuration. The supplied Spike signature establishes its stated architectural scenario; it is not an executed Wally page-table-walker regression or a complete PMP/MMU security proof. Keep those integration obligations distinct.
 
 
-## Implementation
+## Implementation {#privileged-mmu-implementation}
 
 ### Follow the Wally RTL
 
@@ -198,6 +224,8 @@ Use `git show` against the pinned revision, which does not depend on whatever fi
 | `src/mmu/tlb/tlb.sv`, `tlbcontrol.sv` | Matching, permission checks, misses and A/D handling |
 | `src/mmu/hptw.sv` | Shared walker, table addresses, ownership and completion |
 | `src/ifu/ifu.sv`, `src/lsu/lsu.sv` | Instruction/data requests, stalls and precise side effects |
+
+: Wally RTL sources for privilege and translation {#tbl-privileged-mmu-wally-rtl-sources-privilege}
 
 At this revision, `rv32gc` has `S_SUPPORTED=1`, `SV32_SUPPORTED=1`, `SVADU_SUPPORTED=1` and 16 PMP entries. These are elaboration choices, and the board configuration may expose different features [@cvwMmuBaseline].
 
@@ -253,6 +281,8 @@ S-mode then reads the read-only alias. It must still return `0x55667788`: the de
 | 3 | `40001000` | Trap value identifies the virtual alias |
 | 4 | `00000001` | Expected fault location checked and handler completed |
 
+: Signature words of the privilege journey and what each requires {#tbl-privileged-mmu-signature-words-privilege-journey}
+
 Both the process exit and signature comparison must pass. A nonzero simulator result, timeout or stale signature is a failure. The HTIF mailboxes are a simulator convention; porting this test to Wally requires its documented loader and termination interface.
 
 ## The accelerator at this stage: who owns the buffer? {#sec-accelerator-buffers}
@@ -264,6 +294,8 @@ The accelerator reads and writes memory by itself. This is called direct memory 
 | Translation from virtual to physical addresses | Physical addresses only |
 | PMP checks on each access | No PMP: those checks belong to the hart |
 | Caches that may hold the newest value | Whatever is in memory |
+
+: What the processor has and what the accelerator sees {#tbl-accelerator-memory-view}
 
 Give it a program's virtual address and it will read somewhere else. Give it a wrong physical address and no page fault will stop it.
 
@@ -277,7 +309,7 @@ The guard cannot know whether the data is ready. That takes an agreement with so
 
 The project's platform disables the caches, so fences are enough. With caches that are not coherent with DMA, step 1 must also write the vectors back to memory, and step 3 must discard stale copies of the result.
 
-## Hands-on Experiments
+## Hands-on Experiments {#privileged-mmu-hands-on-experiments}
 
 ### Experiment 1: calculate before executing
 

@@ -1,12 +1,16 @@
 # Verification with cocotb
 
-## Concepts
+## Concepts {#cocotb-concepts}
 
 ### What cocotb is
 
 cocotb is an open-source framework for verifying HDL designs with Python. The circuit remains in SystemVerilog or VHDL, and an HDL simulator executes it. Python coroutines drive inputs, wait for simulation events, and check outputs through a simulator interface. cocotb supplies the testbench infrastructure, not a replacement for the RTL simulator. See the [official introduction](https://docs.cocotb.org/en/v2.0.1/index.html).
 
 An `async def` test can suspend on a trigger with `await`. Other tasks and the simulator continue until that trigger occurs. A DUT handle provides access to signals using `.value`. The `@cocotb.test()` decorator identifies a test; a failed Python assertion records a failure. The [quickstart](https://docs.cocotb.org/en/v2.0.1/quickstart.html) introduces this workflow.
+
+@fig-cocotb-architecture shows where cocotb sits between the Python test and the HDL simulator.
+
+![Python coroutines drive and check the design through cocotb triggers and signal handles while an HDL simulator executes the RTL. cocotb is not a simulator, and the evidence is the Python assertions with a non-zero exit status.](../../figures/cocotb-architecture.svg){#fig-cocotb-architecture width=100% fig-alt="A Python test, cocotb and an HDL simulator running the RTL, with an evidence box"}
 
 ### Advantages and boundaries
 
@@ -33,12 +37,12 @@ Inputs are driven on the falling edge, leaving them stable before the next risin
 Apply @sec-verification-methodology by separating the task that drives a request from the monitor that observes its actual acceptance and the scoreboard that checks completion. Model from the written contract rather than copying RTL branches. Preserve the existing edge/read-only sampling discipline, then add bounded stalls, reset/error scenarios and requirement-defined coverage. Python assertions and a nonzero exit status are the functional evidence; a generated XML file by itself cannot tell you whether any test was skipped. Record seed, simulator, cocotb version and configuration with each result.
 
 
-## Implementation
+## Implementation {#cocotb-implementation}
 
 **Recipe status:** the supplied accumulator test is a **checked recipe** with cocotb 2.0.1 and Icarus 12.0. Its standalone Python minimum is 3.9; the laboratory runner requires 3.10+. Other simulator/install choices are **adaptation templates**. Preserve the example tree and run Make from `examples/cocotb/` with its environment active.
 
 
-### Download the example files
+### Download the example files {#cocotb-download-the-example-files}
 
 - [test_accumulator.py](../../examples/cocotb/test_accumulator.py): Python testbench.
 - [Makefile](../../examples/cocotb/Makefile): simulator build configuration.
@@ -218,7 +222,7 @@ It is tempting to celebrate. First ask what this line would have said if the des
 
 To run it yourself, start with @sec-executable-project.
 
-## Hands-on Experiments
+## Hands-on Experiments {#cocotb-hands-on-experiments}
 
 ### Run the test
 
@@ -243,7 +247,7 @@ The build produces `sim_build/` and a `results.xml` test report. These, the virt
 
 cocotb can also use Verilator, but version compatibility matters: cocotb 2.0.1 requires Verilator 5.036 or later. The 5.020 installation used for the earlier standalone C++ experiment is therefore insufficient for this cocotb backend. After installing a compatible version, try `make SIM=verilator`; that variant has not been validated here. See the [backend requirements](https://docs.cocotb.org/en/v2.0.1/simulator_support.html).
 
-### Break the design on purpose
+### Break the design on purpose {#cocotb-break-the-design-on-purpose}
 
 The same faults the [Verilator chapter](verilator.qmd) injects can be run against this test, which lets you compare the two environments. Start with overflow that also fires at the exact maximum. In `examples/verilator/accumulator.sv`, replace the overflow assignment with:
 
@@ -309,7 +313,13 @@ AssertionError: cycle=5, stimulus=(0, 1, 1, 100), actual=(114, 1, 0), expected=(
 | `Valid` requires a nonzero operand | **passes** | fails |
 | `Clear` ignored | fails | fails |
 
-This table is a **checked recipe**. `python labs/run.py run cocotb` builds every variant from [cocotb_mutation_check.py](../../labs/05-verification/cocotb_mutation_check.py), runs both versions of the test with the same fault list as the Verilator check, and fails if any outcome differs from the table.
+: Faults introduced and what the supplied vectors and the added vectors detect {#tbl-cocotb-faults-introduced-supplied-vectors}
+
+@tbl-cocotb-faults-introduced-supplied-vectors is a **checked recipe**. `python labs/run.py run cocotb` builds every variant from [cocotb_mutation_check.py](../../labs/05-verification/cocotb_mutation_check.py), runs both versions of the test with the same fault list as the Verilator check, and fails if any outcome differs from @tbl-cocotb-faults-introduced-supplied-vectors.
+
+@fig-cocotb-directed-random-vectors summarizes what the two kinds of vectors found.
+
+![The accumulator test applies 14 directed vectors and then 100 seeded random vectors. The directed part finds overflow at the exact maximum at cycle 11, the random part finds overflow that ignores Enable at cycle 17, and a Valid fault that needs a zero operand is almost never drawn by random stimulus until directed vectors are added.](../../figures/cocotb-directed-random-vectors.svg){#fig-cocotb-directed-random-vectors width=100% fig-alt="A bar of directed and random vectors with markers for two faults found"}
 
 ### Extend verification
 

@@ -1,6 +1,6 @@
 # Performance Monitoring Units {#sec-pmu}
 
-## Concepts
+## Concepts {#pmu-concepts}
 
 []{#ref-pmu-concepts .reference-destination}
 
@@ -20,6 +20,8 @@ Start every experiment with a question and a boundary. Examples are:
 | Does division dominate? | divide-busy cycles, `instret` | fraction of elapsed execution occupied |
 | Did a compiler option change code quality? | `instret`, cycles, code size | instructions/work item and CPI |
 
+: Measurement questions, minimum measurements and derived quantities {#tbl-pmu-measurement-questions-minimum-measurements}
+
 A counter has no meaning without a definition. “Cache miss” may mean a request that starts a miss, every cycle during refill, a writeback, or a request later squashed by a pipeline flush. Define the event at a pipeline boundary and specify whether it is counted once per occurrence or once per cycle.
 
 ### Counters are observations, not the workload
@@ -30,6 +32,10 @@ For short code on a simple in-order core, `mcycle` and `minstret` may be enough.
 
 ## RISC-V Counter Architecture
 
+@fig-pmu-counter follows one event from its source to a software read; the sections below describe each box.
+
+![The path of one performance counter. The event selector and mcountinhibit are machine-mode controls; software reads the counter through a CSR, and on RV32 reads the high half, the low half and the high half again. The event encoding is implementation-defined, as the text explains.](../../figures/pmu-counter-path.svg){#fig-pmu-counter width=100% fig-alt="Event sources feeding a selector and a counter, with the inhibit control and the CSR read path to software"}
+
 ### Base counters and extensions
 
 RISC-V defines three base counter names in the unprivileged CSR space:
@@ -39,6 +45,8 @@ RISC-V defines three base counter names in the unprivileged CSR space:
 | `cycle` (`0xC00`) | `mcycle` (`0xB00`) | Cycle counter |
 | `time` (`0xC01`) | — | Shadow of the platform timer, not a PMU event counter |
 | `instret` (`0xC02`) | `minstret` (`0xB02`) | Retired-instruction counter |
+
+: Unprivileged and machine counter CSRs {#tbl-pmu-unprivileged-machine-counter-csrs}
 
 `Zicntr` identifies the base counter extension. On RV32, the corresponding `cycleh` and `instreth` CSRs expose the upper 32 bits; software must use a stable high-low-high read sequence to obtain a coherent 64-bit value. On RV64, a single CSR read provides the 64-bit value. `time` reflects the platform timebase and need not run at core-clock frequency, so it is a different quantity from `cycle`.
 
@@ -79,6 +87,10 @@ static inline uint64_t read_mcycle64(void) {
 }
 ```
 
+@fig-pmu-rv32-safe-read shows what the high, low, high loop protects against.
+
+![An RV32 read of a 64-bit counter whose low half wraps between the reads, using a constructed example. Without the check the assembled value is 0x00000000 00000000, about 4.29 billion counts too early; because hi0 differs from hi1, the loop repeats.](../../figures/pmu-rv32-safe-read.svg){#fig-pmu-rv32-safe-read width=100% fig-alt="A counter timeline with the low half wrapping and three CSR reads that return inconsistent halves"}
+
 The same pattern applies to `minstret` and every RV32 `hpmcounterN`. It avoids a value assembled from the high word before wraparound and the low word after wraparound. For a short measurement window, wraparound is still a real possibility if software stores only a 32-bit delta.
 
 ## CORE-V Wally: Current Counter Infrastructure
@@ -115,6 +127,8 @@ For FPGA experiments, the target should be explicit:
 | Interactive lab demonstration | Selected counters shown through UART or LEDs, not raw wide values |
 | Post-silicon/system profiling | Documented PMU ABI plus debug/trace transport and access control |
 
+: Collection methods for each FPGA experiment target {#tbl-pmu-collection-methods-fpga-experiment}
+
 ## Proposed FPGA PMU for Wally
 
 The following is an integration plan and says nothing about the current upstream FPGA bitstream. It keeps Wally's existing CSR machinery where possible and adds only the missing configuration, semantics and export path.
@@ -130,6 +144,8 @@ For the Nexys Video prototype, begin with five 64-bit counters:
 | `mhpmcounter3` | Branch predictor wrong | Control-flow quality |
 | `mhpmcounter4` | D-cache miss or D-cache stall cycles | Data-memory bottleneck |
 | `mhpmcounter5` | I-cache miss or I-cache stall cycles | Instruction-supply bottleneck |
+
+: Counters of the proposed PMU profile and their rationale {#tbl-pmu-counters-proposed-pmu-profile}
 
 Use `COUNTERS=6` for this minimal profile. If cache or branch prediction is disabled, map the corresponding slot to zero and document that choice; reusing an event number silently would mislead. A 64-bit physical counter avoids frequent wraparound on an FPGA, although an RV32 core still accesses it through low/high CSR halves.
 
@@ -223,7 +239,7 @@ Each 64-bit counter costs flip-flops plus an incrementer. Event multiplexers add
 
 Expose counters deliberately. User-mode access can help benchmarking but may reveal cache or branch behavior across protection boundaries. On a single-core teaching FPGA this may be an acceptable documented choice; on a system running mutually untrusted software, leave counters machine-only or implement access policy and filtering. Treat PMU access as part of the threat model, alongside debug enablement.
 
-## Verification
+## Verification {#pmu-verification}
 
 ### Directed RTL tests
 
@@ -240,6 +256,8 @@ Verify semantics before running a benchmark. A concise test matrix is:
 | CSR software write | Written counter value is visible at the correct boundary |
 | RV32 carry | Low-half wrap increments high half; stable read works |
 | Lower privilege read | Allowed or traps according to `mcounteren`/`scounteren` |
+
+: Directed RTL test cases and their expected result {#tbl-pmu-directed-rtl-test-cases}
 
 Add SystemVerilog assertions for invariants such as “an inhibited counter does not change except on its permitted CSR write” and “a generic counter cannot increment when its selector is zero.” Compare event totals with a reference scoreboard driven from the same defined pipeline events, not from ad hoc waveform observations.
 
@@ -259,7 +277,7 @@ If numbers differ, first check that the two builds use the same cache, branch-pr
 
 The performance methodology in @sec-verification-methodology requires defined event semantics, counter width/overflow, inhibition, privilege access and measurement boundaries. Use a short workload with independently predictable events, including stalls/flushes, and check whether speculative work or retired work is counted. Match configuration and start/stop windows when comparing variants. Spike/Sail numerical agreement does not establish Wally cycle/cache/predictor counts, and simulation-only observation does not prove that synthesized hardware exposes the same PMU interface.
 
-## Hands-on Experiments
+## Hands-on Experiments {#pmu-hands-on-experiments}
 
 1. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-01 .learning-activity} — Use the existing Wally simulation logger to collect `mcycle`, `minstret`, branch-prediction and cache events around a CoreMark or Embench region. Compute CPI and annotate the event definitions.
 2. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-02 .learning-activity} — Build an RV32 program that reads `mcycle` using the high-low-high sequence. Force a low-half wrap in simulation and verify that a naïve low/high read can fail.

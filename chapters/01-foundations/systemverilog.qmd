@@ -4,7 +4,7 @@ Many of the first bugs in SystemVerilog are not syntax errors: a latch where a w
 
 The small modules in it, a word selector, an enabled sample pipeline, a request controller, an elastic slice and an instruction decoder, are exercised by `python labs/run.py run foundations` in the [laboratory package](../../appendices/reproducible-labs.qmd).
 
-## Concepts
+## Concepts {#systemverilog-concepts}
 
 []{#ref-systemverilog-concepts .reference-destination}
 
@@ -16,6 +16,10 @@ Verilog began as a language for modeling and simulating digital circuits and bec
 
 SystemVerilog builds on that foundation and keeps its hardware model. Newer constructs express intent more clearly and support stronger checks. Following Wally's design conventions, this book uses `logic` for ordinary RTL signals. The declaration says nothing about storage; the process decides: `always_comb` describes combinational behavior, while `always_ff` describes sequential behavior. Resolved bidirectional IO connections use `tri` where required.
 
+@fig-sv-description-hardware shows three descriptions and the circuit each one implies.
+
+![Three descriptions and the circuits they imply: a combinational process, a clocked process and two chained nonblocking assignments. The triangle marks a clock input. The figure is conceptual and does not show a particular synthesis result.](../../figures/systemverilog-description-to-hardware.svg){#fig-sv-description-hardware width=100% fig-alt="An always_comb block drawn as combinational logic, an always_ff block as a flip-flop and two chained assignments as two flip-flops"}
+
 Classic Verilog's `wire` and `reg` declarations often confused beginners because their names suggested physical hardware while their language semantics distinguished nets from procedural variables. A `wire` represents a connection whose value is determined by its drivers; a `reg` holds a procedural value in simulation, but can synthesize into combinational logic, a latch, or a flip-flop depending on how it is assigned. Thus, `reg` does not necessarily mean a hardware register, and neither declaration alone determines the circuit. SystemVerilog still supports both for compatibility: `reg` has not been removed and denotes the same four-state data type as `logic`. For new ordinary single-driver RTL, this book follows Wally's convention of declaring signals as `logic`, using `always_comb` with complete assignments for combinational logic and `always_ff` for clocked registers. The alternative to an actual hardware register is therefore not a different storage type: it is a `logic` signal driven by a clocked process. Resolved connections with multiple drivers still require an appropriate net declaration, such as `tri` for bidirectional IO; a bare `logic` variable does not replace that resolution behavior. The terminology and continued compatibility are discussed in the [Accellera SystemVerilog committee archive](https://www.accellera.org/images/eda/sv-bc/1868.html).
 
 | Classic Verilog pattern | SystemVerilog approach | Practical benefit |
@@ -25,6 +29,8 @@ Classic Verilog's `wire` and `reg` declarations often confused beginners because
 | Numeric state constants | `typedef enum` | Named states and a defined state type |
 | Related declarations repeated across files | `package`, `import`, `struct` | Shared types and structured configuration |
 | Procedural testbench checks | Assertions and temporal properties | Checks can express behavior across clock cycles |
+
+: Classic Verilog constructs and their SystemVerilog counterparts {#tbl-systemverilog-classic-verilog-constructs-systemverilog}
 
 SystemVerilog also adds classes, constrained randomization, coverage, and other verification facilities. Those features are what make test environments productive, but a synthesizable processor datapath is normally written in the plainer RTL subset. File extensions such as `.sv` select language mode in many tools, so it pays to confirm which frontend and language subset you are really using before relying on a feature.
 
@@ -66,6 +72,8 @@ Dimensions before the identifier are packed; dimensions after it describe an unp
 | `{Upper, Lower}` | Concatenate two vectors |
 | `{{8{Offset[7]}}, Offset[7:0]}` | Sign-extend an 8-bit slice to 16 bits |
 
+: Common SystemVerilog expressions and their meaning {#tbl-systemverilog-common-systemverilog-expressions-meaning}
+
 Bitwise operators (`&`, `\|`, `^`, `~`) operate on individual bits. Logical operators (`&&`, `\|\|`, `!`) evaluate truth values. A unary reduction such as `\|Word` reduces a vector to one bit. In a four-state simulator, `==` can return unknown, whereas `===` compares unknown and high-impedance values explicitly; case equality is useful in testbench checks.
 
 ### Expression width and signedness are part of the circuit
@@ -103,6 +111,12 @@ Use sized literals where bit width is meaningful. `'0` fills the destination wit
 | Parameterized mask | Can width or shift reach an invalid range? |
 | Byte extraction | Are bit index and byte-address interpretation consistent? |
 
+: Review questions for width and signedness {#tbl-systemverilog-review-questions-width-signedness}
+
+@fig-sv-width-and-shift shows the two examples of this section.
+
+![Two worked examples of width and signedness. Extending the operands to 17 bits keeps the carry of 0xFFFF + 0x0001 that a 16-bit destination loses, and a logical right shift of 0x80000000 gives 0x40000000 while an arithmetic shift copies the sign bit and gives 0xc0000000.](../../figures/sv-width-and-shift.svg){#fig-sv-width-and-shift width=100% fig-alt="An addition with extended operands and three versions of a right shift"}
+
 ### Packed fields, arrays and endianness
 
 Packed dimensions describe one bit-vector representation. Unpacked dimensions describe an array of elements. These declarations have different roles:
@@ -125,6 +139,10 @@ request_t PendingRequest;
 A packed vector's bit order is not a statement of memory endianness. Mapping a word to four byte addresses is an interface convention. The foundation ISA example assumes little-endian storage; byte-lane wiring and image loaders must implement that convention explicitly.
 
 Indexed part-selects such as `Data[8*lane +: 8]` select eight increasing bit positions from a base index. The width is fixed; the base may vary. Prove that the index stays in range. An out-of-range selection does not implement address wrapping or an architectural misalignment handler.
+
+@fig-sv-packed-struct-and-arrays contrasts a packed struct with an array of words.
+
+![request_t is one packed 77-bit value whose declaration order fixes its bit layout, Word is one packed vector and Words is an array of sixteen separate elements. Field widths are not drawn to scale, and bit order is not a statement of memory endianness.](../../figures/sv-packed-struct-and-arrays.svg){#fig-sv-packed-struct-and-arrays width=100% fig-alt="A struct of five fields, a single vector and an array of sixteen elements"}
 
 ### Legal parameters and elaboration
 
@@ -183,7 +201,7 @@ A ready/valid channel transfers an item when both signals are high at the sampli
 Use @sec-verification-methodology to turn each RTL example into explicit obligations: widths/signedness, combinational completeness, clock-edge state updates, reset priority and enable behavior. Elaborate a second legal parameter value, then test boundary operands and simultaneous controls against an independently derived result. A synthesizable module and a successful compile are distinct from a verified behavior. Include four-state/reset checks where unknown initialization matters; choosing `logic` does not eliminate X/Z semantics.
 
 
-## Implementation
+## Implementation {#systemverilog-implementation}
 
 ### A parameterized combinational block
 
@@ -380,6 +398,8 @@ SystemVerilog remains the implementation language used throughout this book. Und
 | Chisel → FIRRTL/CIRCT → SystemVerilog | Scala constructs a circuit using Chisel; the hardware compiler lowers it | Generated `.sv`, then the usual RTL frontend and synthesis flow |
 | Parameterized generation | Scripts/templates or generators emit configured RTL; HDL elaboration specializes parameters and `generate` branches | One concrete configuration, with its generated files and parameter manifest |
 
+: Execution routes of hardware generators and what each implements {#tbl-systemverilog-execution-routes-hardware-generators}
+
 These routes overlap: SystemVerilog already supports parameterized hardware, and a Chisel program is itself a generator. A Python/template generator can emit SystemVerilog without introducing FIRRTL. A Scala `if` selects which hardware to construct; Chisel `when` constructs conditional hardware behavior. A static loop may instantiate many adders. Neither implies that one software instruction runs inside the eventual FPGA on each clock edge.
 
 ### What the intermediate levels represent
@@ -433,11 +453,13 @@ The word `signed` carries as much weight as the widths. Remove the sign and mult
 | Signed: −32,768 × 32,767 | `ffffffffc0008000` |
 | Unsigned: 32,768 × 32,767 | `000000003fff8000` |
 
+: One product read as signed and as unsigned {#tbl-accelerator-signed-unsigned}
+
 Both versions compile, and both agree whenever the two inputs are nonnegative. A test that uses only small positive numbers cannot tell them apart. The accelerator's tests put this pair first, and the unsigned version fails at a vector of length one.
 
 The arithmetic is settled, but it is only a formula. Something must fetch the numbers and decide when each sum is stored.
 
-## Hands-on Experiments
+## Hands-on Experiments {#systemverilog-hands-on-experiments}
 
 ### Fundamentals exercises
 

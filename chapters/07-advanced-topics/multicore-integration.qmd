@@ -14,6 +14,8 @@ Treat multicore integration as a set of contracts across boundaries. Three quest
 | Memory ordering | Which visibility and completion relationships are required across different accesses? | Coherence of each individual cache line |
 | Software synchronization | Who may access/reuse an object, and how is that permission communicated? | A coherent interconnect without an ownership protocol |
 
+: Integration questions, what the design must state and the mechanism that answers {#tbl-multicore-integration-integration-questions-design-must}
+
 The running example has two harts and the book's signed dot-product accelerator. Hart 0 produces a job, hart 1 submits it, and DMA reads operands and writes the result in shared memory. The engineering question is whether every transition has a justified visibility, ordering and lifetime rule. The answer depends on the actual agents and paths, not on the number of CPUs in a configuration file.
 
 ## Multicore integration challenges {#multicore-integration-challenges}
@@ -66,6 +68,8 @@ Ordinary AXI4 carries reads and writes with independent channels and ordering ru
 | ID or width adapter | Can split/merged transactions be reconstructed without aliasing? | Outstanding-ID scoreboard and boundary cases |
 | Clock/reset crossing | Which state and credits survive a partial reset? | CDC/reset analysis plus interrupted-transaction tests |
 
+: Boundaries to review for TileLink, AXI and CHI {#tbl-multicore-integration-boundaries-review-tilelink-axi}
+
 Avoid making an adapter silently stronger than its implementation. Adding an attribute bit cannot create missing probe channels or a home-node directory. Likewise, declaring a request cacheable is not the same as making its requester a participant in the coherence protocol. At the software boundary, `dma-coherent` is a statement about the supplied platform contract; adding it to Device Tree does not implement that contract.
 
 ### Arbitration and physical topology interact
@@ -96,6 +100,12 @@ Suppose memory initially contains operand value 0. Hart 0 changes it to 7 and re
 | Incorrect launch | Retain the dirty line | Order MMIO start after earlier accesses | DMA can still read RAM value 0 |
 | Repaired handoff | Complete the required platform visibility action | Launch only after ownership transfer completes | DMA reads 7 at the defined observation point |
 
+: Steps of the dirty-input failure across two harts {#tbl-multicore-integration-steps-dirty-input-failure}
+
+@fig-multicore-dirty-input-trace draws @tbl-multicore-integration-steps-dirty-input-failure as a trace in time.
+
+![The dirty-input failure of this section. Hart 0 stores operand 7 and keeps the line dirty, hart 1 can read 7 through the CPU coherence mechanism, and a non-snooping DMA read still returns the old 0 from RAM. The repair completes the platform visibility action before the doorbell. The figure is conceptual and does not model a specific cache.](../../figures/multicore-dirty-input-trace.svg){#fig-multicore-dirty-input-trace width=100% fig-alt="A grid of hart 0, hart 1 and RAM or DMA over five steps, with the wrong read of 0 highlighted and the repaired read of 7"}
+
 A fence can establish required ordering between actions already defined by the platform. It does not by itself write this dirty cache line back to RAM. A lock can ensure that only one task submits the job, but also does not perform that writeback. These are different failures from publishing a token before initializing a descriptor.
 
 The second hart introduces a particularly revealing maintenance mistake: cleaning only hart 1's local cache when hart 0 owns the dirty data. Whether a particular architectural cache-block operation covers a coherent domain is defined by the implementation and ISA contract; it cannot be guessed from the executing hart. The finite model in Lab 20 deliberately models a **local-only** action and shows why it is insufficient. It does not claim that every RISC-V `cbo.clean` is local-only. Zicbom defines operations in relation to coherent agents and a common observation point [@multicoreCmo].
@@ -114,12 +124,18 @@ A buffer can be byte-disjoint and still share cache lines with CPU-owned control
 
 The resulting value can depend on eviction timing, so a small test may appear to work until unrelated traffic creates pressure. Extra fences cannot make a partial dirty writeback merge correctly. Design allocation and ownership at the maintenance granularity: separate independently owned regions, align their boundaries appropriately, and prohibit dirty aliases during the device-owned interval. An assumed 64-byte alignment in a teaching example is not a substitute for identifying the real target's granularity.
 
+@fig-multicore-partial-line-corruption shows how a stale word can survive in a shared line.
+
+![A result word and a CPU flag share one cache line. The CPU writes the flag and keeps an older copy of the result in the dirty line, the DMA engine writes the new result 49 to RAM, and a later eviction writes the stale result back over it. The outcome depends on eviction timing, so a small test can pass.](../../figures/multicore-partial-line-corruption.svg){#fig-multicore-partial-line-corruption width=100% fig-alt="Three steps showing a cache line and RAM contents until the stale result overwrites the device result"}
+
 | Object | Writer during the device interval | Other accesses allowed? | Return condition |
 | --- | --- | --- | --- |
 | Input payload | None after handoff | Device reads under the declared mapping | DMA no longer reads it |
 | Output payload | Device | CPU must obey the selected visibility/ownership policy | Completion and synchronization for CPU consumption |
 | Submission metadata | Submission owner until published | Device reads only after publication | Descriptor retired or explicitly reclaimed |
 | CPU-only queue state | CPU participants under software synchronization | Keep it outside independently maintained device payload lines | Its own release/acquire or lock protocol |
+
+: Ownership of buffer objects during the device interval {#tbl-multicore-integration-ownership-buffer-objects-during}
 
 ### Use platform DMA APIs rather than instruction recipes
 
@@ -144,6 +160,10 @@ Timeouts are especially dangerous across harts. A second task can only reuse the
 Adding the strongest fence to every access is the wrong place to begin. Draw the required chain: initialize payload, publish ownership, acquire ownership on the submitting hart, prepare DMA-visible state, order the doorbell, observe device completion, establish CPU visibility, publish the result, and finally permit reuse. Different edges involve different agents and APIs.
 
 RVWMO is the baseline memory model for ordinary shared memory; the A extension supplies atomic operations and ordering annotations. Those architectural mechanisms must be connected to the compiler's concurrency rules and the platform's device-access rules [@multicoreRvwmo; @multicoreAtomics]. A C data race is not repaired merely because the processor eventually executes a fence. Use language atomics or kernel synchronization primitives for CPU communication, and the appropriate MMIO/DMA APIs for device communication.
+
+@fig-multicore-job-lifecycle puts each ordering edge on its own step of the lifecycle.
+
+![The job lifecycle of this section: initialize, publish, acquire, prepare the DMA-visible state, ring the doorbell, observe completion, establish CPU visibility and acknowledge. Blue steps use CPU-to-CPU synchronization with language atomics; orange steps hand the job to the device through the platform DMA API and ordered device accessors. The next iteration may start only after the acknowledgement.](../../figures/multicore-job-lifecycle.svg){#fig-multicore-job-lifecycle width=100% fig-alt="Eight lifecycle steps in two rows colored by whether they synchronize CPUs or hand work to a device"}
 
 In Lab 20, the producer writes a shared job before a release store of its epoch. The worker waits until an acquire load observes that epoch, then submits the stable job through the driver. The worker publishes completion with another release store; the producer acquires it before reading the result or changing the job. The acknowledgement is essential: it prevents the next producer iteration from modifying data that the worker or driver still uses.
 
@@ -219,6 +239,8 @@ Test the integration contract at more than one level. A coherence-controller uni
 | Error and recovery | Fail a response, delay an interrupt, reset an owner | Error drains safely or remains explicitly quarantined |
 | System management | Start/stop a hart or move interrupt affinity | No abandoned request or unserviceable completion |
 
+: Verification matrix of boundaries, experiments and observable evidence {#tbl-multicore-integration-verification-matrix-boundaries-experiments}
+
 Use acceptance-based scoreboards. A requested transfer does not enter the outstanding set until accepted. A result is not retired until the specified completion point. Track source/transaction identity across adapters and include generation when the interface provides one. If a response is legal out of order, compare by identity, because FIFO return order may not hold.
 
 The numerical oracle must remain independent of descriptor/control code. Give simultaneous clients distinct data patterns so that swapped results cannot pass by coincidence. Vary lengths, signed extrema, operand strides and reuse. Keep at least one case whose output differs strongly from initialized memory and from the previous job; repeated zero results are a poor stale-data detector.
@@ -264,6 +286,8 @@ Use matched configurations and a fixed workload. Record affinity, worker count, 
 | One hart progresses and another rarely does | Affinity, priority or eligibility | Inspect grant counts and interrupt/service routing |
 | Average latency improves but deadline misses rise | Contention bursts or long ownership handoffs | Measure tails under the declared interference workload |
 
+: Observations, candidate bottlenecks and next controlled experiment {#tbl-multicore-integration-observations-candidate-bottlenecks-next}
+
 A useful first accounting model is:
 
 $$
@@ -291,6 +315,8 @@ Starting a job takes several register writes. With one processor, they arrive in
 | 2 | | Writes the addresses of its own vectors |
 | 3 | Writes its length and starts the job | |
 
+: Two harts mixing the settings of one job {#tbl-accelerator-two-harts}
+
 The accelerator multiplies hart 1's vectors with hart 0's length. The settings are legal, the arithmetic is exact and the result answers a question nobody asked. Refusing writes during a job does not help, because the damage is done before the job starts.
 
 The remedy available today is a lock in software. In this chapter's experiment, Linux runs on two emulated processors with an emulated accelerator, and the driver lets one caller through at a time. All 96 jobs return the right result, 32 of them submitted by two processors competing for the device. The accelerator itself still runs one job at a time.
@@ -299,7 +325,7 @@ A hardware remedy would give each processor its own set of registers, or let it 
 
 What began as one sentence of specification now needs a page. @sec-accelerator-review goes back to the original sentence and checks what became of it.
 
-## Hands-on Experiments
+## Hands-on Experiments {#multicore-integration-hands-on-experiments}
 
 ### Experiment A: two Linux CPUs and the existing DMA accelerator
 
@@ -318,6 +344,8 @@ The application then exercises two concurrent callers with 16 private jobs per C
 | 96 independent numerical/status checks | Correct modeled DMA jobs across handoff and contending-call phases | RTL coherence/probe-channel correctness |
 | Exact DMA transaction totals | No missing/extra modeled operand/result transfers | Physical bus timing and retries |
 | Emulator elapsed intervals | The observed software/model run | Hardware speedup, cache-miss latency or energy |
+
+: Evidence of Experiment A and what remains outside it {#tbl-multicore-integration-evidence-experiment-remains-outside}
 
 The userspace shared job is not a zero-copy DMA buffer. The driver copies operands into its kernel-owned DMA allocation and copies the result back. This distinction is essential: the live run checks the software ownership/driver path, while the stale-cache examples belong to the separate explicit models. QEMU's shared-RAM device accesses do not create real private-cache dirty-owner scenarios.
 

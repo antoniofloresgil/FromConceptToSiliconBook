@@ -6,7 +6,7 @@ This chapter closes the gap between @sec-privileged-mmu and physical implementat
 
 The normative references are the RISC-V privileged and SBI specifications, the Linux boot contract and the Devicetree Specification. QEMU and OpenSBI provide the concrete software platform [@riscvPrivilegedSpec; @bootSbiAbi; @bootLinuxContract; @bootDeviceTree]. The practical baseline deliberately uses QEMU's `virt` platform; it does not assert that the same binaries boot the book's FPGA Wally platform unchanged.
 
-## Concepts
+## Concepts {#boot-software-stack-concepts}
 
 ### From bare-metal bring-up to Linux
 
@@ -16,6 +16,8 @@ Bare-metal bring-up and Linux expose different platform requirements. The small 
 |---|---|---|---|
 | Bare-metal firmware | M-mode startup and application; optionally a lower-mode payload | Stack, sections, trap vectors, drivers and reset behavior | Application signature and controlled interrupt/error tests |
 | Conventional Linux with OpenSBI | M-mode resident firmware enters an S-mode kernel, which starts U-mode processes | Linux-compatible CPU configuration, memory, SBI services, hardware description and root filesystem | Kernel boot, PID 1, application output and device tests |
+
+: Bare-metal and Linux entry, platform work and evidence of success {#tbl-boot-software-stack-bare-metal-linux-entry}
 
 For the Linux path, firmware first establishes machine policy, then enters the supervisor kernel. `Spike → Linux` is not a universal command: a particular machine model, firmware and peripheral environment must be selected. The executable reference uses QEMU so that those platform inputs can be stated together.
 
@@ -59,6 +61,10 @@ MEMORY { payload (rwx) : ORIGIN = 0x80200000, LENGTH = 1M }
 
 The complete [linker script](../../labs/12-boot/link.ld) includes text, read-only data, initialized data, BSS and stack sections. `NOLOAD` reserves address space without storing an initialized byte sequence in the image. Startup explicitly clears BSS; the stack must remain outside that loop. If code runs from ROM but initialized data belongs in SRAM, the script must express separate load and execution addresses and startup must copy the data. The practice runs its loaded code/data in RAM and does not need that ROM-to-SRAM copy.
 
+@fig-boot-memory-plan shows the placement of the checked practice and the owners that must stay disjoint.
+
+![Placement of the checked QEMU practice in one RAM: OpenSBI at the DRAM base and the supervisor payload window at 0x80200000, holding text, data, BSS and the 16 KiB stack. A DTB and later buffers must not overlap them. The drawing is not to scale, and the addresses belong to that configuration.](../../figures/boot-memory-plan.svg){#fig-boot-memory-plan width=100% fig-alt="RAM regions for OpenSBI, a one-mebibyte supervisor payload window with its sections and stack, and boxes for the DTB and other buffers"}
+
 For each image, record physical load address, entry address, footprint including zero-filled memory, privilege at entry, ISA/ABI and permitted overlap. A build map alone cannot detect overlap with a separately loaded DTB or initramfs. Check the combined placement plan, including alignment and temporary decompression buffers.
 
 ### Startup before C
@@ -67,7 +73,7 @@ The practice's entry code preserves `a0` and `a1`, disables supervisor interrupt
 
 That is enough for this one-hart supervisor payload. A reusable startup also defines trap handling, section-copy behavior, TLS if used and a policy for additional harts. Allocating the same stack to multiple harts or clearing BSS while another hart uses it produces failures that can appear only after concurrency starts. The checked practice fixes `-smp 1` instead of pretending to solve those issues.
 
-## Implementation
+## Implementation {#boot-software-stack-implementation}
 
 ### Machine firmware and the supervisor handoff {#machine-firmware-and-the-supervisor-handoff}
 
@@ -80,6 +86,12 @@ OpenSBI supports three useful packaging styles [@bootOpenSbiFirmware]:
 | `FW_DYNAMIC` | Information supplied by the preceding loader | Loader supplies the next entry/mode information at runtime |
 | `FW_JUMP` | Build-time configured next-stage address | Another agent must already have loaded that stage |
 | `FW_PAYLOAD` | Next-stage binary embedded with firmware | Convenient combined image, with explicit placement and size constraints |
+
+: OpenSBI firmware types and where the next-stage information comes from {#tbl-boot-software-stack-opensbi-firmware-types-where}
+
+@fig-boot-firmware-packaging shows who supplies the next-stage information in each of the three styles.
+
+![The three OpenSBI packaging styles: FW_DYNAMIC takes the next-stage information from a loader at run time, FW_JUMP fixes the address at build time and needs another agent to have loaded the stage, and FW_PAYLOAD embeds the next stage in the firmware image. The next stage is usually entered in supervisor mode.](../../figures/boot-firmware-packaging.svg){#fig-boot-firmware-packaging width=100% fig-alt="Three rows linking a provider of next-stage information to a firmware type and the next stage"}
 
 For dynamic firmware, the preceding loader supplies a pointer to its dynamic-information structure in `a2`; hart ID and DTB address use `a0` and `a1`. These arguments belong to firmware entry, and the later SBI `ecall` argument convention is a different one.
 
@@ -105,11 +117,17 @@ The modern SBI ABI places extension ID in `a7`, function ID in `a6`, and argumen
 | SRST | `0x53525354` | Shutdown or reboot | Platform lifecycle control |
 | DBCN | `0x4442434E` | Debug-console operations, when implemented | Firmware console access without a private UART driver |
 
+: SBI services, extension IDs and why the kernel needs each {#tbl-boot-software-stack-sbi-services-extension-ids}
+
 SRST defines reset types and successful nonreturning shutdown behavior; DBCN is the modern debug-console extension, distinct from legacy console calls [@bootSbiReset; @bootSbiConsole].
 
 Probe optional extensions instead of inferring them from an OpenSBI banner. The BASE extension returns an encoded specification version and an implementation ID; those are different from the OpenSBI software release [@bootSbiBase]. The practice probes TIME and SRST before using them, and checks that an unsupported EID produces `SBI_ERR_NOT_SUPPORTED` (`-2`).
 
 TIME accepts an absolute timer value; it is not a relative delay or a CPU-cycle count. The checked payload requests the maximum deadline to clear the pending timer condition. It does not enable supervisor interrupts or claim to test delivery. An RV32 implementation splits a 64-bit time value across argument registers; copying this RV64 wrapper unchanged into RV32 would be incorrect [@bootSbiTime].
+
+@fig-boot-sbi-boundaries separates the two uses of ecall.
+
+![An application system call follows the operating-system ABI and an SBI call follows the SBI ABI, although both use ecall. An SBI call passes the extension ID in a7, the function ID in a6 and arguments in a0 to a5, and returns an error in a0 and a value in a1. Firmware entry uses a different register convention.](../../figures/boot-sbi-boundaries.svg){#fig-boot-sbi-boundaries width=100% fig-alt="An application, a kernel and resident firmware with ecall arrows between them and the register convention of an SBI call"}
 
 Finally, an application system call and an SBI call are distinct even though both can use `ecall`. A U-mode application requests a kernel service according to the OS ABI. The S-mode kernel requests a platform service according to SBI. Forwarding arbitrary user requests into firmware would collapse that trust boundary.
 
@@ -125,6 +143,8 @@ The timer/software-interrupt path and the device-interrupt path serve different 
 | ACLINT | A modular alternative for local interrupt/timer functions | Match actual blocks and bindings; do not rename a CLINT node blindly |
 | PLIC | External interrupt prioritization and claim/complete | Source number, trigger behavior and M/S context mapping |
 | APLIC with IMSIC in an AIA system | Alternative external-interrupt architecture using direct delivery or message-signalled paths | CPU extensions, topology, firmware and OS drivers must agree |
+
+: Interrupt and timer components of the boot stack and their integration checks {#tbl-boot-software-stack-interrupt-timer-components-boot}
 
 These devices were introduced in the buses chapter. Here the question is whether firmware and the kernel can operate the exact instance present in the SoC. Declaring a device in a DTB cannot create missing hardware. Likewise, substituting APLIC for PLIC requires more than changing a base address [@bootInterruptBindings].
 
@@ -191,6 +211,8 @@ Now everything runs together. A small program starts from reset on the real Wall
 | 128 | 10,504 | 1,275 | 8.24× |
 | 256 | 21,000 | 2,490 | 8.43× |
 
+: Simulated cycles for the C program and the accelerator {#tbl-accelerator-firmware-cycles}
+
 For a single pair the accelerator **loses**. Its count includes writing the registers, polling for the end and reading the result, and that costs more than the multiplication it saves. By eight pairs it is well ahead, and longer vectors spread the setup over more work.
 
 Read the 8.43× with care. This Wally has no caches, so the C program fetches every instruction from external memory and needs about 82 cycles per pair. Caches would narrow the gap.
@@ -199,7 +221,7 @@ The program goes on to run a job that finishes with an interrupt, and checks tha
 
 The accelerator is now correct, connected and useful, and all of that is measured in cycles. In simulation, a cycle lasts as long as we say it does. The specification asked for 10 ns, and the next part finds out whether a chip agrees.
 
-## Hands-on Experiments
+## Hands-on Experiments {#boot-software-stack-hands-on-experiments}
 
 ### Experiment 1: checked QEMU → OpenSBI → supervisor payload
 
@@ -343,6 +365,8 @@ If no Linux output appears, verify the firmware handoff and kernel console confi
 | Root filesystem/init failure | Archive, executable ABI, permissions and dependencies | Initramfs listing and ELF program/interpreter headers |
 | Userspace works, accelerator fails | Binding, DMA mapping, interrupt ownership and error path | Driver logs, bus trace and known buffer contents |
 
+: Last visible check, next boundary to inspect and useful evidence {#tbl-boot-software-stack-last-visible-check-next}
+
 Keep each diagnostic tied to the last confirmed transition. Rebuilding the whole stack before preserving a failure log destroys useful evidence and can introduce a second defect.
 
 ### Experiment 3: Linux, a driver and the accelerator {#sec-linux-accelerator}
@@ -365,6 +389,8 @@ In this minimal image the application also serves as PID 1: it mounts `/dev`, `/
 | User boundary | Fixed-width ioctl structure; arrays copied through the kernel, no user physical pointers |
 | Completion | IRQ acknowledgement/completion or bounded polling; DONE follows both result writes |
 | Failure | Invalid arguments, device DMA error, suppressed IRQ, timeout and quarantine |
+
+: Boundaries of the Linux accelerator experiment and how each is implemented {#tbl-boot-software-stack-boundaries-linux-accelerator-experiment}
 
 This is a **new Linux platform profile**. The tiny bare-metal DMA window lies near resident firmware and is not reused. The manifest locks the same accelerator RTL revision while declaring the changed DMA parameters, RV64 OS and PLIC route. The measured physical implementation and bare-metal cycle ratios in @sec-complete-case remain observations of their original profiles.
 
@@ -399,6 +425,8 @@ The preserved author run completed all three Linux boots and seven direct model 
 | 32 | 1.6 | 793.2 | 759.1 | 528.7 |
 | 128 | 36.6 | 764.4 | 728.4 | 470.8 |
 | 256 | 4.0 | 384.3 | 353.6 | 2267.5 |
+
+: Single QEMU observations of the accelerator run, in microseconds {#tbl-boot-software-stack-single-qemu-observations-accelerator}
 
 The irregular software column is useful evidence of emulator translation, warm-up and host scheduling effects. Increasing N does not give a smooth timing curve in this short run. Ask students which intervals include copies and system calls, why a 10 µs modeled device delay does not imply a 10 µs ioctl, and what repeated measurements and hardware evidence would be needed before selecting an implementation.
 
@@ -448,6 +476,8 @@ These are single **Wally CPU/RTL simulation observations in microseconds**, usin
 | 128 | 24.61 | 145.78 | 72.89 | 158.59 |
 | 256 | 47.00 | 165.78 | 73.17 | 176.05 |
 
+: Single Wally CPU and RTL simulation observations, in microseconds {#tbl-boot-software-stack-single-wally-cpu-rtl}
+
 The fixture's behavioral second RAM port supplies DMA without a synthesized arbiter or DDR timing. These intervals describe this simulated system. They cannot establish a physical-board speedup, a qualified 100 MHz implementation or energy per operation. Compare copies, cold/warm cache effects and interrupt/polling overhead before proposing a change to the accelerator.
 
 Wally is configurable. A Linux-oriented build requires the selected privilege/translation support and instruction features, sufficient RAM, a timer and interrupt path, a console and appropriate memory permissions. An RV32 bare-metal accelerator configuration is not automatically an RV64 Linux configuration. Begin from the pinned source and the actual integrated platform used in the earlier chapters.
@@ -466,6 +496,8 @@ Some addresses resemble QEMU `virt`; that resemblance is no guarantee of binary 
 | Kernel bring-up | Compatible ISA, MMU, console and interrupt configuration | Linux progress checkpoints and no unexplained faults |
 | Userspace | Root filesystem, executable ABI and libraries | PID 1 and application marker |
 | Accelerator use | Driver, DMA ownership/coherency and interrupt handling | Correct results, rejection/error tests and cleanup |
+
+: Steps for porting the boot contract to Wally and their acceptance evidence {#tbl-boot-software-stack-steps-porting-boot-contract}
 
 Run software-oriented bring-up in QEMU first, then use RTL to verify Wally-specific behavior and FPGA to validate the implemented system. QEMU's functional execution cannot establish Wally timing, DDR training, pin correctness or a DMA coherency guarantee. RTL simulation exposes those logical interfaces but may be too slow for a full distribution boot. Select a minimal kernel/initramfs and retain staged checkpoints to keep failures local.
 

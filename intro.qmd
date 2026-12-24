@@ -14,6 +14,8 @@ The book can be read as a reference or followed through one of three routes. It 
 | **[Complete SoC](#sec-complete-soc-route)** | integrate a processor, peripherals and firmware, then take the design to an FPGA | [CORE-V Wally](chapters/02-risc-v-cores/core-v-wally.qmd), after the Foundations chapters | A software-controlled system with firmware and interrupt evidence, plus an FPGA implementation dossier at a stated boundary |
 | **[ASIC Design](#sec-asic-design-route)** | follow a verified block through placement, routing and physical checks | [From RTL to GDSII](chapters/06-asic-implementation/rtl-to-gdsii.qmd), with a verified RTL block in hand | A block taken to GDSII, with its configuration, reports and an acceptance decision |
 
+: Routes through the book and where to start {#tbl-intro-routes-through-book-where tbl-colwidths="[21,26,19,34]"}
+
 No route needs a physical FPGA; the [route without a board](labs/NO-FPGA.md) keeps the simulation and report-analysis work. Each route is described below, and the [route map](learning-paths.qmd#sec-route-map) gives a step-by-step sequence for each.
 
 ## Prerequisites and working approach
@@ -72,6 +74,8 @@ This is a dot product, the operation at the heart of digital filters and neural 
 | VI | A layout, a repair and a final check | @sec-accelerator-hold, @sec-accelerator-repair, @sec-accelerator-lvs |
 | VII | A faster design, a rival, an attacker and a second processor | @sec-accelerator-faster, @sec-accelerator-vector-rival, @sec-accelerator-trust, @sec-accelerator-two-harts |
 | Review | The specification again, promise by promise | @sec-accelerator-review |
+
+: The accelerator's story, part by part {#tbl-intro-accelerator-story}
 
 It will not go smoothly. The accelerator passes every test and then misses its clock on the first FPGA. Later, one checker finds no errors in its layout, and the next finds more than a thousand power and ground pins connected to nothing. The failures are kept in the book, with the reports that exposed them, because finding and repairing them is most of the work.
 

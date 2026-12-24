@@ -6,7 +6,7 @@ This chapter establishes the reasoning tools needed before studying Wally. It fo
 
 The units built here, an ALU, a register file and an iterative multiplier, are checked by `python labs/run.py run foundations` in the [laboratory package](../../appendices/reproducible-labs.qmd). The multiplier is tested at widths 1, 8 and 32, with every operand pair at width 8, and the test covers its latency, its output stalls and a reset in the middle of an operation.
 
-## Concepts
+## Concepts {#microarchitecture-concepts}
 
 ### Start with a state transition
 
@@ -35,6 +35,8 @@ This is not a sequencing diagram. It does not require a physical adder for each 
 | Cache tags and valid bits | Manage copies in the memory hierarchy |
 | Pending-response flag | Tracks transport work not yet consumed |
 
+: Architectural and implementation state of a teaching core {#tbl-microarchitecture-architectural-implementation-state-teaching}
+
 A physical PC register might temporarily hold a predicted address while another register records the retiring instruction's PC. To compare with a sequential reference, pick the architectural observation point deliberately; the internal signal that happens to be called PC is rarely it.
 
 Implementation state is still essential to correctness. Resetting an FSM while leaving a valid pending write can create an unintended effect. Conversely, the base ISA does not require reset to clear the whole register file, so startup software should not depend on whatever the registers happen to contain.
@@ -43,14 +45,9 @@ Implementation state is still essential to correctness. Resetting an FSM while l
 
 A datapath combines registers, arithmetic operators, comparators and multiplexers. Registers retain values across edges. Multiplexers choose sources. Arithmetic generates candidate results. A controller selects those candidates and enables updates.
 
-```text
-                         +--> register operands --+
-instruction --> decode --+                       +--> ALU --> result selection
-                         +--> immediate ----------+                 |
-memory response ----------------------------------------------------+
-                                                                   |
-                                                              register write
-```
+@fig-microarchitecture-datapath-dependencies draws the value dependencies of a datapath.
+
+![Value dependencies of a datapath before any register is placed: the instruction is decoded, the register operands and the immediate feed the ALU, and a selection chooses between the ALU result and the memory response for the register write. An arrow is a dependency, not proof that the path is combinational.](../../figures/microarchitecture-datapath-dependencies.svg){#fig-microarchitecture-datapath-dependencies width=100% fig-alt="Instruction, decode, operands and immediate feeding an ALU, a result selection and a register write"}
 
 An arrow is a value dependency, not proof that the whole path is combinational. Decide where registers belong and annotate the number of cycles between boundaries. For each mux, list its sources and the control condition choosing each source.
 
@@ -69,7 +66,9 @@ A controller does more than choose an ALU operation. It determines which instruc
 | Branch | Register comparison | Target or sequential PC | PC update |
 | Jump | PC-relative or register-relative target | Link address | PC and optional register update |
 
-The table should also contain legality and exception decisions in a complete design. An unsupported opcode needs its own defined response, because otherwise it inherits stale controls from an earlier instruction. Defaulting every unrecognized encoding to addition is tempting: the decoder looks functional while quietly doing the wrong thing.
+: Operand selection, result selection and side effect by instruction category {#tbl-microarchitecture-operand-selection-result-selection}
+
+@tbl-microarchitecture-operand-selection-result-selection should also contain legality and exception decisions in a complete design. An unsupported opcode needs its own defined response, because otherwise it inherits stale controls from an earlier instruction. Defaulting every unrecognized encoding to addition is tempting: the decoder looks functional while quietly doing the wrong thing.
 
 Control signals that cause writes require particularly careful defaults. A combinational block with an omitted output assignment can infer a latch; stale `memory_write` is more damaging than stale temporary arithmetic data. Keep an explicit instruction-valid condition attached to side effects.
 
@@ -113,7 +112,13 @@ One possible controller uses the following phases. It is an illustrative schedul
 | Data wait | Await data or write completion | Response accepted |
 | Commit | Apply permitted architectural updates | Return to fetch |
 
+: Phases of the illustrative multicycle controller {#tbl-microarchitecture-phases-illustrative-multicycle-controller}
+
 ALU instructions can skip the data phases. A variable-latency unit can extend execute. The fetch path can use the same transport discipline as a data access while retaining different ownership metadata.
+
+@fig-multicycle-controller draws the schedule above as a controller. Follow it from the fetch request to the commit and back, and notice which exits depend on a handshake.
+
+![Phases of the illustrative multicycle schedule. Each phase leaves when the event on its exit line occurs; ALU instructions skip the data phases, and a load or store takes them. The schedule is a teaching example, not Wally’s pipeline.](../../figures/microarchitecture-multicycle-controller.svg){#fig-multicycle-controller width=100% fig-alt="A loop of seven controller phases from fetch request to commit, with a shortcut for ALU instructions"}
 
 An FSM transition must follow the actual handshake. Remaining in a request state while its target is ready can resend the request every cycle. After acceptance, move to a waiting state or clear its pending-valid flag. An accepted store is not repeated merely because the processor waits for its acknowledgement.
 
@@ -147,6 +152,10 @@ Instruction count depends on the binary and ISA choices; cycles per instruction 
 
 For illustration, a design with 20 ns period and CPI 1 spends 20 ns per instruction on average. A multicycle variant at 5 ns with CPI 4 has the same average. A pipelined variant at 5 ns and CPI 1.2 averages 6 ns. These invented values demonstrate the equation; they are not measurements of Wally or any FPGA.
 
+@fig-microarchitecture-execution-time-bars draws the three variants of the example.
+
+![Time per instruction as clock period times CPI for the three invented variants: 20 ns for the single-cycle design, 20 ns for the multicycle design and 6 ns for the pipelined design. The values demonstrate the equation and are not measurements.](../../figures/microarchitecture-execution-time-bars.svg){#fig-microarchitecture-execution-time-bars width=100% fig-alt="Three bars for single cycle, multicycle and pipelined time per instruction"}
+
 Dynamic power depends on switching activity, capacitance, voltage and frequency. More units can add switched capacitance even when instruction throughput improves. Clock enables can reduce activity in inactive datapaths, while physical clock gating has technology-specific requirements described in the timing chapter.
 
 Area estimates must also name their domain. FPGA LUTs, flip-flops, DSPs and RAM blocks are not interchangeable with ASIC standard-cell area or SRAM macro area. A synthesis report is not yet a routed timing or power result. The FPGA and ASIC parts of the book provide the physical evidence.
@@ -164,7 +173,7 @@ For functional comparison, observe retired architectural effects. For performanc
 The plan in @sec-verification-methodology separates numerical correctness from latency, initiation interval, state retention and handshake obligations. Use the same independent arithmetic oracle for alternative datapaths, but compare at their specified completion events rather than forcing equal cycle timing. Check minimum/maximum signed operands, overflow conventions, reset/enable overlap and repeated operations. Review whether a multicycle unit may accept another request while active. Performance comparisons require matching workloads and a measured transaction/cycle window.
 
 
-## Implementation
+## Implementation {#microarchitecture-implementation}
 
 ### A complete RV32 arithmetic unit
 
@@ -326,6 +335,8 @@ A practical integration table records the destination register, instruction PC, 
 | Sequential unit | Handshake, reset and retained-result tests | Does not prove instruction decode or retirement |
 | Architectural execution | Committed effects compared with a reference | Needs platform modelling and observation rules |
 
+: Verification boundaries of a microarchitecture, with evidence and limit {#tbl-microarchitecture-verification-boundaries-microarchitecture-evidence}
+
 The simulation chapters provide tools for these checks. The later synthesis and physical flows show that a verified behavioral implementation is also realizable under constraints. Passing one boundary does not silently certify the others.
 
 ## The accelerator at this stage: four steps for each pair {#sec-accelerator-datapath}
@@ -339,6 +350,8 @@ The arithmetic from @sec-accelerator-arithmetic needs a datapath and a controlle
 | 3 | `READ_B_ADDR` | Request its partner from the second vector |
 | 4 | `READ_B` | Wait for it, **multiply, add, and store the new sum** |
 
+: The accelerator's four steps for each pair {#tbl-accelerator-steps}
+
 After the last pair, `WRITE` and `RESPONSE` run twice, because the 64-bit result takes two 32-bit writes. `IDLE` completes the seven states. @fig-dotproduct-complete-architecture shows the finished block with its registers and buses.
 
 This is multicycle scheduling at work. A pair takes at least four cycles, and longer when memory is slow. The multiplier is used in only one of them. A second multiplier would therefore gain nothing: memory supplies one number at a time.
@@ -347,7 +360,7 @@ Look again at step 4. The multiplication and the 64-bit addition happen in the s
 
 How long is that step allowed to be?
 
-## Hands-on Experiments
+## Hands-on Experiments {#microarchitecture-hands-on-experiments}
 
 ### Experiment 1: derive an effect table
 

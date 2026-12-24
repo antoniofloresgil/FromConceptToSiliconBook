@@ -1,16 +1,16 @@
 # Hardware Debug for RISC-V {#sec-riscv-debug}
 
-## Concepts
+## Concepts {#debug-concepts}
 
 Hardware debug gives an external agent controlled access to a running RISC-V system. It can stop one or more harts, inspect and modify registers, examine memory, execute small debug programs, reset selected harts and resume execution. That capability is essential for board bring-up, firmware development, post-silicon diagnosis and laboratory teaching. It is also a privileged access path that can bypass normal software privilege and protection mechanisms, so it must be designed as both a functional and a security feature.
 
 The RISC-V Debug Specification separates the architectural interface from its transport. A debugger such as GDB normally communicates through a probe and a Debug Transport Module (DTM), often using JTAG. The DTM reaches a Debug Module (DM) through the Debug Module Interface (DMI). The DM controls one or more harts and may access the SoC system bus. The hart implements Debug Mode and the required debug CSRs. The current ratified specification is version 1.0, revised in February 2025 [@riscvDebugSpec].
 
-![Original overview of external debug access. Requests enter through the probe and transport; the Debug Module then controls the hart, runs abstract commands or reaches memory through System Bus Access. Arrows show requests, not returned data.](../../figures/debug-access-path.svg){#fig-debug-access-path fig-alt="GDB, debug server, probe and JTAG DTM lead over DMI to the Debug Module, which branches to halt/resume, abstract commands and System Bus Access" width=100%}
+Follow @fig-debug-architecture from the debugger to the hart.
 
-In @fig-debug-access-path, follow the three branches below the Debug Module. The left and centre ones act through the hart; the right one reaches the SoC interconnect without it.
+![Debug architecture. A debugger such as GDB reaches the Debug Module through a debug server, a probe, a JTAG DTM and the DMI; the module controls the hart and reaches memory through System Bus Access. The dashed box marks the lifecycle and authentication policy discussed under security and lifecycle design.](../../figures/debug-architecture.svg){#fig-debug-architecture width=100% fig-alt="A chain from debugger, probe, JTAG DTM and debug module to the hart, with system bus access and a policy box"}
 
-This chapter focuses on the digital design behind that path. It uses the RISC-V specification as the architectural contract and NEORV32 as the principal open-source implementation example: its on-chip debugger combines a Debug Module (DM), a JTAG Debug Transport Module (DTM), and an execution-based CPU Debug Mode compatible with the Minimal RISC-V Debug Specification 1.0 [@neorv32Ocd]. PULP `riscv-dbg` and CV32E40P are useful comparison points for the earlier 0.13.2 generation. The emphasis is on a system that can be verified and integrated, not only on connecting a JTAG header.
+This chapter focuses on the digital design behind that figure. It uses the RISC-V specification as the architectural contract and NEORV32 as the principal open-source implementation example: its on-chip debugger combines a Debug Module (DM), a JTAG Debug Transport Module (DTM), and an execution-based CPU Debug Mode compatible with the Minimal RISC-V Debug Specification 1.0 [@neorv32Ocd]. PULP `riscv-dbg` and CV32E40P are useful comparison points for the earlier 0.13.2 generation. The emphasis is on a system that can be verified and integrated, not only on connecting a JTAG header.
 
 The lifecycle and system-level security argument is synthesized in @sec-hardware-security, which keeps these debug mechanisms here and combines their authorization with boot, CPU and DMA protection.
 
@@ -28,6 +28,8 @@ Therefore state the exact debug-specification version and implemented feature se
 | Does the DM implement SBA? | Determines whether memory can be accessed without executing the hart |
 | Which triggers are implemented? | Determines breakpoint/watchpoint capability |
 | How is access authenticated or disabled? | Defines the security and lifecycle policy |
+
+: Questions that fix the debug specification and implementation claims {#tbl-debug-questions-fix-debug-specification}
 
 ### Debug Mode is distinct from privilege modes
 
@@ -52,6 +54,8 @@ The DM sees each selectable hart as exactly one of four states: **nonexistent**,
 | Unavailable | Present but cannot currently participate, often during reset/power-up | Wait or reset according to policy |
 | Running | Executing normal program code | Request halt, inspect nonintrusive state only if supported |
 | Halted | In Debug Mode under DM control | Read/write registers, execute debug sequences, resume |
+
+: Hart states and the typical debugger action in each {#tbl-debug-hart-states-typical-debugger}
 
 The DM selects a hart with `hartsel`; it can halt and resume selected harts through `haltreq` and `resumereq`. In a multicore system, system-level debug must define whether all harts stop together, only one stops, or a halt request affects a coherent group. Halting a producer while a consumer continues can deadlock an interconnect protocol or leave a shared peripheral in an unusual state. These are integration decisions above the basic register interface.
 
@@ -79,6 +83,8 @@ Important DM register groups include:
 | `data0` ... | Data registers used by abstract commands |
 | `progbuf0` ... | Optional program buffer instructions |
 | `sbcs`, `sbaddress`, `sbdata` | Optional system-bus access control, address and data |
+
+: Debug Module register groups and their role {#tbl-debug-debug-module-register-groups}
 
 The DM is active only when `dmactive` is asserted. Deactivating it resets DM state as defined by the specification. This is useful for recovering a stuck debug transaction, and the SoC still needs its own reset policy. Decide whether DM state survives system reset, how a debugger observes `havereset`, and whether reset can be requested per hart or for the non-debug module.
 
@@ -145,7 +151,13 @@ SBA is powerful because it can read memory while a hart runs and can access peri
 | Address visibility | Can debug access secure RAM, boot ROM, key storage or fuse controllers? |
 | Error handling | How do timeout, alignment and bus errors map to `sberror` and host diagnostics? |
 
+: Integration questions for System Bus Access {#tbl-debug-integration-questions-system-bus}
+
 An SBA test must prove more than a successful RAM read. It should cover alignment, each supported access size, error propagation, auto-increment, accesses while the bus is busy, peripheral side effects and the security policy for protected address ranges.
+
+@fig-debug-access-mechanisms compares the three access mechanisms and the question each one raises.
+
+![Abstract commands and the program buffer act through a halted hart, while System Bus Access lets the Debug Module reach memory and peripherals without involving a hart. Each raises its own integration question: command error reporting, state clobbered by a sequence, and bus identity, coherency and side effects.](../../figures/debug-access-mechanisms.svg){#fig-debug-access-mechanisms width=100% fig-alt="Three columns for abstract commands, program buffer and system bus access with an integration question below each"}
 
 ### Triggers and breakpoints
 
@@ -191,6 +203,10 @@ At an architectural level, a debugger halts a core, reads `x10`, writes a new va
 7. Set resumereq; observe transition back to running.
 ```
 
+@fig-debug-halt-read-resume shows the sequence between the debugger, the Debug Module and the hart.
+
+![Halt, read x10, write it back and resume through the Debug Module with abstract commands. The debugger sets haltreq and polls dmstatus, issues an access-register command and polls abstractcs.busy and cmderr before reading data0, writes data0 and the write command, and finally sets resumereq. The figure is architectural and omits the DMI and JTAG transport.](../../figures/debug-halt-read-resume.svg){#fig-debug-halt-read-resume width=100% fig-alt="A sequence between debugger, Debug Module and hart with seven numbered steps"}
+
 This sequence becomes verification scenarios at several boundaries. At the JTAG/DMI boundary, requests must be serialized and errors reported. At the DM/hart boundary, halt and resume requests must not be lost across clocks/resets. At the architectural boundary, `dpc`, `dcsr`, register contents and executed instructions must have the specified result.
 
 ### Pseudocode for a verification monitor
@@ -225,6 +241,8 @@ Debug access is often more privileged than ordinary software. A debugger that ca
 | Field service | Narrow authenticated access, possibly without SBA to secure regions |
 | RMA/return | Explicit unlock process with destructive erase or owner authorization |
 
+: Lifecycle states and the example debug policy for each {#tbl-debug-lifecycle-states-example-debug}
+
 Decide independently whether to disable the DTM, DM, SBA, triggers and debug ROM. Disabling only JTAG may leave another DTM or an internal software path. Disabling the DM may still leave test logic. Lock bits must themselves have a reset and permanence policy: can a warm reset reopen debug, is the lock one-time programmable, and can fault injection bypass the state machine?
 
 Model policy in verification. Attempt prohibited DMI operations, SBA access to secure regions, reset while locked, and transitions between lifecycle states. Verify that errors are visible and that no request changes architectural state when it should be rejected.
@@ -244,6 +262,8 @@ Test each layer independently before relying on a debugger session:
 | SBA | Widths, alignment, auto-increment, timeout, side-effect registers, coherency and firewall denial |
 | Security | Disabled/authenticated modes, lifecycle locks and prohibited address access |
 
+: Layers of debug tests and their directed checks {#tbl-debug-layers-debug-tests-directed}
+
 Use a reference debugger stack where possible. NEORV32 documents use of OpenOCD and GNU GDB through its JTAG on-chip debugger [@neorv32Usage]. `riscv-dbg` reports OpenOCD compliance tests, custom testbench coverage and `riscv-tests/debug` as complementary validation methods [@pulpRiscvDbg]. A project integrating either approach must still test its own clock/reset wiring, address map, debug ROM, bus adapters and security controls.
 
 ### Debug versus manufacturing test and trace
@@ -256,13 +276,15 @@ Run-control debug, scan/BIST and trace solve different problems:
 | Scan/BIST | Detect manufacturing defects | Scan chains, memories and structural test logic |
 | Trace | Reconstruct execution history/performance | Retired instructions, branches, buses or microarchitectural events |
 
+: Run-control debug, scan or BIST and trace compared {#tbl-debug-run-control-debug-scan}
+
 Their access paths can overlap, and each must respect the security lifecycle. A halted processor snapshot may not explain a transient cache, bus or clock problem, and trace and performance counters complement debug.
 
 ### Debug verification and its trust boundary
 
 Use @sec-verification-methodology to plan debug entry/exit, halt/resume, register/memory access, reset and error cases. Check architectural effects at the specified halted/retirement boundaries rather than comparing deliberately stopped execution to a free-running reference by cycle. Verify that debug accesses and authentication/lifecycle policy cannot bypass the intended protection contract; a working debugger alone does not establish that policy. Manufacturing test access and architectural debug share observability concerns but remain different interfaces and qualification tasks.
 
-## Hands-on Experiments
+## Hands-on Experiments {#debug-hands-on-experiments}
 
 ### Experiment 1: capability inventory
 
@@ -294,7 +316,7 @@ Use SBA to read/write ordinary RAM, then test an unaligned access, an unsupporte
 
 Model development and production lifecycle states. In production, attempt JTAG DMI access, halt request, abstract register access and SBA reads of a protected memory. Verify that the implementation rejects every forbidden route and that warm reset does not accidentally re-enable it. Record the threat model and what physical attacks the RTL test does not cover.
 
-## Further reading
+## Further reading {#debug-further-reading}
 
 Use the ratified [RISC-V Debug Specification](https://docs.riscv.org/reference/debug/_attachments/riscv-debug-specification.pdf) as the architectural source of truth, then consult the [NEORV32 on-chip debugger documentation](https://github.com/stnolting/neorv32/blob/main/docs/datasheet/on_chip_debugger.adoc) and its [OpenOCD/GDB guide](https://github.com/stnolting/neorv32/blob/main/docs/userguide/using_ocd.adoc) for a 1.0 implementation and host workflow. The [PULP `riscv-dbg` repository](https://github.com/pulp-platform/riscv-dbg/) documents a reusable execution-based 0.13.2 comparison, while the [CV32E40P debug manual](https://docs.openhwgroup.org/projects/cv32e40p-user-manual/en/cv32e40p_v1.8.0/debug.html) shows a concrete 0.13.2 hart-facing interface. Keep the specification version visible in every integration and verification plan.
 

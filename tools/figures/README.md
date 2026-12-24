@@ -81,6 +81,6 @@ executing a proof. Capture panels retain the exact source PNG bytes and put thei
 numbered reading notes outside the experimental image.
 
 `wally_datapath.py` draws the five-stage datapath from the CORE-V Wally RTL, and
-`boundary_diagrams.py` draws the debug-access, debug-integration and interface
+`boundary_diagrams.py` draws the debug-integration and interface
 timing-budget figures. `accumulator_layout.py` draws the Lab 26 layout from the cell
 positions and longest path in its recorded reference. All three accept `--check`.

@@ -1,6 +1,6 @@
 # Reference Models: Spike and Sail
 
-## Concepts
+## Concepts {#spike-sail-concepts}
 
 ### Architectural simulation and its purpose
 
@@ -59,7 +59,11 @@ The book also reports that the Sail model was substantially slower than Spike in
 Example 3 builds the comparison on a stand-in for the processor and stops short of wiring it into the Wally testbench. Wiring it in is the natural next step; follow @sec-verification-methodology: match ISA/privilege/memory settings, align committed instructions and trap events, and compare register/CSR/memory effects under a documented nondeterminism policy. Pipeline cycles and reference-model steps need not coincide. Counter, device and interrupt differences require explicit synchronization or narrowly justified exclusions. Keep signature tests as fast checks while stating which unrecorded intermediate effects they can miss.
 
 
-## Implementation
+@fig-reference-comparison summarizes the arrangement: one ELF, several executors and one comparison.
+
+![The same ELF runs on the functional reference models and on the RTL under test, and a comparator reports the first differing signature word or retired instruction. The RTL box stands for the log that a testbench writes at its commit point.](../../figures/reference-model-comparison.svg){#fig-reference-comparison width=100% fig-alt="One ELF feeding Spike, a Sail model and the RTL under test, each feeding a comparator"}
+
+## Implementation {#spike-sail-implementation}
 
 ### Configure equivalent environments
 
@@ -85,7 +89,7 @@ The book distinguishes architectural tests from additional Wally tests for privi
 
 A finite suite that passes shows the tested behavior is right, and complete ISA correctness is a larger claim. A signature may omit important flags, traps or side effects. Combine instruction tests, retirement-state comparison, assertions, and system scenarios. A coverage plan should say which requirements each technique observes and which remain untested.
 
-## Hands-on Experiments
+## Hands-on Experiments {#spike-sail-hands-on-experiments}
 
 ### Common program and build
 
@@ -248,6 +252,10 @@ FIRST DIVERGENCE at retired instruction #25 (counting from the start pc), pc 0x0
 ```
 
 Read it in the order a debugger would. The encoding `0x0012a613` is `slti a2,t0,1` in the disassembly. The PC and encoding match, so both models fetched and decoded the same instruction. Only the destination value differs. Every earlier instruction matched, including `li t0,-1`, which left `0xffffffffffffffff` in `t0` in both, so the operand was identical and the fault is in the comparison itself: the reference treats `-1 < 1` as true, and the faulty model, comparing unsigned, sees `0xffff…ffff < 1` as false. Everything that follows is a consequence. The faulty run goes on to the `failed` label and writes 3 to `tohost`, one instruction fewer than the healthy run, but fixing the later symptoms would hide the cause. The rule is to repair the first divergence and rerun.
+
+@fig-reference-first-divergence contrasts the signature view with the retirement view.
+
+![The recorded divergence of the faulty stand-in. A signature only reports that stored word 3 differs; the retirement log shows that instruction 25, slti at 0x80000028, writes 0 to x12 where Spike writes 1, after 24 matching instructions.](../../figures/reference-first-divergence.svg){#fig-reference-first-divergence width=100% fig-alt="A signature mismatch and a retirement log with the first differing instruction highlighted"}
 
 To run it, from the repository root:
 

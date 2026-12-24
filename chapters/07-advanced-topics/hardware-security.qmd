@@ -6,7 +6,7 @@ This chapter synthesizes the protections developed throughout the book. Keep the
 
 The chapter follows a threat model through implementation decisions and five experiments: architectural PMP denial, unauthorized DMA requests, debug admission, a cache-observation demonstration and a bounded formal security property. References include the RISC-V privileged architecture, OpenTitan's public architecture/design documents, firmware-resiliency guidance and primary side-channel/speculation research [@riscvPrivilegedSpec; @securityOtOverview; @securityNistFirmware; @securitySpectre]. These references inform the discussion; none certifies the teaching platform.
 
-## Concepts
+## Concepts {#hardware-security-concepts}
 
 ### Security objectives and the assets they protect
 
@@ -22,6 +22,8 @@ An asset can be data, authority or a service. A cryptographic key is sensitive d
 | Accelerator descriptors/results | Integrity and availability | A job owner uses permitted buffers and observes completion |
 | Debug authority | Lifecycle-dependent authorization | Approved development access or constrained service access |
 | Device identity and ownership state | Authenticity and freshness | Provision/transfer ownership according to the lifecycle policy |
+
+: Course assets, their security objective and authorized operation {#tbl-hardware-security-course-assets-security-objective}
 
 The application determines what is secret. A buffer containing public benchmark inputs does not need the same confidentiality treatment as a private signing key. Conversely, a public boot policy can still require strong integrity. The final project's matrix should name those distinctions rather than assign one generic security level to every register.
 
@@ -39,6 +41,8 @@ Record what is excluded and why. A digital RTL simulation cannot measure laser-f
 | Malicious device/master | Addresses, transaction timing, IDs and errors at its interface | Responses and accessible memory | Enforce independent interconnect permissions |
 | Board access | External image storage, reset and permitted debug pins | Console/debug outputs and externally available traces | Test boot/lifecycle policy across resets and image replacement |
 | Physical adversary | Defined fault/measurement capabilities | Power/EM/timing or fault responses | Qualify physical assumptions and separate silicon/board evidence |
+
+: Threat profiles, controlled inputs, observations and consequence for verification {#tbl-hardware-security-threat-profiles-controlled-inputs}
 
 OpenTitan's security material is useful because it treats roots of trust, provisioning, ownership and lifecycle as one architecture, instead of equating security with a cipher block [@securityOtOverview]. The course proposal borrows that discipline without copying OpenTitan's complete feature set or implying equivalent assurance.
 
@@ -180,7 +184,7 @@ OpenTitan's AES and key-manager documentation illustrates hardware responsibilit
 
 An AXI crypto block has the same descriptor, DMA and reset obligations as the arithmetic accelerator, plus confidentiality of keys and intermediate state. Returning diagnostic registers or leaving key shares visible through scan can defeat an otherwise correct cipher. Completion/error timing and fault responses can also become observations. Use established cryptographic implementations and separately qualify their integration; writing an educational cipher does not produce a production cryptographic core.
 
-## Implementation
+## Implementation {#hardware-security-implementation}
 
 ### A security architecture for the Wally platform
 
@@ -196,6 +200,8 @@ The trust hierarchy for this proposal is: immutable/protected boot policy establ
 | Debug → halt/system bus | Lifecycle/auth admission plus bus policy | Teaching guard checked; actual DTM/DM/SBA integration remains an exercise |
 | Boot storage → execution | Anchored authentication and protected handoff | Functional Linux boot exists; secure-boot architecture is a proposal |
 | Secret-dependent execution → observer | Defined leakage policy and qualified countermeasures | Synthetic cache observation only; no physical/leakage qualification |
+
+: Trust boundaries, proposed owner and enforcement, and existing evidence {#tbl-hardware-security-trust-boundaries-proposed-owner}
 
 This matrix avoids an aggregate “secure” label. A module can pass its tests while an unimplemented system boundary remains open. Release documentation should carry the missing obligation instead of converting it into a successful status by omission.
 
@@ -223,6 +229,10 @@ $$A \ge B, \quad A+N \le L, \quad \text{no address-width overflow},$$
 
 where B and L are the permitted lower and exclusive upper bounds. The RTL uses wider arithmetic to make carry-out visible. Testing only A would permit an access starting inside the window but ending outside it.
 
+@fig-security-dma-window-check shows why the whole span of a descriptor must be checked.
+
+![A descriptor window from B up to but not including L, and four jobs: one inside the window is accepted, while one that starts inside and ends outside, one that starts below B and one whose address arithmetic overflows are rejected. Testing only the start address would accept the second. The axis is not to scale.](../../figures/security-dma-window-check.svg){#fig-security-dma-window-check width=100% fig-alt="An address window with one accepted job and three rejected jobs drawn as bars"}
+
 Once accepted, the descriptor is copied to active fields and cannot be rewritten while the job owns them. Assertion checks also constrain emitted addresses to the window. This is a useful defense in depth for a trusted engine: both admission and actual address generation have evidence.
 
 For a compromised engine threat, insert an independently trusted enforcement point. It must cover read and write channels, identities, burst spans, IDs/responses, reset and error behavior. Dropping an unauthorized request without completing its protocol can deadlock a master and become an availability problem. Define whether denial generates an error response, a controlled termination or an escalation.
@@ -237,6 +247,10 @@ assign permit = !reset && lifecycle == 2'b01 && authenticated
 assign halt_grant = permit && halt_request;
 assign bus_grant = permit && bus_request;
 ```
+
+@fig-security-debug-admission relates the lifecycle states to the teaching guard.
+
+![Lifecycle states commonly distinguish test, development, production and service access, and the teaching guard turns them into grants: permit requires no reset, the development encoding, an authenticated session and no lock, and it gates both the halt grant and the bus grant. The lifecycle and authentication inputs come from trusted logic that this guard does not implement.](../../figures/security-debug-admission.svg){#fig-security-debug-admission width=100% fig-alt="Four lifecycle states beside the conditions that form permit and the two grants it gates"}
 
 The complete [guard](../../labs/14-security/debug_guard.sv) adds the sticky state and formal properties. `authenticated` is not a password comparator or a public input from JTAG. Its producer is a trusted authentication/lifecycle subsystem whose challenge, credential storage, session lifetime and reset behavior must be designed separately. The two-bit lifecycle encoding is a readable teaching interface, not a fault-hardened OTP lifecycle controller.
 
@@ -262,6 +276,10 @@ install memory, DMA and debug policy
 record the measurement and handoff state
 enter the authorized stage; otherwise use authenticated recovery
 ```
+
+@fig-security-secure-boot-chain groups the steps above into three phases.
+
+![The minimal secure boot chain proposed here, in three phases: check the manifest and the images, protect and install them, then enter the authorized stage or recover. The manifest binds the execution inputs and not only the bytes. This is a proposal and not an existing feature of the Wally repository.](../../figures/security-secure-boot-chain.svg){#fig-security-secure-boot-chain width=100% fig-alt="Three phases of a boot chain with their steps and a strip describing the manifest contents"}
 
 This is an implementation template, not executable secure-boot firmware. The practical Linux chain currently checks reproducibility/functional behavior; it does not implement this trust anchor, signature validation or rollback storage. Retain that distinction in a project release.
 
@@ -296,9 +314,11 @@ Now suppose that two programs share the device, and one of them is hostile. The 
 | One program using another's buffer | Nothing in the hardware |
 | A faulty or malicious engine | Nothing outside the engine |
 
+: Threats to a shared accelerator and what stops them {#tbl-accelerator-threats}
+
 The third row needs someone who knows the programs. Under Linux that is the driver: only it touches the registers, and it copies data through a buffer of its own. The fourth needs an independent guard on the bus, because an engine that cannot be trusted cannot be asked to check itself. That guard is part of this chapter's proposal and has not been built.
 
-## Hands-on Experiments
+## Hands-on Experiments {#hardware-security-hands-on-experiments}
 
 ### Environments and evidence boundaries
 
@@ -398,6 +418,8 @@ The observer primes one line in every set. The victim then reads a disjoint addr
 | 1 | Observer line remains cached | Victim did not evict this direct-mapped set |
 | 12 | Observer line was displaced | Victim touched a conflicting address in this set |
 
+: Probe cost, model interpretation and observer inference in the timing demonstration {#tbl-hardware-security-probe-cost-model-interpretation}
+
 The script repeats for all sixteen synthetic secrets and saves the observation vectors in `timing.json`. It then runs a uniform-address victim that touches every set in the same order. The observer receives the same vector for every secret, removing this particular modelled channel at an explicit memory-work cost.
 
 This result is a useful multi-execution observation, not a physical constant-time qualification. Another cache organization, scheduler, speculative path, data-dependent unit or power measurement could expose a different channel. For a Wally extension, first establish a validated timing/PMU observation path, then collect repeated traces with a documented platform and noise model. Keep that physical/RTL measurement separate from the deterministic model output.
@@ -430,6 +452,8 @@ Deliver an asset/threat matrix, the trust-boundary diagram, policy ownership/res
 | Secret-dependent cache access can leak an observation | Deterministic synthetic timing vectors | Validated platform measurements and a specific physical/channel model |
 | Only approved stages execute | Architecture/negative-test plan | Implemented protected root, signature verification, rollback and recovery tests |
 | Keys resist selected physical attacks | Stated assumptions and design review | Qualified crypto/key storage, fault/leakage evaluation and lifecycle/DFT evidence |
+
+: Release evidence requirements for the final security review {#tbl-hardware-security-release-evidence-requirements-final}
 
 The methodology in @sec-verification-methodology applies to the whole dossier. Separate safety properties, information-flow observations, bounded formal evidence, integration tests and physical evaluation. A successful build or synthesis run does not make an unmeasured channel secure.
 

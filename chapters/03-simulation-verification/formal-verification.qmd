@@ -1,6 +1,6 @@
 # Formal Verification of RTL: Properties, Proofs, and Counterexamples {#sec-formal-verification}
 
-## Concepts
+## Concepts {#formal-verification-concepts}
 
 A ready/valid FIFO can pass thousands of random cycles and still mishandle the one edge on which an item arrives while another leaves. Formal verification lets us ask whether *any* legal sequence can violate a precisely stated rule. The useful result includes the RTL, initial-state model, assumptions, properties, completed solver task and evidence. A green result without those boundaries is difficult to interpret.
 
@@ -28,6 +28,12 @@ Our RTL state is initially unconstrained. The harness assumes reset on the first
 | `assume(A)` | Which environment behaviors are admitted? | A producer retains an unaccepted valid request unless reset cancels it |
 | `cover(C)` | Is an interesting scenario reachable? | A reset epoch contains full occupancy, simultaneous transfer and subsequent empty occupancy |
 
+: assert, assume and cover applied to the FIFO {#tbl-formal-verification-assert-assume-cover-applied}
+
+@fig-formal-assert-assume-cover shows where each construct sits around the design.
+
+![Assumptions restrict the environment, the design and harness define the transition system, assertions state the obligations and cover witnesses show that useful traffic is reachable. Over-constraining the environment makes a proof vacuous, so a cover witness is part of the argument.](../../figures/formal-assert-assume-cover.svg){#fig-formal-assert-assume-cover width=100% fig-alt="An assume box feeding a design box which feeds assert and cover boxes"}
+
 Yosys's formal frontend accepts immediate assertions and sampled-history helpers such as `$past`. The harness uses a `past_valid` flag before consulting previous-cycle values. These small clocked properties do not require the full concurrent SVA language; frontend support should be checked before adopting a richer syntax [@formalSbyVerilog].
 
 An assumption is part of the interface contract. Leave `out_data` correctness and legal occupancy as DUT obligations rather than assuming them. Likewise, if the consumer is assumed to always accept data, the proof that data cannot be lost under backpressure becomes empty. The default safety/equivalence task leaves `out_ready` unconstrained and permits later resets. Producer stability is the only traffic restriction beyond initial reset.
@@ -48,9 +54,13 @@ Bounded model checking (BMC) searches transitions up to a finite horizon. A coun
 
 Induction adds a different argument. A base case establishes the properties from the specified initial state. The inductive step establishes that the candidate invariants preserve themselves across the next transition, assuming they held over the induction window. A completed base and step can establish an unbounded safety result for the modeled system. If induction reaches its limit without a proof, the result is inconclusive, and that is worth saying plainly.
 
+@fig-formal-bmc-induction contrasts a bounded check with an inductive proof.
+
+![A twelve-step bounded check searches transitions from reset up to a horizon and reports no violation within it. Induction adds a base case and an inductive step and ends in a proof for the modeled system, a counterexample or an inconclusive result, which should be stated plainly.](../../figures/formal-bmc-induction.svg){#fig-formal-bmc-induction width=100% fig-alt="A chain of thirteen states for bounded checking and boxes for base case, inductive step and the three outcomes"}
+
 Induction may explore states that are unreachable from reset. For example, two FIFOs can have equal occupancies while the ring pointers address unrelated data. Output equality alone may not be inductive. We strengthen the invariant with the relationship between occupancy, pointers and the two representations' occupied slots. These are additional assertions to prove, not assumptions inserted to hide a mismatch.
 
-## Implementation
+## Implementation {#formal-verification-implementation}
 
 ### Start with a one-slot channel
 
@@ -108,6 +118,8 @@ The assertions jointly establish:
 | Interface | Both implementations expose the same ready/valid values |
 | Payload | Output data agrees whenever valid; a stalled output remains stable |
 | Bounded drain | A ready/no-new-input edge decreases positive occupancy by one |
+
+: Obligations and the inductive relations that establish them {#tbl-formal-verification-obligations-inductive-relations-establish}
 
 Internal slot observations are exposed only in a `FORMAL` port section. They help express the representation relation without relying on unsupported hierarchical signal references. Empty payload values remain unconstrained and are not part of the equivalence claim. An implementation may expose a stale value on `out_data` while `out_valid=0`.
 
@@ -174,13 +186,15 @@ The runner checks this actual RTL revision with a six-step BMC task. `-falsify` 
 | Exchange | 0 | 1 / 1 | 1 / 1 | 1 | Accept `0x7b`, consume `0xfb` |
 | Following observation | 1 | 0 / 0 | 0 / 0 | 2 | Wrong count should be one before this reset edge |
 
+: Observations of the recorded counterexample {#tbl-formal-verification-observations-recorded-counterexample}
+
 The tool is allowed to assert reset after exposing the bad state. Reset masks the interface, but the count/reference and pointer assertions still observe the erroneous pre-update occupancy. The clocked assertion result is reported after its sampled check. The place to look is the invariant failure and the update before it; the later reset only masked the interface. Solver choices, including byte values and subsequent reset, may differ on another run.
 
 ### Minimize, repair and regress
 
 ![Visualization derived from the preserved Lab 15 fault-counterexample VCD, observations 3–5. The simultaneous exchange incorrectly changes occupancy from one to two; the following reset masks handshakes but leaves the sampled invariant failure observable. These are formal observations, not nanoseconds or a new proof run.](../../figures/visual-formal-counterexample.svg){#fig-formal-recorded-counterexample width=100%}
 
-Compare @fig-formal-recorded-counterexample with the table above. Only displayed trace values come from the [retained VCD](../../docs/audits/2026-10-19/evidence/raw/formal/fault-counterexample.vcd); the required next occupancy of one follows from the FIFO contract. [The visual manifest](../../figures/visual-manifest.json) records the input hash.
+Compare @fig-formal-recorded-counterexample with @tbl-formal-verification-observations-recorded-counterexample. Only displayed trace values come from the [retained VCD](../../docs/audits/2026-10-19/evidence/raw/formal/fault-counterexample.vcd); the required next occupancy of one follows from the FIFO contract. [The visual manifest](../../figures/visual-manifest.json) records the input hash.
 
 The [simulation regression](../../labs/15-formal/tb_regression.sv) retains the essential sequence with readable fixed bytes: reset; enqueue `0x31`; simultaneously consume it and enqueue `0xa7`; consume the replacement. The correct FIFO must now be empty. The buggy revision still advertises a valid phantom item and the testbench terminates with a failure.
 
@@ -227,7 +241,7 @@ Neither check would exist without a requirement written in advance: *success fol
 
 The accelerator now computes correctly and knows when it has finished. Both checks assume that the memory holds the right data. Who guarantees that?
 
-## Hands-on Experiments
+## Hands-on Experiments {#formal-verification-hands-on-experiments}
 
 1. [Core · P4 · C1](../../learning-paths.qmd#sec-path-labels){#act-formal-verification-01 .learning-activity} — Reproduce all tasks and identify which outputs are bounded results, unbounded safety/equivalence results, witnesses and expected negative controls. Annotate the first useful handshake in each VCD.
 2. [Core option · P4 · C1](../../learning-paths.qmd#sec-path-labels){#act-formal-verification-02 .learning-activity} — Remove one representation invariant in a student copy. Determine whether BMC still passes while induction becomes inconclusive; explain the candidate unreachable state instead of weakening the environment to obtain a green result.

@@ -25,6 +25,12 @@ There are several places to accelerate a computation:
 | MMIO accelerator | Longer job with explicit control | Driver, transfer and synchronization overhead |
 | DMA-capable accelerator | Large streaming buffers | Memory arbitration, coherence and protection |
 
+: Places to accelerate a computation, best use and main cost {#tbl-accelerators-extensions-places-accelerate-computation-best}
+
+@fig-accel-design-space orders the choices by how far the work leaves the core.
+
+![The six places to accelerate a computation, the work each one suits and its main cost. The list runs from no hardware change to a DMA-capable bus master, and a longer job with larger buffers moves down it.](../../figures/accel-design-space.svg){#fig-accel-design-space width=100% fig-alt="Six rows from compiler or algorithm to DMA-capable accelerator with what each suits and what it costs"}
+
 The right choice is driven by operand locality and latency. A single-cycle population count belongs naturally in the instruction datapath. A 1024-sample filter has descriptors, buffers and a completion event, so it fits an MMIO engine much better. A vector extension is an attractive standard solution for data-parallel work when its implementation and software ecosystem are justified; it is not a zero-cost replacement for a small scalar core [@riscvVectorSpec].
 
 ### A quantitative decision rule
@@ -54,6 +60,8 @@ RISC-V extensions express a software-visible contract that compilers, operating 
 | `V` / `Zve*` | Explicit vector data parallelism |
 | Scalar/vector crypto extensions | Common cryptographic transforms with defined semantics |
 | CMO extensions | Cache-management operations where platform support exists |
+
+: Standard extension families and their relevance to acceleration {#tbl-accelerators-extensions-standard-extension-families-relevance}
 
 Using a ratified extension avoids inventing assembler syntax, compiler intrinsics, ABI conventions and debugger behavior. It also means that a binary advertises its requirements through the standard ISA naming conventions [@riscvIsaNaming]. The trade-off is implementation scope: adding `V`, for example, entails vector registers, vector state, traps, context handling and a substantial verification task.
 
@@ -161,6 +169,8 @@ The accelerator needs a base address, register map, access widths, reset values 
 | `0x18` | `NTAPS` | RW | Number of coefficients |
 | `0x1C` | `IRQ_STATUS` | RO/W1C | Completion/error cause |
 
+: Registers of the accelerator peripheral contract {#tbl-accelerators-extensions-registers-accelerator-peripheral-contract}
+
 `START` must be specified as write-one-to-start and accepted only while idle. A write while `BUSY` either returns an error or is ignored; choose one behavior and test it. `DONE` is sticky until software clears it, allowing polling code to observe a short completion pulse. Define address alignment and maximum length in the hardware contract instead of allowing an implementation-dependent wraparound.
 
 ### Bus integration in Wally
@@ -212,6 +222,10 @@ Use a software-visible ownership protocol:
 4. Hardware owns the buffers until completion/error.
 5. Software observes `DONE`, performs required post-DMA cache maintenance and consumes output.
 
+@fig-accel-buffer-ownership marks who owns the buffers at each step.
+
+![Buffer ownership during one DMA job: software owns the buffers while it allocates, writes data, does cache maintenance and programs the descriptor, hardware owns them from START until DONE or an error, and software owns them again to do post-DMA maintenance and consume the output.](../../figures/accel-buffer-ownership.svg){#fig-accel-buffer-ownership width=100% fig-alt="A bar divided into software, hardware and software ownership with five numbered steps"}
+
 The protocol is as important as the FIR arithmetic. It prevents software from changing coefficients while hardware reads them and prevents an accelerator from overwriting a buffer the CPU still treats as live.
 
 ### Coherence and ordering
@@ -226,6 +240,8 @@ For a first single-core FPGA prototype, choose one of these explicit policies:
 | Map buffers as non-cacheable | Clear ownership boundary | Platform/software support needed |
 | Software clean/invalidate protocol | Reuses normal memory | Error-prone; needs cache-maintenance support |
 | Hardware-coherent DMA | Best programming model | Substantial cache/interconnect complexity |
+
+: Cache policies for DMA buffers, advantages and costs {#tbl-accelerators-extensions-cache-policies-dma-buffers}
 
 A `fence` orders accesses and neither writes dirty cache lines back nor invalidates stale data; ordering and cache maintenance are separate concerns. If cache-management instructions are implemented, define the required clean/invalidate sequence for the exact Wally configuration. For the first FIR prototype, on-chip uncached memory or a D-cache-disabled configuration is the most straightforward correctness baseline.
 
@@ -287,6 +303,8 @@ Split the design into three modules:
 | `fir_regs` | Bus protocol, registers, status and interrupt bits |
 | `fir_engine` | FSM, arithmetic and descriptor validation |
 | `fir_dma` | Read/write master protocol, responses and error conversion |
+
+: Modules of the FIR accelerator and their responsibility {#tbl-accelerators-extensions-modules-fir-accelerator-responsibility}
 
 Use ready/valid handshakes across module boundaries. The engine issues a read request only when it can accept the response; the DMA retains address/control until accepted; the response carries valid data/error exactly once. Avoid a combinational path from downstream ready back to a source that already depends on it through the FSM.
 
@@ -358,6 +376,8 @@ The proposed FIR peripheral does not require altering Wally's ISA or pipeline. I
 | FPGA top | Include the RTL source manifest; no new board pins are needed for an internal accelerator |
 | Verification | Add unit, bus, SoC and software tests to the normal regression |
 
+: Changes to a Wally-based SoC for the FIR peripheral {#tbl-accelerators-extensions-changes-wally-based-soc}
+
 If the selected Wally configuration has a cache, locate the DMA path on the physical memory side and document its coherence policy. If it has no cache, the first integration avoids a major class of bugs but must still handle normal bus arbitration and response errors. A physical address decodes either to accelerator registers or to ordinary RAM, never to both.
 
 For an optional custom `dot2` instruction, changes instead concentrate in the core: instruction decode, execute control, result mux, pipeline control, forwarding, hazard logic, illegal-instruction decode and instruction tests. Keep the FIR peripheral and `dot2` experiment in different configuration flags. This makes it possible to quantify the benefit/cost of each strategy independently.
@@ -374,6 +394,12 @@ Measure four intervals separately:
 | Engine active | `START` accepted to `DONE` sticky | DMA and compute throughput |
 | Interrupt handling | `DONE` to driver completion | scheduling and ISR overhead |
 | Whole application | input ready to output consumed | user-visible benefit |
+
+: Intervals to measure for an accelerated job and what each diagnoses {#tbl-accelerators-extensions-intervals-measure-accelerated-job}
+
+@fig-accel-measured-intervals places the four intervals on one job.
+
+![The four intervals to measure for one accelerated job: driver setup from the first register write to START accepted, engine active from START accepted to DONE, interrupt handling from DONE to driver completion, and the whole application from input ready to output consumed. The axis is not to scale.](../../figures/accel-measured-intervals.svg){#fig-accel-measured-intervals width=100% fig-alt="A timeline with six numbered events and bars for the four intervals"}
 
 For very short buffers, setup can dominate and a custom instruction can win. For long buffers, DMA amortizes setup and lets the CPU work concurrently. Engine-active time compared against scalar software time leaves out the cost the software user actually pays, so compare the full operation.
 
@@ -401,6 +427,8 @@ The correct next step is the one indicated by counters. If PMU data shows bus st
 | Bus slave | Register semantics, W1C status and illegal access handling |
 | SoC integration | Address decode, interrupt routing, cache policy and driver test |
 | FPGA | Resource use, timing closure, UART result and repeated board execution |
+
+: Levels of the layered verification plan and their evidence {#tbl-accelerators-extensions-levels-layered-verification-plan}
 
 Assertions should encode protocol invariants. Examples: a busy engine cannot accept `START`; `DONE` remains asserted until cleared; every accepted DMA read has at most one response; and an error suppresses later output writes. Randomize memory latency and inject errors in simulation. A design that works only with zero-latency memory is not a DMA engine.
 
@@ -430,6 +458,8 @@ Before creating a bitstream, review the accelerator as a system component:
 | Is the core still correct under stalls? | SoC regression with randomized responses |
 | Is FPGA timing acceptable? | Yosys and nextpnr reports versus baseline |
 | Is the result reproducible? | Source/tool/firmware/bitstream hashes |
+
+: Integration review questions for the accelerator and their evidence {#tbl-accelerators-extensions-integration-review-questions-accelerator}
 
 This checklist prevents the common failure mode in which an RTL datapath is correct but its first real workload fails because a status bit, memory barrier or reset transition was unspecified.
 
@@ -477,13 +507,15 @@ A second multiplier would wait too. The gain is in memory traffic, and simple ar
 | Bursts: one request for many words | 2 |
 | Bursts, with two numbers packed in each word | 1 |
 
+: Best-case cycles per pair for each memory interface {#tbl-accelerator-memory-traffic}
+
 These are limits calculated from the interface, not results. Memory delays come on top, and only the last row would keep one multiplier busy.
 
 Each step has a price. With bursts, the engine must be ready to accept data it has already requested, and it must drain them after an error. Packing changes the data format, so firmware, model and tests change with it. And if a pair can start every cycle, the multiply-and-add path no longer has cycles to spare. The register of @sec-accelerator-registered-product then needs real pipelining, with overlapping work.
 
 Any of these makes a new design. Its tests, its timing and its layout start again from zero.
 
-## Hands-on Experiments
+## Hands-on Experiments {#accelerators-extensions-hands-on-experiments}
 
 1. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-accelerators-extensions-01 .learning-activity} — Profile a scalar FIR in Wally simulation. Record cycles, instructions, cache events and the input size at which the kernel dominates.
 2. [Advanced · C1](../../learning-paths.qmd#sec-path-labels){#act-accelerators-extensions-02 .learning-activity} — Implement the bit-exact C reference and a one-MAC-per-cycle RTL unit. Verify impulses, random inputs and saturation cases.
