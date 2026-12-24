@@ -68,7 +68,7 @@ The `mmu` guide uses the complete files in `examples/privileged-mmu/` and the co
 
 The package provides `labs/Dockerfile`. Build it locally as `from-concept-labs:2026.10`; this name is a local tag, not a published image that students should expect to pull.
 
-The image supplies Python, Icarus, standalone Verilator, Yosys, Clang/LLD, Make, a C++ compiler and cocotb 2.0.1. Ubuntu 24.04 is pinned by its base-image digest. Distribution package versions are resolved when building and recorded by the runner; preserve a built image for a cohort if exact environment reuse is required.
+The image supplies Python, Icarus, standalone Verilator, Yosys, Clang/LLD, Make, a C++ compiler and cocotb 2.0.1. Ubuntu 24.04 is pinned by its base-image digest. Its other packages come from one dated Ubuntu snapshot, so a later build installs the same tool versions; only the certificate packages needed to reach the snapshot are current. The runner records the installed tools. Preserve a built image for a cohort that must work without the snapshot service.
 
 The tested Linux x86-64 baseline passed all nine automatic entries with Python 3.12.3, Icarus 12.0, Verilator 5.020, Yosys 0.33 and cocotb 2.0.1. `labs/validated-environment.json` in the package records its image ID and full tool versions. The deliberate FIFO-loss test also confirms that a design defect produces a failing simulation; it is an expected negative test, kept separate from the passing reference report.
 
@@ -95,9 +95,11 @@ The build downloads dependencies. The automatic execution uses `--network none`,
 To inspect the environment or run one practice, override its default command:
 
 ```bash
-docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp --mount "type=bind,source=$PWD,target=/work" \
+docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp \
+  --mount "type=bind,source=$PWD,target=/work" \
   from-concept-labs:2026.10 python labs/run.py doctor
-docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp --mount "type=bind,source=$PWD,target=/work" \
+docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp \
+  --mount "type=bind,source=$PWD,target=/work" \
   from-concept-labs:2026.10 python labs/run.py run transport --seed 2027
 ```
 
@@ -126,7 +128,8 @@ The container is the shared coursework baseline. Native installations can use th
 
 ```bash
 sudo apt-get update
-sudo apt-get install python3-venv python3-dev iverilog verilator yosys clang lld make g++ git
+sudo apt-get install python3-venv python3-dev iverilog verilator yosys \
+  clang lld make g++ git
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r labs/requirements.txt
@@ -289,15 +292,34 @@ The ZIP contains `SHA256SUMS.json`; `check` also verifies those checksums when r
 
 : External repositories and environments and how each is used {#tbl-reproducible-labs-external-repositories-environments-used}
 
+### Full source and image identities {#sec-full-identities}
+
+The chapters name revisions, images and builds by a short form. This table is the single place in the book that gives each one in full; use it to confirm that a checkout or an image is the one the book describes.
+
+| Short form | Material | Full identity |
+|:----|:------|:-------------|
+| `3b30ba6` | Wally fork `antoniofloresgil/cvw`, commit | `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` |
+| `8f178fc` | nextpnr-Xilinx, commit | `8f178fc6a6d4dfbc57bef66c3ccff34d558047d5` |
+| `fd3e27cf` | OpenROAD flow image, by digest | `openroad/orfs@sha256:fd3e27cf1788815be526e86fbe449310d1114bf256fd6c7af9dced6eaf12c699` |
+| OpenROAD 24Q3 | Build inside that image | `24Q3-11382-g61879bec53` |
+| Yosys 0.70 | OSS CAD Suite build for ECP5 | `0.70+16` |
+| nextpnr 0.11.1 | OSS CAD Suite build for ECP5 | `0.11.1-63-g44a6c739` |
+
+: Full source and image identities {#tbl-reproducible-labs-full-identities}
+
+### Obtain the external sources
+
 For the Wally baseline inspected in this book:
 
 ```bash
 git clone --branch opensource-fpga-bitstream https://github.com/antoniofloresgil/cvw.git
 cd cvw
-git checkout 3b30ba6b6519bd2c26c1437e6d61f632a35cef6c
+git checkout 3b30ba6
 git submodule update --init --recursive
 git rev-parse HEAD
 ```
+
+The last command prints the full commit; compare it with @sec-full-identities.
 
 Obtain toolchains, chip databases and board support using that revision's instructions and the FPGA chapters. The small container includes the Clang/LLD and ELF-loading helpers used by its checked virtual-platform recipes; it does not include the complete Wally board/cross toolchain, nextpnr-Xilinx databases, DDR controller environment or a physical board firmware loader. Keep the build script, selected parameters, images and constraint files alongside the revision.
 
@@ -306,12 +328,13 @@ Use on-chip-memory firmware for the first board milestone. At the documented bra
 **Adaptation template (checked tool discovery only):** for ASIC work, use the separately installed ORFS environment [@orfsLabContainers]. A local `openroad/orfs:latest` was inspected while preparing the package. Its `/OpenROAD-flow-scripts/env.sh` puts the installed OpenROAD and Yosys binaries on PATH. A checked tool-discovery command is:
 
 ```bash
-docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp openroad/orfs:latest \
+docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp \
+  openroad/orfs:latest \
   bash -lc 'source /OpenROAD-flow-scripts/env.sh; openroad -version'
 docker image inspect openroad/orfs:latest --format '{{json .RepoDigests}}'
 ```
 
-Obtain the image separately if it is not installed. `latest` is not a reproducibility identifier: record its digest and the ORFS/platform revisions. The inspected image digest was `fd3e27cf1788815be526e86fbe449310d1114bf256fd6c7af9dced6eaf12c699`; it identifies that image, not a tested hardening result. Follow the OpenROAD chapter for direct Tcl and ORFS variants with the appropriate platform inputs.
+Obtain the image separately if it is not installed. `latest` is not a reproducibility identifier: record its digest and the ORFS/platform revisions. The inspected image digest was `fd3e27cf` (in full in @sec-full-identities); it identifies that image, not a tested hardening result. Follow the OpenROAD chapter for direct Tcl and ORFS variants with the appropriate platform inputs.
 
 **Adaptation template:** LibreLane documents a Nix-based setup and its supported operating environments [@librelaneLabSetup]. This is a separate environment from the supplied lab Docker image. In that environment, use `labs/07-implementation/config.yaml`, whose `VERILOG_FILES` resolves to the accompanying uppercase-`Clk` implementation RTL. Supply the chosen PDK root and preserve the resolved flow configuration.
 
@@ -330,7 +353,19 @@ python -m librelane --dockerized --pdk-root "$PDK_ROOT" config.yaml
 
 This command belongs to the guided ASIC activity and has additional image/PDK downloads and physical checks. Record the CLI version and tool-image identity; the automatic suite does not claim to have completed that flow.
 
-For both ASIC options, report corners, clock/IO constraints, PDK/SCL identity, setup/hold results, physical-check results and final file provenance. For FPGA with a board, report the board/device, pin constraints, timing/resources, programming result and software-visible milestone. Without a board, use [Lab 07's alternative](../labs/07-implementation/README.md#without-a-physical-board): archive generated or provided implementation reports, explain constraints and timing, execute the real-Wally functional milestone and submit expected bring-up checkpoints. Mark programming and physical observations as unexecuted. FPGA tools/databases are still needed to build a `.bit`, but a connected board is needed only for programming and observation. These guided checks complement the automatic unit suite.
+For both ASIC options, report corners, clock/IO constraints, PDK/SCL identity, setup/hold results, physical-check results and final file provenance. For FPGA with a board, report the board/device, pin constraints, timing/resources, programming result and software-visible milestone. Without a board, use [Lab 07's alternative](#sec-no-board): archive generated or provided implementation reports, explain constraints and timing, execute the real-Wally functional milestone and submit expected bring-up checkpoints. Mark programming and physical observations as unexecuted. FPGA tools/databases are still needed to build a `.bit`, but a connected board is needed only for programming and observation. These guided checks complement the automatic unit suite.
+
+### Working without a physical board {#sec-no-board}
+
+No experiment requires buying a board. The implementation work splits into parts that need no hardware and a short list of observations that do:
+
+1. **Synthesize your own RTL.** Run `python labs/run.py run synthesis`, inspect the netlist, and explain storage, arithmetic mapping and latch checks. Generic cells give no LUT count or frequency.
+2. **Review the constraints.** Check port names, clock, reset and interface budgets, and list what is missing. The FPGA wrapper uses XDC and the implementation block uses SDC; they constrain different designs.
+3. **Implement without programming.** With the XC7 tools, place, route and generate the `.bit` file, then stop. Without them, analyse the instructor's baseline and variant reports, and say whose design each report describes.
+4. **Run the system in simulation.** `dotproduct-wally` executes the firmware on real processor RTL. It does not validate the board wrapper or the bitstream.
+5. **Write the bring-up plan.** State the DONE, clock, reset, UART, LED and memory checkpoints you would expect on hardware.
+
+Record programming and board observations as `not_run`. The full steps and acceptance list are in the [Lab 07 guide](../labs/07-implementation/README.md), and the [no-board activity map](../labs/NO-FPGA.md) covers every lab.
 
 ## Verification plan and evidence collection {#reproducible-labs-verification-plan-and-evidence-collection}
 
@@ -339,6 +374,8 @@ The [complete case](../labs/17-complete-case/README.md) connects @sec-complete-c
 The Linux continuation in @sec-linux-accelerator and [Lab 18](../labs/18-linux-accelerator/README.md) uses a separate image to build a pinned QEMU device, Linux kernel/driver and static userspace application. Its optional advanced image compiles a real Wally RV64 SoC/accelerator Linux platform from a private export of the pinned clone. Run/boot status, source hashes and parameters remain separate from the bare-metal and physical profiles. Full emulator/kernel compilation and long RTL runs are explicit advanced operations, outside `run all`.
 
 The [measured OpenROAD study](../labs/16-openroad-study/README.md) uses the recorded ORFS image digest and its Nangate45 teaching views, outside the unit container. The guide supplies Linux/WSL and PowerShell commands for the full period/utilization campaign, actual GUI exports and hash-checked summaries. @sec-openroad-study analyses eight routed and three rejected cases, including a positive post-CTS setup margin that becomes negative after routing/extraction. Reports accompany the ZIP; book figures are read online or regenerated. `python labs/16-openroad-study/verify_reference.py` checks the preserved report/source identities without executing physical tools. This diagnostic evidence does not close project-specific physical or timing obligations.
+
+[Lab 26](../labs/26-rtl-to-layout/README.md) uses the same image for the complete small flow of @sec-small-asic, from SystemVerilog to a layout that passes DRC and LVS. One command runs it, outside `run all`. `python labs/26-rtl-to-layout/verify_reference.py` recomputes the published numbers from the saved reports without running the tools.
 
 The standalone [formal FIFO practice](../labs/15-formal/README.md) supports @sec-formal-verification using the existing teaching image. Run `python labs/15-formal/run.py` as its container command; its guide gives Linux/WSL and PowerShell recipes. It records BMC, induction/equivalence, reachability/vacuity controls, the defect counterexample and repaired/faulty simulation regression under `labs/build/formal/`. It runs explicitly outside the nine automatic entries and is checked separately by CI. Its FIFO equivalence proof does not close `DP-EQUIV` for the accelerator.
 
@@ -355,7 +392,8 @@ The publishing environment is separate from the hardware teaching container. Wor
 Build the Linux/amd64 environment on Linux, WSL or PowerShell:
 
 ```bash
-docker build --platform linux/amd64 -f tools/book/Dockerfile -t from-concept-book:2026.10 .
+docker build --platform linux/amd64 -f tools/book/Dockerfile \
+  -t from-concept-book:2026.10 .
 ```
 
 The Dockerfile fixes the Ubuntu base digest and Quarto to **1.10.19**, checking the downloaded Debian package's SHA-256. `tools/book/ubuntu-packages.lock` fixes all 134 additional Ubuntu packages, including dependencies, by filename, version and SHA-256. The lock was resolved from authenticated Ubuntu metadata on 14 October 2026. It includes LuaLaTeX, the required LaTeX packages, fonts, Python and `rsvg-convert`. A small fetcher image is also fixed by digest. Parallel downloads use the recorded archive URLs and verify every package before installation; archived versions can fall back to the dated Ubuntu snapshot. Building the environment does not resolve newer package versions. The initial environment build needs network access. There are no package installations during rendering; missing dependencies fail the build instead of silently selecting newer packages. The original SVG diagrams, including the executable-project diagram, require no browser download.

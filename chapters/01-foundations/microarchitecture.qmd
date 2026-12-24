@@ -339,6 +339,27 @@ A practical integration table records the destination register, instruction PC, 
 
 The simulation chapters provide tools for these checks. The later synthesis and physical flows show that a verified behavioral implementation is also realizable under constraints. Passing one boundary does not silently certify the others.
 
+## The accelerator at this stage: four steps for each pair {#sec-accelerator-datapath}
+
+The arithmetic from @sec-accelerator-arithmetic needs a datapath and a controller. The accelerator has one memory port and handles one request at a time, so the two numbers of a pair arrive one after the other. The first must wait in a register for the second:
+
+| Step | Controller state | What happens |
+| ---: | --- | --- |
+| 1 | `READ_A_ADDR` | Request a number from the first vector |
+| 2 | `READ_A` | Wait for it, then store it in `operand_a` |
+| 3 | `READ_B_ADDR` | Request its partner from the second vector |
+| 4 | `READ_B` | Wait for it, **multiply, add, and store the new sum** |
+
+: The accelerator's four steps for each pair {#tbl-accelerator-steps}
+
+After the last pair, `WRITE` and `RESPONSE` run twice, because the 64-bit result takes two 32-bit writes. `IDLE` completes the seven states. @fig-dotproduct-complete-architecture shows the finished block with its registers and buses.
+
+This is multicycle scheduling at work. A pair takes at least four cycles, and longer when memory is slow. The multiplier is used in only one of them. A second multiplier would therefore gain nothing: memory supplies one number at a time.
+
+Look again at step 4. The multiplication and the 64-bit addition happen in the same cycle, one after the other. That keeps the controller small and saves a register for the product. It also makes one step much longer than the other three, and the clock must wait for the longest step.
+
+How long is that step allowed to be?
+
 ## Hands-on Experiments {#microarchitecture-hands-on-experiments}
 
 ### Experiment 1: derive an effect table

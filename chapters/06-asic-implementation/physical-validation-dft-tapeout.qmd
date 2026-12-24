@@ -237,6 +237,33 @@ Characterization sweeps voltage, frequency and temperature within permitted cond
 
 Archive die/package identity, board revision, instrument settings, firmware hash, measurements and errata. Physical results complete the learning cycle: use them to update constraints, models and the next design revision. Fabrication is a beginning for validation of real devices, not the final line of an implementation log.
 
+## The accelerator at this stage: clean, and not connected {#sec-accelerator-lvs}
+
+The repaired accelerator of @sec-accelerator-repair met every check it had been given. Its GDS then went through the reference technology's design-rule deck: 129 rule categories, **zero markers**. The next check compared the transistors in the layout with those in the netlist. It did not match.
+
+An audit of the design database found the cause: **1,408 power and ground pins were connected to nothing**.
+
+The history explains it. The flow connected the supplies early. Clock-tree synthesis and timing repair then inserted new cells, and the flow never ran the connection step again. The very buffers that fixed hold arrived without power.
+
+Now ask why every earlier check passed:
+
+| Check | What it looked at | Why it stayed silent |
+|---|---|---|
+| Netlist equivalence | Logic functions | Its cell models have no supply pins |
+| Static timing | Delays from the cell library | It assumes every cell is powered |
+| Design rules | Shapes and spacing | A missing connection breaks no spacing rule |
+| Layout against schematic | Devices and nets | **It found the mismatch** |
+
+: What each check looked at, and why it stayed silent {#tbl-accelerator-silent-checks}
+
+None of the first three was wrong. Each answered its own question, and none of them was asked this one.
+
+The finishing step reconnects the supplies and fills the free sites with body contacts and filler cells. The unconnected pins drop to zero, all 44,471 transistors match, and freshly extracted timing is unchanged.
+
+To make sure the checker could fail, a metal bridge was then drawn between power and ground, and the comparison rejected it. FreePDK45 is a teaching technology, so this block is checked, not ready to manufacture. @sec-layout-verification holds the complete record.
+
+The accelerator missed its clock, was repaired, passed, and turned out to be unpowered. At each step, the useful question was the same: *what has this result actually shown?*
+
 ## Hands-on Experiments {#physical-validation-dft-tapeout-hands-on-experiments}
 
 ### Experiment 1: a validation dossier

@@ -171,15 +171,11 @@ These cases must be tested separately. A debugger cannot assume that every `ebre
 
 ### Architecture
 
-The following conceptual integration uses an execution-based hart and NEORV32-style 1.0 infrastructure:
+The following conceptual integration uses an execution-based hart and NEORV32-style 1.0 infrastructure.
 
-```text
-JTAG connector ─► JTAG DTM ─► DMI CDC ─► Debug Module
-                                             ├─► debug_req ─► RISC-V hart
-                                             │                 ◄─ halted/running/havereset
-                                             ├─► debug ROM ──► instruction/data path visible to hart
-                                             └─► SBA master ─► SoC interconnect ─► RAM/peripherals
-```
+![Original conceptual integration for one execution-based hart. The dashed frame encloses the JTAG clock domain; dashed orange arrows are run-control events and status, and green arrows are memory paths.](../../figures/debug-soc-integration.svg){#fig-debug-soc-integration fig-alt="JTAG pins and DTM cross into the system clock domain to a Debug Module connected to a hart, debug ROM and program buffer, and an SBA master on the SoC interconnect" width=100%}
+
+@fig-debug-soc-integration shows where each item in the plan below lives.
 
 The integration plan must define:
 

@@ -86,6 +86,7 @@ class SyncTest(unittest.TestCase):
     def test_filter_derives_compact_date(self):
         self.assertEqual(sync.expand('{release}/{release:nodash}', {'release': '2026-10-14'}),
                          '2026-10-14/20261014')
+        self.assertEqual(sync.expand('{revision:short}', {'revision': '8f178fc6a6d4'}), '8f178fc')
         with self.assertRaises(ValueError):
             sync.expand('{release:unknown}', {'release': '1'})
 

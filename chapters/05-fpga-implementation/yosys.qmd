@@ -102,7 +102,7 @@ On Linux, clone the selected CVW branch, install its documented toolchain and lo
 git clone --branch opensource-fpga-bitstream \
   https://github.com/antoniofloresgil/cvw.git
 cd cvw
-git checkout 3b30ba6b6519bd2c26c1437e6d61f632a35cef6c
+git checkout 3b30ba6
 git submodule update --init --recursive
 ./bin/wally-tool-chain-install.sh
 source setup.sh
@@ -374,7 +374,7 @@ Read the log and not only the exit code, since the `always @*` case shows the la
 
 : Three synthesis surprises compared across flows {#tbl-yosys-three-synthesis-surprises-compared}
 
-@tbl-yosys-three-synthesis-surprises-compared is a **checked recipe**. `python labs/run.py run synthesis` synthesizes every module in [labs/07-implementation/surprises/](../../labs/07-implementation/surprises/) and fails if any outcome differs from it.
+@tbl-yosys-three-synthesis-surprises-compared is a **checked recipe**. `python labs/run.py run synthesis` synthesizes every module in `labs/07-implementation/surprises/` and fails if any outcome differs from it.
 
 ### Reports for architecture decisions
 
@@ -386,7 +386,7 @@ FPGA LUT counts do not convert into ASIC area or power. The FPGA measurement is 
 
 For the book-wide component rather than the small introductory examples, use @sec-complete-case. It maps the same tested dot-product RTL to ECP5 and, in @sec-nexys-complete-case, to the actual Nexys Video Artix-7 with a serial boundary fixture. The Nexys report separates accelerator and fixture mapping costs and explains the executed `-nodsp` choice. Both targets have real placement/routing and explicit timing failures; their counts do not describe the complete Wally platform.
 
-These synthesis experiments do not require a connected FPGA. The complete Nexys Video build still needs the separate XC7 tools, databases and generated inputs. If these resources are unavailable, run `python labs/run.py run synthesis` and the student RTL comparison in [Lab 07](../../labs/07-implementation/README.md#without-a-physical-board), then analyse the instructor's device-synthesis reports. Submit your own generic netlist/storage/arithmetic analysis and identify which BRAM/DSP/LUT observations come from the supplied target reports. Follow the [common alternative guide](../../labs/NO-FPGA.md) for evidence and assessment boundaries.
+These synthesis experiments do not require a connected FPGA. The complete Nexys Video build still needs the separate XC7 tools, databases and generated inputs. If these resources are unavailable, run `python labs/run.py run synthesis` and the student RTL comparison in @sec-no-board, then analyse the instructor's device-synthesis reports. Submit your own generic netlist/storage/arithmetic analysis and identify which BRAM/DSP/LUT observations come from the supplied target reports. Follow the [common alternative guide](../../labs/NO-FPGA.md) for evidence and assessment boundaries.
 
 1. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-yosys-01 .learning-activity} — Run `make FLOW=opensource nexysvideo` from `fpga/generator` after loading the CVW environment. Save `opensource-nexysvideo/synthesis.log` and note tool versions.
 2. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-yosys-02 .learning-activity} — Change only a benign Wally configuration option or a small GPIO width. Rebuild and compare resources; explain every large difference.

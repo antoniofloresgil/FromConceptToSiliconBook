@@ -29,7 +29,7 @@ def inventory():
                 sha256=hashlib.sha256(image.read_bytes()).hexdigest())
             identity=re.search(r'#(fig-[\w-]+)',attrs)
             row['figure_id']=identity[1] if identity else None
-            row['category']='experimental-capture' if image.suffix=='.png' else ('retained-counterexample' if image.stem=='visual-formal-counterexample' else 'attributed-datapath' if image.stem.startswith(('wally-figure-7-13','wally-pipeline-detail')) else 'conceptual')
+            row['category']='experimental-capture' if image.suffix=='.png' else ('retained-counterexample' if image.stem=='visual-formal-counterexample' else 'conceptual')
             match=re.search(r'width=(\d+)%',attrs);fraction=int(match[1])/100 if match else 1.0
             if image.suffix=='.svg':
                 svg=ET.parse(image).getroot();box=svg.get('viewBox','').split()
@@ -113,10 +113,8 @@ def main():
         for row in rows:
             if review[row['image']]['sha256']!=row['sha256']:
                 raise ValueError('Figure changed since its print review: '+row['image'])
-        failures=[r['image'] for r in rows if r['review']=='small-label review' and r['image']!='figures/wally-figure-7-13-editable.svg']
+        failures=[r['image'] for r in rows if r['review']=='small-label review']
         if failures:raise ValueError('Small vector labels need a print treatment: '+str(failures))
-        if not all(any(r['image']==f'figures/wally-pipeline-detail-{i}.svg' for r in rows) for i in range(1,4)):
-            raise ValueError('Dense pipeline overview requires all three readable detail views')
     if args.pdf:proofs(args.pdf,args.output,rows)
     (args.output/'inventory.json').write_text(json.dumps(rows,indent=2)+'\n',encoding='utf-8')
     with (args.output/'inventory.csv').open('w',encoding='utf-8',newline='') as f:

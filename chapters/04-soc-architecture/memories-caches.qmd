@@ -389,7 +389,7 @@ Chapter 10 decomposes Wally's configurable cache into a top-level module, ways, 
 
 : Wally memory-system sources and their responsibilities {#tbl-memories-caches-wally-memory-system-sources}
 
-The inspected cache uses shared configurable RTL for I$ and D$. READ_ONLY_CACHE disables store-related paths for the instruction instance. The cache top level combines per-way hit/data outputs, forms line-wide byte masks, merges stores into fetched data and chooses refill versus victim addresses [@cvwCache].
+The inspected cache uses shared configurable RTL for I$ and D$. `READ_ONLY_CACHE` disables store-related paths for the instruction instance. The cache top level combines per-way hit/data outputs, forms line-wide byte masks, merges stores into fetched data and chooses refill versus victim addresses [@cvwCache].
 
 Each cacheway contains tag/data storage and validity. Its hit qualifies the physical tag match with valid state. Data arrays are subdivided using CACHE_SRAMLEN, with masks for D$ writes; this is a storage organization parameter, not the architectural word length [@cvwCacheWay].
 
@@ -399,7 +399,7 @@ Although named cacheLRU, the replacement unit implements tree pseudo-LRU and pre
 
 ### Geometry and configuration units in Wally
 
-Configuration names distinguish quantities that are easy to confuse. Inventory at least ICACHE_SUPPORTED/DCACHE_SUPPORTED, the corresponding NUMWAYS, WAYSIZEINBYTES and LINELENINBITS, plus AHBW, PA_BITS, CACHE_SRAMLEN and any selected SRAM backend.
+Configuration names distinguish quantities that are easy to confuse. Inventory at least `ICACHE_SUPPORTED` and `DCACHE_SUPPORTED`, the corresponding `NUMWAYS`, `WAYSIZEINBYTES` and `LINELENINBITS`, plus `AHBW`, `PA_BITS`, `CACHE_SRAMLEN` and any selected SRAM backend.
 
 For a waysize $W_{\mathrm{way}}$ in bytes and line length $L_{\mathrm{bits}}$,
 

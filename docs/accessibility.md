@@ -66,7 +66,7 @@ its recipe lives in [the template guide](../styles/README.md).
 Run `python tools/figures/print_audit.py --check` for inventory, font screening and
 reviewed-asset hashes. New or changed assets need a fresh visual review and an
 update to `tools/figures/print-review.json`; do not update hashes as a substitute
-for that review. The sole small-label exception is the dense pipeline orientation
-view, conditional on its three overlapping enlarged details. Procedures and
+for that review. No small-label exception is granted: the pipeline datapath is
+drawn as one page-length figure that stays readable at print scale. Procedures and
 optional proof-tool dependencies are in
 [consultation-and-print.md](consultation-and-print.md).

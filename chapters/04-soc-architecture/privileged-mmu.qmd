@@ -4,7 +4,7 @@
 
 The simplified processor in @sec-core-v-wally executes instructions without the privileged machinery of a complete Wally core. The buses chapter introduces machine-mode interrupts, while the memory chapter introduces translation and protection where they interact with caches. This chapter completes the connection: who may execute an operation, how virtual addresses become physical addresses, and how a rejected operation transfers control to privileged software.
 
-The main reading is Harris et al., *RISC-V System-on-Chip Design*, Chapters 8 and 11, with Chapter 12 for integration into the LSU [@harrisRiscvSoc]. The architectural reference is the RISC-V privileged specification; the examples select its ordinary single-stage supervisor translation model, without hypervisor translation [@riscvPrivilegedSpec]. Wally implementation observations refer to revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c`, matching the full-SoC reading baseline elsewhere in this book.
+The main reading is Harris et al., *RISC-V System-on-Chip Design*, Chapters 8 and 11, with Chapter 12 for integration into the LSU [@harrisRiscvSoc]. The architectural reference is the RISC-V privileged specification; the examples select its ordinary single-stage supervisor translation model, without hypervisor translation [@riscvPrivilegedSpec]. Wally implementation observations refer to revision `3b30ba6`, matching the full-SoC reading baseline elsewhere in this book.
 
 After the chapter, the reader should be able to trace an M-to-S transition, determine a trap's destination, decode an Sv32 PTE, calculate a two-level translation, distinguish page faults from physical access faults, and explain a Wally TLB miss without confusing it with a cache miss. The practical example exercises a successful load/store and a deliberately denied store on Spike; the final exercise follows the same behavior in Wally RTL.
 
@@ -284,6 +284,30 @@ S-mode then reads the read-only alias. It must still return `0x55667788`: the de
 : Signature words of the privilege journey and what each requires {#tbl-privileged-mmu-signature-words-privilege-journey}
 
 Both the process exit and signature comparison must pass. A nonzero simulator result, timeout or stale signature is a failure. The HTIF mailboxes are a simulator convention; porting this test to Wally requires its documented loader and termination interface.
+
+## The accelerator at this stage: who owns the buffer? {#sec-accelerator-buffers}
+
+The accelerator reads and writes memory by itself. This is called direct memory access, or DMA. It bypasses everything this part has built around the processor's own accesses:
+
+| The processor has | The accelerator sees |
+| --- | --- |
+| Translation from virtual to physical addresses | Physical addresses only |
+| PMP checks on each access | No PMP: those checks belong to the hart |
+| Caches that may hold the newest value | Whatever is in memory |
+
+: What the processor has and what the accelerator sees {#tbl-accelerator-memory-view}
+
+Give it a program's virtual address and it will read somewhere else. Give it a wrong physical address and no page fault will stop it.
+
+So the accelerator carries its own guard. It accepts a job only if both vectors and the result lie inside one 16 KiB window, `[0x80008000, 0x8000c000)`, are aligned, and do not place the result over an input. The check comes before the first memory request, so a refused job leaves memory untouched. This is the second path suspected in @sec-accelerator-clock-budget.
+
+The guard cannot know whether the data is ready. That takes an agreement with software:
+
+1. The program writes both vectors, executes a fence and starts the job.
+2. Until the job ends, the buffers belong to the accelerator, and the program leaves them alone.
+3. When the accelerator reports the end, the program executes another fence and reads the result.
+
+The project's platform disables the caches, so fences are enough. With caches that are not coherent with DMA, step 1 must also write the vectors back to memory, and step 3 must discard stale copies of the result.
 
 ## Hands-on Experiments {#privileged-mmu-hands-on-experiments}
 

@@ -199,6 +199,28 @@ For first bring-up, use a minimal initramfs containing a static `/init`. A `newc
 
 The small Linux exercise below mounts `/proc` and `/sys`, prints a marker and remains alive as PID 1. It is enough to demonstrate U-mode execution. A useful interactive system can instead contain BusyBox, device nodes or devtmpfs setup and a shell. Buildroot can generate a coordinated toolchain, kernel and root filesystem; keep its configuration and version so the image is never unexplained [@bootBuildroot].
 
+## The accelerator at this stage: firmware takes over {#sec-accelerator-firmware}
+
+Now everything runs together. A small program starts from reset on the real Wally RTL, in simulation, with no operating system. It fills the vectors, computes the dot product in C, gives the same job to the accelerator and compares the two results. Then it counts cycles:
+
+| Pairs | C program (cycles) | Accelerator (cycles) | Ratio |
+| ---: | ---: | ---: | ---: |
+| 1 | 90 | 114 | 0.79× |
+| 8 | 664 | 195 | 3.41× |
+| 32 | 2,632 | 384 | 6.85× |
+| 128 | 10,504 | 1,275 | 8.24× |
+| 256 | 21,000 | 2,490 | 8.43× |
+
+: Simulated cycles for the C program and the accelerator {#tbl-accelerator-firmware-cycles}
+
+For a single pair the accelerator **loses**. Its count includes writing the registers, polling for the end and reading the result, and that costs more than the multiplication it saves. By eight pairs it is well ahead, and longer vectors spread the setup over more work.
+
+Read the 8.43× with care. This Wally has no caches, so the C program fetches every instruction from external memory and needs about 82 cycles per pair. Caches would narrow the gap.
+
+The program goes on to run a job that finishes with an interrupt, and checks that a job of length zero is refused. All of it passes. @sec-linux-accelerator repeats the exercise under Linux, with a driver.
+
+The accelerator is now correct, connected and useful, and all of that is measured in cycles. In simulation, a cycle lasts as long as we say it does. The specification asked for 10 ns, and the next part finds out whether a chip agrees.
+
 ## Hands-on Experiments {#boot-software-stack-hands-on-experiments}
 
 ### Experiment 1: checked QEMU → OpenSBI → supervisor payload
@@ -460,7 +482,7 @@ The fixture's behavioral second RAM port supplies DMA without a synthesized arbi
 
 Wally is configurable. A Linux-oriented build requires the selected privilege/translation support and instruction features, sufficient RAM, a timer and interrupt path, a console and appropriate memory permissions. An RV32 bare-metal accelerator configuration is not automatically an RV64 Linux configuration. Begin from the pinned source and the actual integrated platform used in the earlier chapters.
 
-At revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c`, `config/rv64gc/config.vh` selects reset at `0x80000000`, declares a boot-ROM aperture at `0x1000`, and places external memory at `0x80000000`, UART at `0x10000000`, CLINT at `0x02000000` and PLIC at `0x0C000000` [@cvwRepository]. Notice that declaring a ROM does not mean the reset PC points at it. Inspect the chosen overrides, preload mechanism, testbench and FPGA wrapper before drawing a boot diagram.
+At revision `3b30ba6`, `config/rv64gc/config.vh` selects reset at `0x80000000`, declares a boot-ROM aperture at `0x1000`, and places external memory at `0x80000000`, UART at `0x10000000`, CLINT at `0x02000000` and PLIC at `0x0C000000` [@cvwRepository]. Notice that declaring a ROM does not mean the reset PC points at it. Inspect the chosen overrides, preload mechanism, testbench and FPGA wrapper before drawing a boot diagram.
 
 Some addresses resemble QEMU `virt`; that resemblance is no guarantee of binary compatibility. Check UART register spacing/access size, timer semantics, PLIC context layout, supported CSRs, PMP behavior, cache properties and DRAM initialization. A DTB copied from QEMU can describe devices that do not exist in the FPGA SoC.
 

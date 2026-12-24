@@ -30,21 +30,17 @@ Pipeline registers preserve both data and its meaning. For example, a load instr
 
 ![Original conceptual orientation of the five-stage teaching datapath. Instruction memory, data memory, writeback and redirect feedback are shown; stalls, flush enables and bypass details are intentionally omitted. Arrow length does not encode latency.](../../figures/visual-wally-datapath.svg){#fig-wally-orientation width=100%}
 
-Trace the destination register and write-enable alongside the result in @fig-wally-orientation. Then use @fig-wally-pipeline-synchronous and the enlarged views below to identify the actual pipeline registers and control signals; the orientation diagram is not a replacement netlist.
+Trace the destination register and write-enable alongside the result in @fig-wally-orientation. Then use @fig-wally-pipeline-synchronous to identify the actual pipeline registers and signal names; the orientation diagram is not a replacement netlist.
 
-The following improved pipeline is reproduced from Figure 7.13 of *RISC-V System-on-Chip Design*, Chapter 7. It illustrates the datapath after adapting the simple pipeline to synchronous instruction and data memories.
+![Original datapath view of Wally's integer pipeline with synchronous memories. Structure and names follow the CORE-V Wally RTL at `3b30ba6` for a configuration without prediction, compressed instructions, caches, translation, traps, CSRs, multiply/divide or floating point.](../../figures/wally-datapath-stages.svg){#fig-wally-pipeline-synchronous fig-alt="Five pipeline stages stacked from Fetch to Writeback and separated by clock edges. The instruction and data memories straddle the edges that sample their addresses. Forwarding, writeback and redirect paths return upwards on the left; the hazard unit stalls or flushes each edge from the right." width=100%}
 
-![Improved pipelined RISC-V datapath with synchronous memories. Source: Harris, Stine, Thompson and Harris, *RISC-V System-on-Chip Design*, Chapter 7, Figure 7.13.](../../figures/wally-figure-7-13-editable.svg){#fig-wally-pipeline-synchronous fig-alt="Improved five-stage Wally-style pipeline with synchronous instruction and data memories"}
+Read @fig-wally-pipeline-synchronous from top to bottom, one clock edge at a time. The dark bars are the pipeline registers, named by the values they hold. Three details repay attention:
 
-Use @fig-wally-pipeline-left for fetch/decode, @fig-wally-pipeline-center for execute/hazard paths, and @fig-wally-pipeline-right for memory/writeback.
+- **The memories sit on the edges.** The IROM samples `PCNextF` at the same edge that loads `PCF`, so the instruction and its PC emerge together in Fetch. The DTIM likewise samples a load address, `IEUAdrE`, at the edge that enters Memory. A store waits one stage and writes with `IEUAdrM`.
+- **Results travel upwards on the left.** `ResultW` returns to the register file and to the forwarding selectors. `IEUResultM` takes the shorter route from Memory. `IEUAdrE` redirects Fetch when a branch or jump is taken.
+- **Control arrives from the right.** Every edge has its own stall, and every edge after the first has a flush. A load followed at once by a dependent instruction raises `LoadStallD`, because the loaded value does not exist yet.
 
-The complete datapath is an orientation view. For signal names in print, use the following three overlapping enlargements, read from left to right. A wire crossing a crop edge continues in the neighboring view; the crops do not introduce new circuit boundaries. The [original vector figure](../../figures/wally-figure-7-13-editable.svg) remains available for unrestricted zoom.
-
-![Left detail of the synchronous-memory datapath; overlaps the central view. Source: Harris et al., Chapter 7, Figure 7.13; unchanged source geometry, enlarged crop.](../../figures/wally-pipeline-detail-1.svg){#fig-wally-pipeline-left width=100%}
-
-![Central detail of the same datapath; overlaps both neighbors. Source: Harris et al., Chapter 7, Figure 7.13; unchanged source geometry, enlarged crop.](../../figures/wally-pipeline-detail-2.svg){#fig-wally-pipeline-center width=100%}
-
-![Right detail of the same datapath; overlaps the central view. Source: Harris et al., Chapter 7, Figure 7.13; unchanged source geometry, enlarged crop.](../../figures/wally-pipeline-detail-3.svg){#fig-wally-pipeline-right width=100%}
+The comparison flags pass through the controller, which combines them with the branch and jump controls to form `PCSrcE`; the figure draws that path as one dashed line. The selector called `Fwd A` or `Fwd B` picks the register value, `ResultW` or the Memory-stage result. The RTL files behind the figure are listed under @sec-wally-hierarchy-map.
 
 The picture should be read as a timing contract. An instruction enters Fetch with a PC. It crosses each vertical stage boundary only when the corresponding pipeline register enables it. Values displayed in later stages belong to older instructions; several instructions are active at once. In a waveform, always identify an instruction by its pipeline register and program counter rather than by a signal name alone.
 
@@ -124,7 +120,7 @@ This section is an orientation map rather than another bus or cache tutorial. It
 
 ### Fix one configuration before following signals
 
-Use `config/rv32gc/config.vh` from the inspected CVW revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` as the reading baseline [@cvwBridgeConfig]. It is available in the fork used for the open FPGA work, but this configuration is **not** the reduced Nexys Video board configuration. The examples below use its simulation-style SoC organization, with firmware initially running in machine mode.
+Use `config/rv32gc/config.vh` from the inspected CVW revision `3b30ba6` as the reading baseline [@cvwBridgeConfig]. It is available in the fork used for the open FPGA work, but this configuration is **not** the reduced Nexys Video board configuration. The examples below use its simulation-style SoC organization, with firmware initially running in machine mode.
 
 The configuration name is a directory label, not a complete manifest of every optional extension. Read its fields and derived parameters. At this revision the relevant choices are:
 
@@ -148,7 +144,7 @@ The configuration name is a directory label, not a complete manifest of every op
 
 This baseline permits following cache misses, MMIO and interrupts in one configuration. Whether a particular FPGA has enough resources, or whether an operating-system image boots, depends on further platform work. The [FPGA SoC chapter](../05-fpga-implementation/fpga-soc.qmd) selects a different wrapper, memory implementation and configuration for its target.
 
-### Read the hierarchy as a functional map
+### Read the hierarchy as a functional map {#sec-wally-hierarchy-map}
 
 @fig-wally-module-hierarchy adds a containment view to the transaction view below. Start at the SoC top, identify the module that owns a function, then follow its interface into the core or uncore. Configuration-dependent subtrees are grouped rather than expanded into every generated instance.
 
@@ -322,6 +318,39 @@ The repository's declared RTL license is Solderpad Hardware License 2.1, with th
 
 Use @sec-verification-methodology to separate pipeline control, numerical/ISA behavior and full privileged-SoC claims. For the simplified core here, test hazards, forwarding, synchronous-memory latency, stalled requests, redirects and suppression of wrong-path stores against the implemented ISA subset. Interrupt, trap and privileged machinery is deliberately omitted, so a passing teaching-core test says nothing about those features. The separate executable project's real Wally firmware platform verifies its specific AXI/DMA/interrupt scenarios. Neither experiment qualifies every Wally configuration, architecturally or microarchitecturally. A retirement comparator and broader feature/coverage plan remain explicit integration work.
 
+## Where Wally Sits Among Open Cores
+
+Wally is one point in a wide field. Its in-order, five-stage pipeline is small enough to follow by hand, and its configuration can grow to caches, virtual memory and supervisor mode. That combination is why this book uses it. Other projects start from different priorities:
+
+| Priority | Example | What changes |
+|------|------|------------------|
+| Least logic | PicoRV32 | Several cycles per instruction, no overlapping stages |
+| Embedded control | Ibex, CV32E40P | Shorter pipelines, a simple memory interface, optional security or DSP features |
+| Rich operating systems | CVA6 | Caches, translation and out-of-order completion with in-order issue |
+| Peak performance | BOOM, XiangShan | Several instructions per cycle, executed out of order |
+
+: Open cores and what changes with each priority {#tbl-core-v-wally-open-cores}
+
+You need no more than this to continue. The comparison becomes useful once caches, buses and implementation cost are familiar, so @sec-other-riscv-architectures takes it up in Part VII, just before the design-exploration chapter.
+
+## The accelerator at this stage: where does it plug in? {#sec-accelerator-wally}
+
+The accelerator has arithmetic, a controller and a clock target. Now it needs a processor. The hierarchy in @sec-wally-hierarchy-map offers three places to connect it:
+
+| Place | What it offers | What it costs |
+| --- | --- | --- |
+| Inside the execute stage, as a new instruction | Operands straight from registers, very little overhead | Changes to decode, hazards and the compiler tools; the core still loads every number |
+| Beside the load/store unit, as a coprocessor | Direct use of the core's memory path | A private interface that must respect stalls, traps and translation |
+| On the bus, as a device | No change to the core | Several register writes to start each job, and its own path to memory |
+
+: Three places to attach an accelerator {#tbl-accelerator-attachment}
+
+A new instruction suits work that is short and already in registers. This job is long and lives in memory: 256 pairs mean 512 reads. So the book's accelerator is a bus device. Wally writes a few registers, the accelerator fetches the data itself, and an interrupt can report the end. The same RTL can then serve another processor with a different adapter.
+
+From the program's side, starting a job is Journey 2 from this chapter: a store to a device address. In the project's test platform the device sits at `0x10060000`. Wally speaks AHB and the accelerator speaks AXI4-Lite, so a small adapter translates between them.
+
+The choice has a price that shows for short vectors, where setting up the job can take longer than the job itself. @sec-accelerator-firmware measures it, and @sec-accelerators returns to the other two options.
+
 ## Hands-on Experiments {#core-v-wally-hands-on-experiments}
 
 1. [Core option · P3 · C1](../../learning-paths.qmd#sec-path-labels){#act-core-v-wally-01 .learning-activity} — Run a five-instruction dependency chain and annotate which forwarding path supplies each operand.
@@ -339,7 +368,7 @@ Use @sec-verification-methodology to separate pipeline control, numerical/ISA be
 
 Each report should include the RTL revision, selected configuration, loader/firmware convention, minimal disassembly, annotated waveforms and pass/fail criteria. These are integration exercises; reading the diagrams alone does not validate a board or operating-system configuration.
 
-The simplified pipeline establishes instruction timing and hazards. The complete-SoC view adds memory ownership, device effects and privileged redirection. The following chapters develop these contracts with simulation tools and detailed subsystem implementations.
+The simplified pipeline establishes instruction timing and hazards. The complete-SoC view adds memory ownership, device effects and privileged redirection. Both depend on something this chapter took for granted: that a value can wait for a busy neighbour without being lost or repeated. The next chapter builds that mechanism.
 
 <!-- chapter-review:core-v-wally -->
 

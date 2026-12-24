@@ -143,7 +143,7 @@ If differences are smaller than observed variability, qualify the conclusion. Th
 
 ### Configuration families and isolated changes
 
-Wally is configurable RTL, not interchangeable benchmark labels. Inspect the pinned configurations, derived parameters, RTL assertions and wrapper. The runnable study uses `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c`; later revisions need a reviewed mapping.
+Wally is configurable RTL, not interchangeable benchmark labels. Inspect the pinned configurations, derived parameters, RTL assertions and wrapper. The runnable study uses `3b30ba6`; later revisions need a reviewed mapping.
 
 Families can include small uncached RV32, RV32 with a memory hierarchy and richer privileged/RV64 systems. Direct comparison changes ISA, software, memory and control together. Study isolated changes within a family first, then compare families using equivalent application work and explicit feature contracts.
 
@@ -205,7 +205,8 @@ The ROI includes operand accesses, arithmetic, loop control and volatile result 
 Use the container in @sec-reproducible-labs and acquire Wally as in @sec-executable-project. From the repository/package root:
 
 ```bash
-docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp --env WALLY_ROOT=/cvw \
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  --env HOME=/tmp --env WALLY_ROOT=/cvw \
   --mount "type=bind,source=$PWD,target=/work" \
   --mount "type=bind,source=$(cd ../cvw && pwd),target=/cvw,readonly" \
   from-concept-labs:2026.10 python labs/11-dse/run_wally.py --seed 2026
@@ -408,7 +409,7 @@ Choose a family; specify legal factors, working set, active hardware path, cold/
 
 For FPGA, use the real board fabric and compare time/resources under stated memory/clock conditions. For gem5, prepare compatible workloads, calibrate mechanism tests and validate held-out configurations. Explain discrepancies, because generic output relabelled as Wally evidence would mislead.
 
-Without a board, confirm the candidate with an independent workload in real-Wally RTL simulation and preserve the binary/input/ROI contract. Run device implementation without programming when tools are available; otherwise analyse the instructor-provided baseline/variant timing/resources reports under [Lab 07's alternative](../../labs/07-implementation/README.md#without-a-physical-board). Report cycle effects separately from supplied physical data, list board validation as unexecuted and identify what missing frequency/memory/energy evidence could reverse the decision. This completes the online exercise within its declared scope; a measured board Pareto claim still needs actual physical evidence.
+Without a board, confirm the candidate with an independent workload in real-Wally RTL simulation and preserve the binary/input/ROI contract. Run device implementation without programming when tools are available; otherwise analyse the instructor-provided baseline/variant timing/resources reports under [Lab 07's alternative](../../appendices/reproducible-labs.qmd#sec-no-board). Report cycle effects separately from supplied physical data, list board validation as unexecuted and identify what missing frequency/memory/energy evidence could reverse the decision. This completes the online exercise within its declared scope; a measured board Pareto claim still needs actual physical evidence.
 
 ### Submit a decision, not only plots
 

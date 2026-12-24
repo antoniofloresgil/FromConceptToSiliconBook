@@ -16,6 +16,10 @@ how a stable edition is offered to a course. Architectural decisions live in
   the publishing toolchain is pinned by `tools/book/Dockerfile` and
   `tools/book/ubuntu-packages.lock`. The pins that several files repeat have one
   source, `tools/environments/environments.json`.
+- **Printed form.** Prose, commands and the bibliography show a seven-character
+  commit and a shortened image digest. The full values appear once, in the
+  "Full source and image identities" table of the reproduction appendix. Link
+  targets, locks and evidence keep the full value.
 - **Evidence.** Reference results under `labs/*/reference/` belong to the source,
   tool and configuration that produced them. A changed input makes a new
   candidate with its own evidence; reference results are never edited to match.

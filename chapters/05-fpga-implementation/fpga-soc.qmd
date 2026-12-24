@@ -58,7 +58,7 @@ The methodology in @sec-verification-methodology adds physical programming, osci
 
 **Recipe status: adaptation template.** The board workflow depends on the external pinned Wally checkout, toolchain/database, USB permissions and actual Nexys Video. The book's RTL simulation fixtures stop short of physical programming and DDR3 bring-up. Board observations and unresolved integration tasks remain exercises with explicit evidence.
 
-**Online route without a board:** keep this implementation as the physical case study and follow the alternatives after the experiments below. Build/route/bitstream steps need the external tools and device data, but no connected FPGA. The checked real-Wally platform in @sec-executable-project supplies the functional firmware milestone; it has simulated RAM, a different reset vector/memory configuration and a direct interrupt route. It does not reproduce this board wrapper or simulate a `.bit`. [Lab 07](../../labs/07-implementation/README.md#without-a-physical-board) defines the report-analysis fallback when implementation resources are unavailable.
+**Online route without a board:** keep this implementation as the physical case study and follow the alternatives after the experiments below. Build/route/bitstream steps need the external tools and device data, but no connected FPGA. The checked real-Wally platform in @sec-executable-project supplies the functional firmware milestone; it has simulated RAM, a different reset vector/memory configuration and a direct interrupt route. It does not reproduce this board wrapper or simulate a `.bit`. @sec-no-board defines the report-analysis fallback when implementation resources are unavailable.
 
 
 ### Repository and board target
@@ -241,6 +241,26 @@ Avoid committing large generated bitstreams by default. Store them in a versione
 The next logical additions are an interrupt-driven timer test, GPIO input debounce, SPI/SD support or a processor configuration with caches. Add one at a time. Each changes more than resource count: clocks, IO banks, firmware, verification and timing paths may all change. For external interfaces, consult the board schematic and electrical standards before writing an XDC constraint.
 
 When changing the Wally core configuration, repeat the complete evidence ladder. A cache or bus-width change can alter the AHB traffic assumptions used by the Wishbone bridge. A faster target clock can invalidate the current LiteDRAM shared-domain choice. An optional debug block can affect reset behavior and JTAG pins. The proper conclusion is thus configuration-specific: “this commit and configuration met these checks on this board,” and not a broad claim about all Wally implementations.
+
+## The accelerator at this stage: same change, other verdict {#sec-accelerator-nexys}
+
+On the ECP5, registering the product brought the accelerator to 98.19 MHz, just short of its 100 MHz target (@sec-accelerator-fpga-timing). The same two versions of the RTL were routed for this board's Artix-7:
+
+| Version | ECP5 | Nexys Video |
+|---|---:|---:|
+| Original RTL | 86.99 MHz | 85.42 MHz |
+| Registered product | 98.19 MHz | **102.13 MHz** |
+| 100 MHz target | Missed | **Met** |
+
+: Routed frequency of both versions on two FPGAs {#tbl-accelerator-two-fpgas}
+
+The slower of the two became the one that passes. The two flows build different circuits from the same source: the ECP5 uses a dedicated multiplier, while the flow chosen here builds the multiplication from LUTs and carry chains. An RTL change is therefore neither good nor bad by itself. It is good for a target, a tool flow and a constraint.
+
+The margin is 0.21 ns, and it was not free. The extra register costs one more cycle for every pair of elements, so @sec-accelerator-registered-product asked for a clock at least a tenth faster in return. Here the estimated clock rises by about a fifth, and long vectors should finish sooner. On the ECP5 it rises by 13%, which leaves little gain. Both are estimates that combine a timing report with a simulated cycle count, not measurements on a board.
+
+The routed design is the accelerator with a small serial test fixture. It is separate from this chapter's Wally platform, and no board has been programmed with it. @sec-nexys-complete-case describes the fixture and its pins.
+
+An FPGA offers a fixed set of resources and asks you to fit them. An ASIC lets you choose the cells. That sounds like more freedom; the next part shows what else it brings.
 
 ## Hands-on Experiments {#fpga-soc-hands-on-experiments}
 

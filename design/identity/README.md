@@ -7,21 +7,22 @@ takes precedence over its optional institutional teaching adoption.
 
 ## Design rationale
 
-The front cover pairs a large, left-aligned title with the exact layered image
-selected and supplied by the author: architecture, RTL, physical routing with a
-highlighted clock tree, and silicon. The supplied image is copied byte for byte
-and embedded at its original aspect ratio, without retouching or cropping.
+The front cover pairs a large, left-aligned title with a layered image:
+architecture, RTL, physical routing with a highlighted clock tree, and silicon.
+It is rebuilt from the illustration that the author selected, whose layers did not
+share a perspective. The four layers are now one rectangle seen by one camera, at
+equal spacing, with corners on common verticals. The architecture and RTL layers are
+redrawn; the routing and silicon layers are rectified from the author's image.
 Its dark background is integrated with a black cover surface. Cyan and amber
 accents echo its routing and clock highlights; night blue supports secondary
 panels, with a pale reading surface and dark text on the back.
 The illustration is a visual metaphor, not GDSII, a processor diagram or
 implementation evidence. Its miniature code and geometry are decorative and
 must not be read as executable RTL or a technically validated circuit.
-The selected image supersedes the earlier generated illustration and its
+The image supersedes the earlier generated illustration and its
 perspective/routing edits. It is not an unmodified OpenROAD screenshot or a
-report of new tool execution. The composition remains an illustration, not a
-calibrated projective model. No image-generation call was used to alter the
-selected attachment.
+report of new tool execution. The rebuild is a deterministic script; no
+image-generation call was used.
 The back introduces the book and its three established reading routes. The
 identity sheet shows the palette, typography and reusable graphic vocabulary.
 
@@ -48,9 +49,13 @@ geometry carry meaning independently of hue. See the project's permanent
 - `front.svg`, `back.svg`, `identity.svg`: editable SVG compositions. The front
   embeds the raster illustration so the file is self-contained; its typography
   remains vector text.
-- `selected-layered-soc.png`: the author's selected 1536 × 1024 attachment.
-  `selected-artwork.json` records its identity. The original pixels are preserved;
-  the separate grayscale proof applies an SVG filter without modifying the PNG.
+- `coherent-layered-soc.png`: the 2304 × 1536 cover illustration, written by
+  [`cover_artwork.py`](../../tools/design/cover_artwork.py) (numpy, Pillow and the
+  DejaVu fonts). Use `--output proof.png` to try a change. `selected-artwork.json`
+  records the identity of this file and of its source. After replacing it, run
+  `identity.py`. Exact bytes can vary with the Pillow version.
+- `selected-layered-soc.png`: the author's selected 1536 × 1024 attachment, kept
+  unchanged as the source. The grayscale proof applies an SVG filter to the cover.
 - `layered-soc.png`, `artwork-prompt.txt`, `artwork-routing-edit.txt` and
   `artwork-perspective-edit.txt`: superseded generated-art exploration and its
   built-in generation/edit prompts. They are not inputs to the current cover.
@@ -125,8 +130,8 @@ byte-identical source regeneration passed. The selected text/background pairs
 have calculated sRGB contrast ratios of at least 9.18:1. This check applies to those solid text pairs,
 not translucent decorative tracks or a physical print process. Bound-print
 production still requires a separate typographic and printer proof review.
-The selected PNG's SHA-256 and byte-for-byte equality with the supplied
-attachment were verified. Its named blocks and miniature code remain part of
+The source PNG's SHA-256 and byte-for-byte equality with the supplied
+attachment were verified. The illustration's named blocks and miniature code remain part of
 the illustration, not substitutes for the book's maintained technical diagrams.
 The grayscale front proof desaturates the embedded illustration as well as the
 surrounding vector palette. These digital proofs preserve the decorative nature

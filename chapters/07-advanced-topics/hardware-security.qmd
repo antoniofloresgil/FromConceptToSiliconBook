@@ -301,6 +301,23 @@ The monitor itself is security-critical. Protect its policy registers, reset and
 
 For IP reuse, document assumptions alongside guarantees. The DMA engine's guarantee depends on validated latched descriptors and a trusted policy window; the debug guard's guarantee depends on trusted lifecycle/authentication inputs; a cryptographic block's guarantee depends on key/entropy/control interfaces. SoC integration has to discharge those assumptions, and a pile of module PASS reports does not do that.
 
+## The accelerator at this stage: whom does it obey? {#sec-accelerator-trust}
+
+The accelerator refuses any job that leaves its 16 KiB window (@sec-accelerator-buffers). Software cannot move the window, because it is fixed when the hardware is built. That stops a bad address from reaching the firmware or the stack.
+
+Now suppose that two programs share the device, and one of them is hostile. The accelerator has no idea who wrote its registers. Both programs' buffers lie in the same window, so the hostile one can ask for a dot product that reads the other's data, or place a result on top of it. Every check passes. The address is legal, and the request is still wrong.
+
+| Threat | What stops it today |
+| --- | --- |
+| A job that reaches outside the window | The accelerator's own check |
+| Settings changed during a job | The accelerator's private copy |
+| One program using another's buffer | Nothing in the hardware |
+| A faulty or malicious engine | Nothing outside the engine |
+
+: Threats to a shared accelerator and what stops them {#tbl-accelerator-threats}
+
+The third row needs someone who knows the programs. Under Linux that is the driver: only it touches the registers, and it copies data through a buffer of its own. The fourth needs an independent guard on the bus, because an engine that cannot be trusted cannot be asked to check itself. That guard is part of this chapter's proposal and has not been built.
+
 ## Hands-on Experiments {#hardware-security-hands-on-experiments}
 
 ### Environments and evidence boundaries

@@ -60,6 +60,7 @@ Windows mounts use Windows access controls; do not paste POSIX `id` expressions 
 | `reusable-ip` | Autonomous packaged dot-product release | Generated register views, AXI/Wally integration with identical RTL, configuration matrix and integrity/negative evidence; outside `run all` | [23](23-reusable-ip/README.md) |
 | `async-fifo` | Independent write/read clocks and a Gray-pointer FIFO | 48 simulated schedules/seeds, reset epochs, six synthesized pointer-chain reviews and four rejected defects; outside `run all` | [24](24-async-fifo/README.md) |
 | `hardware-ci` | Integrated accelerator regression gate | Six stages, interface/default contract, bounded proof/witness, generic-cell budget and four rejected RTL mutations; outside `run all` | [25](25-hardware-ci/README.md) |
+| `rtl-to-layout` | Accumulator, complete small ASIC flow | Area, longest path, repaired hold, power from recorded activity, RTL/gates equivalence, DRC, LVS and three rejected defects on Nangate45; separate image, outside `run all` | [26](26-rtl-to-layout/README.md) |
 
 ## Commands
 

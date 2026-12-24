@@ -4,6 +4,7 @@
     "edition": "2026.10",
     "orfs_image": "openroad/orfs@sha256:fd3e27cf1788815be526e86fbe449310d1114bf256fd6c7af9dced6eaf12c699",
     "ubuntu_base": "ubuntu:24.04@sha256:84e77dee7d1bc93fb029a45e3c6cb9d8aa4831ccfcc7103d36e876938d28895b",
+    "ubuntu_snapshot": "20261014T150000Z",
     "cocotb": "2.0.1",
     "qemu_version": "8.2.2",
     "qemu_sha256": "847346c1b82c1a54b2c38f6edbd85549edeb17430b7d4d3da12620e2962bc4f3",
@@ -49,6 +50,14 @@
       "id": "ubuntu-base",
       "pattern": "ubuntu:24\\.04@sha256:[0-9a-f]{64}",
       "replacement": "{ubuntu_base}"
+    },
+    {
+      "id": "ubuntu-snapshot",
+      "files": [
+        "labs/Dockerfile"
+      ],
+      "pattern": "(APT::Snapshot \\\")\\d{8}T\\d{6}Z",
+      "replacement": "\\g<1>{ubuntu_snapshot}"
     },
     {
       "id": "cocotb-requirements",
@@ -389,7 +398,16 @@
         "chapters/*",
         "labs/*/README.md"
       ],
-      "pattern": "(nextpnr-Xilinx revision (?:is )?`)[0-9a-f]{40}",
+      "pattern": "(nextpnr-Xilinx revision (?:is )?`)[0-9a-f]{7,40}",
+      "replacement": "\\g<1>{nextpnr_xilinx_revision:short}"
+    },
+    {
+      "id": "nextpnr-xilinx-full",
+      "mode": "prose",
+      "files": [
+        "appendices/reproducible-labs.qmd"
+      ],
+      "pattern": "(nextpnr-Xilinx, commit \\| `)[0-9a-f]{40}",
       "replacement": "\\g<1>{nextpnr_xilinx_revision}"
     }
   ],

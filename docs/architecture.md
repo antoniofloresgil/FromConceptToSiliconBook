@@ -15,8 +15,17 @@ equivalence. Formal verification has its own chapter in Part III; required
 course work uses small IP properties and explicit reachability obligations.
 Whole-processor formal verification is an advanced extension.
 
-Multicore integration is advanced material in Part VII, between accelerators and
-architectural exploration. RVV, deeper PMU/security studies, larger Linux/RTL
+The chapter order builds each idea on something the reader has already used.
+Instruction pipelines and transport pipelines form Part II. Part III runs a first
+simulation before it treats methodology, formal proof and reference models.
+Part VI opens with the RTL-to-GDSII map and one complete small flow (Lab 26), so
+that every later stage has a finished example to refer to. The survey of other cores sits in Part
+VII, before architectural exploration, because it depends on caches, buses and
+implementation cost. The order lives in `_quarto.yml`; file paths and section
+identifiers do not follow it, so published links stay valid.
+
+Multicore integration is advanced material in Part VII, after the accelerator
+and security chapters and before architectural exploration. RVV, deeper PMU/security studies, larger Linux/RTL
 campaigns and extended physical closure are selections for the Advanced Reference
 Path. Basic formal verification and security evaluation remain part of the Core
 adoption. New extensions must not silently increase its compulsory workload.
@@ -36,6 +45,13 @@ models, independent tests, formal checks, Wally integration and physical flows.
 Lock source identities within a comparison; a changed microarchitecture needs
 its own candidate identity, regression and implementation results. Keep failed
 baselines and later repairs as separate evidence rather than overwriting history.
+
+The accelerator is also the narrative thread. The introduction states the
+specification and links the episodes, which are chapter sections titled "The
+accelerator at this stage: …" with `sec-accelerator-*` identifiers, placed after the
+technical text. An episode reports only results recorded in the labs and labels
+anything else as an estimate or a question. When a recorded result changes, update
+every episode that quotes it, including those that only set up the question.
 
 The Linux extension has two distinct validation environments: a QEMU device model
 for the software-facing path, and advanced Wally RTL integration. Neither stands
@@ -103,25 +119,28 @@ A pin without a rule is still maintained in the file that owns it. The manifest
 states which versions the repository uses; it does not promise that newer
 releases work. See [versioning.md](versioning.md) for the change procedure.
 
-The Ubuntu packages of the laboratory images are not version-pinned: only the
-base image is. `labs/tools/check_environment.py` detects a package that has moved
-away from the validated baseline, and that detection is the accepted control for
-now. If drift appears, escalate in this order. First, point APT at a dated
-Ubuntu snapshot (one manifest value; the base image has no CA certificates, so
-install them from the default archive before switching sources). Second, if a
-course edition must rebuild without the snapshot service or with per-package
-guarantees, hash-lock the packages as the publication environment already does.
-Either changes the image identity, so the laboratories are rerun and the
-validated record updated through that rerun.
+The teaching image (`labs/Dockerfile`) and the images derived from it install their
+Ubuntu packages from one dated snapshot, `ubuntu_snapshot` in the manifest. It was
+adopted on 2026-12-24, after a compiler update in the live archive made
+`labs/tools/check_environment.py` fail. The base image has no CA certificates, so
+`ca-certificates` and `openssl` come from the live archive first and are not pinned.
+The check stays as the control that the installed tools equal the validated
+baseline. The separate boot and FPGA images (`labs/12-boot/Dockerfile`,
+`labs/17-complete-case/Dockerfile.fpga`) and those built on them still use the live
+archive. If a course edition must rebuild without the snapshot service or with
+per-package guarantees, hash-lock the packages as the publication environment
+already does. Changing the snapshot changes the image identity, so the laboratories
+are rerun and the validated record updated through that rerun.
 
 ## Editorial identity
 
-The approved Design Flow identity uses the author's selected, unmodified layered
-SoC illustration, a black cover, night blue, cyan and amber accents, and a pale
+The approved Design Flow identity uses the author's selected layered SoC
+illustration, rebuilt with one camera for its four layers, a black cover, night blue, cyan and amber accents, and a pale
 reading surface. `design/identity/palette.json` owns colors and the DejaVu
 Serif/Sans/Sans Mono font choices; `tools/design/identity.py` generates the
-editable covers and PDF/HTML styles. Preserve the selected artwork's recorded
-identity rather than silently regenerating or retouching it. The illustration
+editable covers and PDF/HTML styles. `tools/design/cover_artwork.py` builds the
+illustration from the author's unmodified image. Preserve the recorded identity of
+both files; show the author any change before adopting it. The illustration
 is conceptual cover art, not a validated SoC diagram or implementation capture.
 
 The editorial PDF uses the standard A4 (210 × 297 mm) format, superseding Letter.
@@ -185,6 +204,11 @@ not foundry qualification. Lab 22's retained implementation uses KLayout-based
 geometry/extraction checks. See the separate contracts in
 [Lab 21](../labs/21-physical-closure/README.md) and
 [Lab 22](../labs/22-layout-verification/README.md).
+
+Lab 26 is the complete introductory flow; Lab 16 deliberately keeps the same
+accumulator unrepaired. Keep the two results distinct. A power figure states the
+switching activity behind it, and a recorded activity counts only when the tool
+reports that it annotated the netlist.
 
 Report area, frequency and power with units, technology, boundary, constraints
 and measurement/estimation method. Preserve `null` or an explicit unestimated

@@ -40,6 +40,9 @@ the [figure guide](../tools/figures/README.md) or asset manifest. Example checks
 python tools/figures/architecture.py --check
 python tools/figures/visual_language.py --check
 python tools/figures/async_fifo.py --check
+python tools/figures/wally_datapath.py --check
+python tools/figures/boundary_diagrams.py --check
+python tools/figures/accumulator_layout.py --check
 python tools/figures/reusable_ip.py --check
 python -m unittest discover -s tools/figures -p 'test_*.py'
 python tools/figures/print_details.py --check

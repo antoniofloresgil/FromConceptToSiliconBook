@@ -43,7 +43,8 @@ def matches(name, patterns):
     return any(fnmatch(name, pattern) for pattern in patterns)
 
 
-FILTERS = {'nodash': lambda value: value.replace('-', '')}
+FILTERS = {'nodash': lambda value: value.replace('-', ''),
+           'short': lambda value: value[:7]}  # abbreviated Git revision used in prose
 
 
 def expand(template, values):

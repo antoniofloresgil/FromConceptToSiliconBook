@@ -305,6 +305,26 @@ Before interpreting a miss, retry or stall counter, identify the event definitio
 
 Use conservation checks as well as performance totals. Accepted jobs should equal completed plus explicitly outstanding jobs; accepted response beats should match the applicable request shapes. A throughput increase accompanied by missing responses is a correctness failure. The practice checks exact DMA read/write counts in addition to numerical results, while retaining its clear limitation that QEMU supplies no hardware cache or NoC timing model.
 
+## The accelerator at this stage: two processors, one set of registers {#sec-accelerator-two-harts}
+
+Starting a job takes several register writes. With one processor, they arrive in order. With two, they can mix:
+
+| Step | Hart 0 | Hart 1 |
+| ---: | --- | --- |
+| 1 | Writes the addresses of its vectors | |
+| 2 | | Writes the addresses of its own vectors |
+| 3 | Writes its length and starts the job | |
+
+: Two harts mixing the settings of one job {#tbl-accelerator-two-harts}
+
+The accelerator multiplies hart 1's vectors with hart 0's length. The settings are legal, the arithmetic is exact and the result answers a question nobody asked. Refusing writes during a job does not help, because the damage is done before the job starts.
+
+The remedy available today is a lock in software. In this chapter's experiment, Linux runs on two emulated processors with an emulated accelerator, and the driver lets one caller through at a time. All 96 jobs return the right result, 32 of them submitted by two processors competing for the device. The accelerator itself still runs one job at a time.
+
+A hardware remedy would give each processor its own set of registers, or let it submit a whole job in a single step. Either one needs a queue, a rule for whose turn it is, and a way to tell each processor that *its* job has finished. The caches add the second problem of this chapter: an accelerator that reads memory directly may miss a value still held by either processor.
+
+What began as one sentence of specification now needs a page. @sec-accelerator-review goes back to the original sentence and checks what became of it.
+
 ## Hands-on Experiments {#multicore-integration-hands-on-experiments}
 
 ### Experiment A: two Linux CPUs and the existing DMA accelerator

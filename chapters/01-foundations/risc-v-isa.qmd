@@ -326,6 +326,44 @@ For `sw x5, 4(x10)`, read the base and store operand, compute the byte address, 
 
 Once the state transition is clear, the implementation is free to take one cycle or several. Compare against the reference at the level of architectural effects; a functional simulator has no pipeline stages to reproduce.
 
+## The accelerator at this stage: twelve instructions per pair {#sec-accelerator-scalar-loop}
+
+The accelerator from the [introduction](../../intro.qmd#sec-accelerator-thread) has a competitor: a loop. Each 16-bit number occupies the low half of a 32-bit word, and the sum needs 64 bits, which RV32 holds in two registers. With the `M` extension, one version of the loop is:
+
+```asm
+# a0, a1: vectors   a2: pairs left (at least 1)   a5:a4: sum
+loop:
+  lh   t0, 0(a0)      # sign-extended low half of a[i]
+  lh   t1, 0(a1)      # sign-extended low half of b[i]
+  mul  t2, t0, t1     # the product fits in 32 bits
+  srai t3, t2, 31     # its upper word: all sign bits
+  add  a4, a4, t2     # low word of the sum
+  sltu t4, a4, t2     # carry out of the low word
+  add  a5, a5, t3
+  add  a5, a5, t4     # high word of the sum
+  addi a0, a0, 4
+  addi a1, a1, 4
+  addi a2, a2, -1
+  bnez a2, loop
+```
+
+Count where the twelve instructions go:
+
+| Work | Instructions per pair |
+| --- | ---: |
+| Load the two numbers | 2 |
+| Multiply | 1 |
+| Add to a 64-bit sum | 5 |
+| Advance the pointers, count and branch | 4 |
+
+: Where the scalar loop spends its twelve instructions {#tbl-accelerator-scalar-loop-instructions}
+
+One instruction in twelve multiplies. The others move data, handle a sum wider than a register, or keep the loop running, and all twelve must be fetched on every pass.
+
+Dedicated hardware can add 64 bits at once and advance its own addresses, with no instructions to fetch. It still has to read both numbers from memory. It also needs something the loop never did: to be told where the vectors are, and to say when it has finished.
+
+Before building it, decide exactly what it computes. How wide must that sum really be?
+
 ## Hands-on Experiments {#risc-v-isa-hands-on-experiments}
 
 ### Experiment 1: reconstruct immediate values

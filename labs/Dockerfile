@@ -1,5 +1,11 @@
 FROM ubuntu:24.04@sha256:84e77dee7d1bc93fb029a45e3c6cb9d8aa4831ccfcc7103d36e876938d28895b
 
+# Install every package from one dated Ubuntu snapshot, also in derived images.
+# The snapshot needs HTTPS and the base has no CA certificates, so those (with
+# openssl) come from the live archive first; tools/environments owns the date.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    ca-certificates && rm -rf /var/lib/apt/lists/* \
+    && echo 'APT::Snapshot "20261014T150000Z";' > /etc/apt/apt.conf.d/50snapshot
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     python3 python3-venv python3-pip iverilog verilator yosys clang lld \
     make g++ git ca-certificates && rm -rf /var/lib/apt/lists/*

@@ -26,7 +26,7 @@ RESET = "if (reset || Clear) begin"
 LAST_ORIGINAL = "        {true,  false, true,      3}  // Reset nonzero/overflow state."
 EXTENSION = [
     "        {false, false, true,  40000}, // Sum becomes nonzero.",
-    "        {false, false, false, 40000}, // Disabled: a carry here must not report overflow.",
+    "        {false, false, false, 40000}, // Disabled: must not set Overflow.",
     "        {false, false, true,      0}, // Enabled zero operand is still a valid addition.",
 ]
 

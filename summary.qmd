@@ -8,6 +8,28 @@ Use @sec-complete-case to rehearse a complete evidence review. It joins one lock
 
 Students without an FPGA can complete the demonstration with the real-Wally RTL platform: show their firmware-controlled accelerator, polling/interrupt completion, result checks and cycle comparison. Present their synthesis/constraint analysis and generated or instructor-provided implementation-report review for P5, together with the remaining board bring-up plan. Use the [alternative evidence map](labs/NO-FPGA.md). Both routes have the same rubric opportunities; programming, physical IO and DDR validation stay unexecuted where no hardware was available.
 
+## The accelerator, from sentence to layout {#sec-accelerator-review}
+
+The introduction gave the accelerator one sentence: *read two vectors of up to 256 signed 16-bit numbers from memory, multiply them pair by pair, and write back the exact 64-bit sum, using a 100 MHz clock.* Here is what became of each promise.
+
+| Promise | What was shown | Where it was shown |
+| --- | --- | --- |
+| The exact sum, for up to 256 pairs | Every length matches an independent calculation; a wrong multiplier is rejected | RTL simulation |
+| Reads and writes memory by itself | Firmware on Wally starts jobs, waits or takes an interrupt, and checks the results | RTL simulation, no caches |
+| "Done" means done | An early signal is caught by simulation and by a formal counterexample | One pair, 24 cycles, for the formal check |
+| 100 MHz on ECP5 | **Not met:** 86.99 MHz, then 98.19 MHz with an extra register | Routed block, estimated timing |
+| 100 MHz on Artix-7 | Met with the extra register: 102.13 MHz | Routed with a test fixture; no board |
+| 100 MHz as an ASIC | Met by the original RTL after a physical repair: +5.20 ns setup, +0.03 ns hold | One corner, teaching technology |
+| The layout is the circuit | No rule violations, and 44,471 transistors match, once 1,408 supply pins were connected | The same ASIC block |
+
+Read the table once more and notice what no row says. **No single version did everything.** The Artix-7 result belongs to the RTL with the extra register, and the ASIC to the RTL without it. The firmware ran only on the version without it. Each row is true, and adding them up would still describe an accelerator that nobody has built.
+
+Several things remain open: the accelerator working on a real board, a layout of the complete system, timing at other temperatures and voltages, and a way to test manufactured chips. None is a detail. Each would begin as this one did, with a requirement and a way to find out that it is not met.
+
+That is the habit worth keeping from this story. The defeats were useful because something was watching for them: a target fixed in advance, a calculation made independently, a checker that had been seen to fail. When your own design passes, ask the question that ran through all these chapters: *what has this result actually shown?*
+
+The rest of this chapter helps you answer it for your own work.
+
 ## Concepts: what has actually been demonstrated?
 
 ### Follow one job across the complete system

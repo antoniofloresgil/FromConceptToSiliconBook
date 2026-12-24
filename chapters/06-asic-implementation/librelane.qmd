@@ -92,7 +92,8 @@ Docker isolates LibreLane and its tools from the host. It is a good choice on Wi
 ```bash
 python3 -m venv labs/work/librelane-env/.venv
 . labs/work/librelane-env/.venv/bin/activate
-python -m pip install "librelane==${LIBRELANE_VERSION:?Set a selected LibreLane version}"
+python -m pip install \
+  "librelane==${LIBRELANE_VERSION:?Set a selected LibreLane version}"
 python -m librelane --dockerized --smoke-test
 ```
 

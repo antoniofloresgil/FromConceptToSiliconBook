@@ -256,11 +256,21 @@ If `openFPGALoader` cannot find the cable, first check USB enumeration and permi
 
 Keep USB/JTAG access out of any build script that continuous integration also uses. Building a `.bit` is repeatable in CI, whereas touching a physical board is a separate lab action that someone observes.
 
+## The accelerator at this stage: 100 MHz, missed {#sec-accelerator-fpga-timing}
+
+The accelerator passes its tests, and firmware uses it on Wally in simulation (@sec-accelerator-firmware). @sec-accelerator-clock-budget asked whether its longest path would fit in 10 ns, and left the question open. Now nextpnr places and routes the block on an ECP5 and answers: **86.99 MHz**. The target was 100 MHz.
+
+The critical path explains why. In a single cycle, a product leaves the multiplier and ripples through the carry chain of the adder: about 7.1 ns of logic and 3.8 ns of routing, in a 10 ns period. Better placement could trim the routing, but the logic alone fills most of the period. The RTL is the place to act.
+
+The repair is the extra register of @sec-accelerator-registered-product: store the product and add it one cycle later. All 512 length tests still pass, and the new route reaches **98.19 MHz**. That is much better, and it still fails.
+
+Read the new report before adding another register. The slowest path is no longer arithmetic. It now runs through the other path you were asked to suspect, the check that the destination address is allowed, with 3.6 ns of logic and 6.0 ns of routing. A second pipeline stage in the multiplier would leave it untouched. The bottleneck has moved, which is what a successful repair often looks like.
+
+These figures describe the block alone, without board pins; @sec-complete-closure has the reports. The same two versions were also routed for the Artix-7 on the Nexys Video. Would you expect the same verdict?
+
 ## Hands-on Experiments {#nextpnr-timing-hands-on-experiments}
 
-@sec-complete-case supplies a complementary executed accelerator example using nextpnr's ECP5 backend, a common RTL/configuration manifest and a final placement map. Its 100 MHz target fails at an estimated 86.99 MHz after routing. Inspect its actual timing report and source boundary before comparing it with the board-oriented XC7 workflow here; no Nexys Video or complete-SoC result is implied.
-
-Students without a board follow the alternatives below and the deliverables in [Lab 07](../../labs/07-implementation/README.md#without-a-physical-board). The physical experiments remain available for students with hardware. No experiment requires buying a board to complete the assessed course.
+Students without a board follow the alternatives below and the deliverables in @sec-no-board. The physical experiments remain available for students with hardware. No experiment requires buying a board to complete the assessed course.
 
 1. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-01 .learning-activity} — Build the Nexys Video configuration and identify the generated JSON, routed JSON, report, FASM, frames and bitstream files.
 2. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-02 .learning-activity} — Request 50 MHz instead of 40 MHz without changing RTL. Compare the timing reports and explain why a failing 50 MHz report must not be ignored merely because the 40 MHz configuration runs.

@@ -6,7 +6,7 @@ The project in @sec-hsd-coursework now has a runnable reference platform under `
 
 Use this appendix as the executable quick start and @sec-complete-case as the full engineering narrative. The latter uses a common manifest/source lock across these tests and both physical targets, extracts actual firmware-cycle and implementation results, shows the physical implementations, and explains why functional success does not close FPGA frequency or ASIC hold/electrical obligations.
 
-This is the executable final-project route for students without an FPGA. Its firmware result/mailbox, polling, DMA checks and interrupt handler replace a live board demonstration within the virtual-platform scope. For implementation work follow [Lab 07's alternative](../labs/07-implementation/README.md#without-a-physical-board), using your own synthesis and generated or instructor-provided physical-report analysis. The [activity map](../labs/NO-FPGA.md) identifies all replacements and remaining board checks. The fixture does not execute a `.bit` or validate the Nexys Video wrapper/DDR3; physical deployment remains an additional route.
+This is the executable final-project route for students without an FPGA. Its firmware result/mailbox, polling, DMA checks and interrupt handler replace a live board demonstration within the virtual-platform scope. For implementation work follow [Lab 07's alternative](reproducible-labs.qmd#sec-no-board), using your own synthesis and generated or instructor-provided physical-report analysis. The [activity map](../labs/NO-FPGA.md) identifies all replacements and remaining board checks. The fixture does not execute a `.bit` or validate the Nexys Video wrapper/DDR3; physical deployment remains an additional route.
 
 Download the [laboratory package](../downloads/hardware-design-labs.zip) for the complete files, or work in the book repository. The archive includes the project README, manifest, RTL, firmware, models, properties and tests. Wally is an explicitly acquired external dependency. Run every command below from the extracted package or repository root.
 
@@ -58,13 +58,15 @@ Acquire Wally before the offline run:
 
 ```bash
 git clone https://github.com/antoniofloresgil/cvw.git ../cvw
-docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp --env WALLY_ROOT=/cvw --env LAB_BUILD_DIR=/work/labs/build/wally-platform \
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  --env HOME=/tmp --env WALLY_ROOT=/cvw \
+  --env LAB_BUILD_DIR=/work/labs/build/wally-platform \
   --mount "type=bind,source=$PWD,target=/work" \
   --mount "type=bind,source=$(cd ../cvw && pwd),target=/cvw,readonly" \
   from-concept-labs:2026.10 python labs/run.py run dotproduct-wally
 ```
 
-The project README gives the equivalent PowerShell command with an absolute clone path. The runner exports revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` into its build directory; the supplied clone's checked-out branch is unchanged. License/source headers and a file-hash identity record accompany the export. No behavioral CPU substitute is used.
+The project README gives the equivalent PowerShell command with an absolute clone path. The runner exports revision `3b30ba6` into its build directory; the supplied clone's checked-out branch is unchanged. License/source headers and a file-hash identity record accompany the export. No behavioral CPU substitute is used.
 
 The recipe keeps system artifacts under `labs/build/wally-platform/dotproduct-wally/` and writes `labs/build/wally-platform/report.json`, preserving `labs/build/report.json` for the unit evidence collector.
 
@@ -98,7 +100,8 @@ Run the deliberate defect checks separately:
 ```bash
 docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/tmp \
   --mount "type=bind,source=$PWD,target=/work" \
-  from-concept-labs:2026.10 python labs/10-dotproduct/verify_negative.py /work/labs/build/dotproduct-negative
+  from-concept-labs:2026.10 python labs/10-dotproduct/verify_negative.py \
+    /work/labs/build/dotproduct-negative
 ```
 
 The checker must reject unsigned multiplication and premature DONE. The premature-DONE version must also produce a formal counterexample. These copies remain under ignored build directories and never overwrite reference RTL. Explain the failing transaction or cycle in the counterexample; the solver's exit status alone is not an explanation.
@@ -242,7 +245,7 @@ python labs/23-reusable-ip/package.py \
 python labs/build/ip-release/dotproduct_ip/manifest/verify.py
 ```
 
-Then use [Lab 23's isolated-container recipes](../labs/23-reusable-ip/README.md#qualify-the-autonomous-release) to run `axi/course`, `axi/compact` and `wally/course`. Build results stay outside the release. The evidence collector requires the same release hash and the same three RTL hashes for all runs, successful command statuses, and rejected negative controls. Its [compact reference](../labs/23-reusable-ip/reference/results.json) and [auditor](../labs/23-reusable-ip/verify_reference.py) let readers inspect the checked outcome without running a simulator or acquiring Wally.
+Then use [Lab 23's isolated-container recipes](../labs/23-reusable-ip/README.md) to run `axi/course`, `axi/compact` and `wally/course`. Build results stay outside the release. The evidence collector requires the same release hash and the same three RTL hashes for all runs, successful command statuses, and rejected negative controls. Its [compact reference](../labs/23-reusable-ip/reference/results.json) and [auditor](../labs/23-reusable-ip/verify_reference.py) let readers inspect the checked outcome without running a simulator or acquiring Wally.
 
 The checked package contains **28 supplied files**. The AXI suites pass all 256 and 16 job lengths respectively; the Wally fixture reaches its successful mailbox after **53,153 simulated cycles**, including five polling jobs, an interrupt job and an invalid descriptor. This is a firmware/integration milestone, not measured hardware throughput. Four separate negative controls reject duplicate offsets, an unsupported field layout, RTL drift and an unsupported Wally/profile pairing. The recorded original relocation failure remains visible beside the corrected run.
 

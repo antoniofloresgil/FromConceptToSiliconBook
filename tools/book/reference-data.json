@@ -290,7 +290,7 @@
       ],
       "locations": [
         {
-          "page": "chapters/01-foundations/clocking-timing.qmd",
+          "page": "chapters/04-soc-architecture/pipelines.qmd",
           "heading": "A complete asynchronous FIFO",
           "anchor": "sec-async-fifo"
         }
@@ -329,7 +329,7 @@
       "aliases": [],
       "locations": [
         {
-          "page": "chapters/01-foundations/clocking-timing.qmd",
+          "page": "chapters/04-soc-architecture/pipelines.qmd",
           "heading": "Binary addresses, Gray publication and wrap",
           "anchor": "binary-addresses-gray-publication-and-wrap"
         }
@@ -1130,8 +1130,7 @@
       "requires": "clock/reset inventory; CDC and reset assumptions",
       "contract": "setup/hold budgets, word ownership and controlled reset release",
       "labs": [
-        "01-foundations",
-        "24-async-fifo"
+        "01-foundations"
       ],
       "requirements": [
         "DP-CDC",
@@ -1307,9 +1306,12 @@
       "requires": "pipeline latency, valid/ready and flush rules",
       "contract": "retirement/ordering, no loss or duplication under backpressure",
       "labs": [
-        "03-transport"
+        "03-transport",
+        "24-async-fifo"
       ],
-      "requirements": []
+      "requirements": [
+        "DP-CDC"
+      ]
     },
     "chapters/04-soc-architecture/privileged-mmu.qmd": {
       "title": "Privileged Architecture and the MMU",
@@ -1377,7 +1379,8 @@
       "contract": "consistent synthesis-to-layout handoff and explicit acceptance gates",
       "labs": [
         "07-implementation",
-        "17-complete-case"
+        "17-complete-case",
+        "26-rtl-to-layout"
       ],
       "requirements": [
         "DP-SYNTH",
@@ -2046,8 +2049,8 @@
       "contract": "dual-clock ordering, pointer structure and negative controls",
       "reading": [
         {
-          "page": "chapters/01-foundations/clocking-timing.qmd",
-          "label": "Clocking, Reset, and Timing Constraints"
+          "page": "chapters/04-soc-architecture/pipelines.qmd",
+          "label": "Pipelines, Buffering and Backpressure"
         }
       ]
     },
@@ -2069,6 +2072,19 @@
         {
           "page": "appendices/reproducible-labs.qmd",
           "label": "Reproducing the Laboratory Package"
+        }
+      ]
+    },
+    {
+      "folder": "26-rtl-to-layout",
+      "title": "From SystemVerilog to a checked layout",
+      "tools": "Yosys; OpenROAD; KLayout; Verilator; Python",
+      "requires": "pinned ORFS image, or the recorded reports",
+      "contract": "area, timing, power, equivalence, DRC and LVS of one small block",
+      "reading": [
+        {
+          "page": "chapters/06-asic-implementation/rtl-to-gdsii.qmd",
+          "label": "From SystemVerilog RTL to GDSII"
         }
       ]
     }
