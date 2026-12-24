@@ -12,7 +12,7 @@ The book can be read as a reference or followed through one of three routes. It 
 | --- | --- | --- | --- |
 | **[Foundations](#sec-foundations-route)** | learn or refresh RTL, verification and basic synthesis on small blocks | [The RISC-V ISA](chapters/01-foundations/risc-v-isa.qmd) | A parameterized block with independent tests, an explained failure and repair, a scoped formal result and a generic synthesis report |
 | **[Complete SoC](#sec-complete-soc-route)** | integrate a processor, peripherals and firmware, then take the design to an FPGA | [CORE-V Wally](chapters/02-risc-v-cores/core-v-wally.qmd), after the Foundations chapters | A software-controlled system with firmware and interrupt evidence, plus an FPGA implementation dossier at a stated boundary |
-| **[ASIC Design](#sec-asic-design-route)** | follow a verified block through placement, routing and physical checks | [VLSI design](chapters/06-asic-implementation/vlsi-design.qmd), with a verified RTL block in hand | A block taken to GDSII, with its configuration, reports and an acceptance decision |
+| **[ASIC Design](#sec-asic-design-route)** | follow a verified block through placement, routing and physical checks | [From RTL to GDSII](chapters/06-asic-implementation/rtl-to-gdsii.qmd), with a verified RTL block in hand | A block taken to GDSII, with its configuration, reports and an acceptance decision |
 
 No route needs a physical FPGA; the [route without a board](labs/NO-FPGA.md) keeps the simulation and report-analysis work. Each route is described below, and the [route map](learning-paths.qmd#sec-route-map) gives a step-by-step sequence for each.
 
@@ -26,7 +26,7 @@ A hardware result is only as useful as the story behind it. At each stage, keep 
 
 ## A Foundations Route {#sec-foundations-route}
 
-Follow the ISA, SystemVerilog, microarchitecture and clocking chapters, then the verification methodology and one simulation frontend. Use a small arithmetic block, register file or ready/valid buffer to connect a specification to state transitions and edge-level checks. Choose Verilator/C++ or cocotb/Python before adding a second frontend for comparison.
+Follow the ISA, SystemVerilog, microarchitecture and clocking chapters, then one simulation frontend and the verification methodology. Use a small arithmetic block, register file or ready/valid buffer to connect a specification to state transitions and edge-level checks. Choose Verilator/C++ or cocotb/Python before adding a second frontend for comparison.
 
 The dedicated [formal-verification chapter](chapters/03-simulation-verification/formal-verification.qmd) develops an executable FIFO through assertions, assumptions, useful-traffic witnesses, BMC, induction, counterexamples, repair and equivalence. It supplies a manageable next step after a self-checking simulation. Full-processor proofs remain advanced work.
 
@@ -42,7 +42,7 @@ The FPGA chapters introduce synthesis, clock/interface constraints, mapping, pla
 
 ## An ASIC Design Route {#sec-asic-design-route}
 
-Start from a verified RTL block and the synthesis/constraint material. Study the VLSI/PPA foundations, RTL-to-GDSII stages, OpenROAD, LibreLane and physical validation/DFT. Follow a mapped netlist into floorplanning, placement, clock-tree synthesis, routing and extracted timing. Use the measured studies to connect a failing path or electrical limit to a change in RTL, constraints or physical optimization.
+Start from a verified RTL block and the synthesis/constraint material. Study the RTL-to-GDSII stages, the VLSI/PPA foundations, OpenROAD, LibreLane and physical validation/DFT. Follow a mapped netlist into floorplanning, placement, clock-tree synthesis, routing and extracted timing. Use the measured studies to connect a failing path or electrical limit to a change in RTL, constraints or physical optimization.
 
 @sec-complete-case carries the same accelerator into an ASIC block and compares it with FPGA implementations. @sec-complete-closure continues from timing violations to an accepted block within a declared single-corner gate. @sec-layout-verification adds actual reference-PDK DRC/LVS and power/body finishing, while retaining the distinction between a public reference technology and foundry manufacturing qualification.
 
@@ -56,11 +56,26 @@ The Advanced Reference Path includes optional deeper studies of RVV, multicore, 
 
 Each labelled activity states its role and compute class. A `C0 review / C3 rerun` label distinguishes interpreting supplied physical reports from executing the implementation campaign. A separate board indicator identifies physical observations. The [label legend](learning-paths.qmd#sec-path-labels) and downloadable activity catalogue support instructors adapting the book to another course and independent readers choosing a practical sequence.
 
-## One component across the routes
+## One component, followed to the end {#sec-accelerator-thread}
 
-The common dot-product project makes the transitions comparable. Its manifest connects numerical behavior, RTL, independent tests, bounded formal checks, real-Wally firmware/interrupts, FPGA placement/routing and ASIC block implementation. The source lock and evidence records let a reader ask which stage changed and which results remain applicable.
+One small design returns throughout this book. Its specification fits in a sentence: *read two vectors of up to 256 signed 16-bit numbers from memory, multiply them pair by pair, and write back the exact 64-bit sum, using a 100 MHz clock.*
 
-The case study is explicit about scale, and that is what makes its numbers useful. The complete Wally system runs in RTL simulation, while the FPGA and ASIC results describe the accelerator IP or a named fixture. Functional evidence, generic synthesis, routed timing, power estimates and manufacturing checks each answer a different question; knowing which one you are holding tells you what to do next when you replace an algorithm, memory interface, platform or technology.
+This is a dot product, the operation at the heart of digital filters and neural networks. A processor can compute it with a short loop. The accelerator does the same work in dedicated hardware, and each part of the book adds something to it:
+
+| Part | What the accelerator gains | Where |
+| --- | --- | --- |
+| I | A loop to beat, its arithmetic, a datapath and a clock budget | @sec-accelerator-scalar-loop, @sec-accelerator-arithmetic, @sec-accelerator-datapath, @sec-accelerator-clock-budget |
+| II | A place beside Wally, and a possible faster version | @sec-accelerator-wally, @sec-accelerator-registered-product |
+| III | A first run, and two deliberate bugs to catch | @sec-accelerator-first-run, @sec-accelerator-early-done |
+| IV | Buffers, registers and firmware | @sec-accelerator-buffers, @sec-accelerator-registers, @sec-accelerator-firmware |
+| V | Two FPGA implementations | @sec-accelerator-fpga-timing, @sec-accelerator-nexys |
+| VI | A layout, a repair and a final check | @sec-accelerator-hold, @sec-accelerator-repair, @sec-accelerator-lvs |
+| VII | A faster design, a rival, an attacker and a second processor | @sec-accelerator-faster, @sec-accelerator-vector-rival, @sec-accelerator-trust, @sec-accelerator-two-harts |
+| Review | The specification again, promise by promise | @sec-accelerator-review |
+
+It will not go smoothly. The accelerator passes every test and then misses its clock on the first FPGA. Later, one checker finds no errors in its layout, and the next finds more than a thousand power and ground pins connected to nothing. The failures are kept in the book, with the reports that exposed them, because finding and repairing them is most of the work.
+
+Look for the sections titled "The accelerator at this stage". Read in order, they tell the story on their own. The complete Wally system runs in RTL simulation; the FPGA and ASIC results describe the accelerator block. @sec-complete-case holds the full record, with every source, configuration and report.
 
 The reusable-IP continuation packages supported configurations, generated register views, dependencies, models and constraints for another integrator. The CI experiment then checks contracts, independent tests, bounded properties and a reviewed logical-cost budget on each candidate. These practices are useful whether the reader follows a taught course, a professional project or an independent study plan.
 

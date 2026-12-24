@@ -127,6 +127,6 @@ If a command fails, inspect its exit status and logs before continuing. For miss
 
 ## Reuse and contributions
 
-Original book text and original figures use **CC BY-SA 4.0**; original software and executable code listings use **MIT**. See [LICENSE.md](LICENSE.md), the full texts in `LICENSES/` and [third-party notices](NOTICE.md). The Harris Figure 7.13 asset and external projects retain their own rights; citation does not relicense them.
+Original book text and original figures use **CC BY-SA 4.0**; original software and executable code listings use **MIT**. See [LICENSE.md](LICENSE.md), the full texts in `LICENSES/` and [third-party notices](NOTICE.md). External projects retain their own rights; citation does not relicense them.
 
 For corrections or contributions, identify the affected chapter/requirement, describe the change and attach relevant reproducible evidence. Preserve source attributions and distinguish measured results from illustrative data. Changes to chapter-exported RTL must keep reference listings and tests consistent; new physical or performance claims need their own configuration and result records.

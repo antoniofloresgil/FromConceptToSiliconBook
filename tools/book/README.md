@@ -22,7 +22,7 @@ The [template guide](../../styles/README.md) documents the separate PDF/HTML
 rule templates, independent front matter and component preview.
 Run `python tools/design/identity.py` after editing its templates, palette or generator;
 `--check` rejects stale generated SVG/SCSS/TeX. Cover preparation does not edit
-the source attachment. New styles require a fresh HTML/PDF and grayscale review.
+the source attachment; `tools/design/cover_artwork.py` builds the illustration from it. New styles require a fresh HTML/PDF and grayscale review.
 
 The repeated **Wally Connection** callouts also require Font Awesome in Quarto's PDF template, even with icons disabled. The image installs Font Awesome 5.15.4 from the versioned TeX Live 2023 archive `fontawesome5.r63207.tar.xz`, verifying SHA-256 `4d85aab86f679d360e7c7c812a055d9c03dd658e31bccfca4a97604497b0cc1c`. This additional TeX package is recorded under `extra_tex_packages` in the build manifest. Its fonts/package retain their upstream licenses; rendering needs no live TeX downloads.
 

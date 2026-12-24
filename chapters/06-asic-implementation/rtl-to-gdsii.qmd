@@ -23,6 +23,95 @@ The final GDSII is necessary, and a chip is ready only when more is in place. Th
 | Routing and extraction | Can all nets be connected with real wires and vias? | Routed DEF/GDS and SPEF parasitics |
 | Sign-off | Is the result legal and electrically consistent? | DRC/LVS/antenna, STA and reports |
 
+## From 28 lines to a checked layout {#sec-small-asic}
+
+A flow is easier to trust once you have seen all of it. This section takes one small block through every stage in the table above, with real tools and one library. The block adds two 16-bit numbers to a running total on each enabled cycle. Its core is short:
+
+```systemverilog
+logic [16:0] next_sum;
+always_comb next_sum = {1'b0, Sum} + {1'b0, A} + {1'b0, B};
+```
+
+The [complete module](../../labs/07-implementation/rtl/accumulator.sv) has 28 lines and 18 registers: `Sum`, `Valid` and `Overflow`. The library is Nangate45, an open teaching library that nobody manufactures. The requested clock period is 1 ns, or 1 GHz. [Lab 26](../../labs/26-rtl-to-layout/README.md) repeats everything below with one command.
+
+### Area: what the library charges
+
+Synthesis turns the module into **195 cells** from the library, with a total area of **289.9 µm²**. That number comes from adding up catalogue entries. Nothing has a position yet.
+
+The finished block has 212 cells and 306.2 µm². The 17 extra cells are buffers, and we will meet them in a moment. The cells sit in a core of 478.8 µm², so they fill 64% of it. @fig-accumulator-layout shows where each one landed.
+
+![Placed cells of the finished accumulator, drawn from the positions that OpenROAD reported. The line joins the cells on the longest path. Wires are omitted.](../../figures/accumulator-layout.svg){#fig-accumulator-layout fig-alt="Fifteen rows of cells: 18 wide registers near the edges, 177 small logic gates, three clock buffers in the middle and 14 added buffers. A line crosses the block through 18 cells, from the first gate after input A[1] to the Overflow register."}
+
+### The longest path sets the clock
+
+The slowest signal starts at input `A[1]` and ends at the `Overflow` register. It has to cross almost the whole addition, because the last carry depends on the first bits. The timing report is a sum:
+
+| Step on the longest path | Time (ns) |
+| :--- | ---: |
+| Assumed delay before the signal reaches the block | 0.1000 |
+| 18 cells | 0.8425 |
+| Wires between them | 0.0022 |
+| **Signal arrives** | **0.9446** |
+| Next clock edge reaches the register | 1.0625 |
+| Clock uncertainty and register setup time | −0.0551 |
+| **Signal is needed** | **1.0074** |
+| **Setup slack** | **+0.0627** |
+
+The signal arrives 63 ps early. This layout could therefore run with a period of about 0.937 ns, close to **1.07 GHz**, under the same assumptions. Printed values are rounded, so the last digit may not add up.
+
+Look at the wires: they add 2 ps directly. In a block 29 µm wide, the cells decide the speed. In a large chip, the wires often do.
+
+### The shortest path can fail too
+
+Before the clock tree was built, every timing check passed. Then the tool inserted three clock buffers, and the clock edge began to reach the registers about 62 ps later. One path from `Enable` crosses a single gate. Its new value now arrived before the register had safely captured the old one:
+
+| Stage | Setup slack (ps) | Hold slack (ps) |
+| :--- | ---: | ---: |
+| Placed, ideal clock | +30.6 | +16.2 |
+| Real clock tree | +96.2 | **−48.8** |
+| After repair | +70.6 | +31.2 |
+| Routed, wires extracted | +62.7 | +32.6 |
+
+The late clock helped the longest path and broke the shortest one. The repair slowed the short paths down with 13 buffers. One of them sits on the longest path, because the `Overflow` register is also reached by a short one. It costs 28 ps there. Timing repairs are trades.
+
+### Is it still the same circuit?
+
+Tools have now chosen gates, added buffers and moved everything. Two checks compare the routed gates with the original SystemVerilog. The same test runs on both and passes 2,000 cycles. A formal comparison then proves that the 18 outputs always agree if they start equal, for every input and not only the tested ones. When one AND gate is changed on purpose, the proof fails, as it should.
+
+### Rules and connections
+
+The layout is written as GDSII and checked twice more. **DRC** asks whether the shapes can be manufactured: 129 rule categories, no violations. **LVS** asks whether the shapes form the intended circuit: it finds 1,786 transistors in the drawing, and all of them match the netlist, together with the 54 signal ports.
+
+A check that always says yes is worthless, so each one also receives a damaged layout. DRC finds a strip of metal 1 nm wide. LVS rejects a piece of metal that joins power to ground.
+
+### Power depends on what the block is doing
+
+The library knows the energy of each cell when it switches. It cannot know how often your circuit switches. Here is the same layout, at the same 1 GHz, with two answers to that question:
+
+| Source of the switching activity | Total power (µW) |
+| :--- | ---: |
+| Assumed: 0.1 transitions per cycle on every signal | 249 |
+| Recorded: random operands in the gate simulation | 663 |
+
+The result changes by a factor of 2.7, and neither number is wrong. Random operands on every cycle are a demanding workload. A power figure without its activity is only half a result. The recorded figure is still an estimate: this simulation has no gate delays, so it misses the brief extra transitions that real gates produce.
+
+### Ask for more speed
+
+Now change only the requested period and run the flow again:
+
+| Requested period (ns) | Cell area (µm²) | Power, recorded activity (µW) | Setup slack (ps) | Hold slack (ps) | Timing |
+| ---: | ---: | ---: | ---: | ---: | :--- |
+| 1.00 | 306.2 | 663 | +62.7 | +32.6 | met |
+| 0.90 | 307.8 | 739 | −0.02 | +31.9 | **missed** |
+| 0.80 | 339.1 | 888 | −18.5 | −47.2 | **missed** |
+| 0.70 | 356.7 | 1,090 | −49.6 | −47.6 | **missed** |
+
+The tool works harder as the request grows. It spends area and power, and in the end it cannot repair hold either. The 0.90 ns run misses by a fiftieth of a picosecond, and that is still a miss.
+
+One detail deserves attention: **all four layouts pass DRC, LVS and the equivalence proof.** The 0.70 ns block is correct and well drawn, and it does not work at the speed requested. Each check answers its own question.
+
+This result is complete for a teaching block. A chip needs more: several temperatures and voltages, pads, test structures, voltage-drop analysis and a foundry's own rules. The following chapters open each stage in turn, and @sec-openroad-study shows what happens to this same accumulator when nobody repairs it.
+
 ## The open ASIC stack {#the-open-asic-stack}
 
 LibreLane provides the current orchestration layer: configuration, reproducible tool invocations, intermediate databases and reports. It joins tools such as Yosys for synthesis, OpenSTA for timing, OpenROAD for physical implementation, and Magic, KLayout or Netgen for physical checks. OpenROAD is the engine responsible for floorplanning, placement, clock-tree synthesis and routing. OpenLane is the earlier flow from which the ecosystem evolved; use LibreLane for a new workflow and consult its current documentation for its supported tools and configuration format.
@@ -73,6 +162,14 @@ Design-rule checking (DRC) verifies the geometry against manufacturing rules. La
 The handoff package normally contains the final GDSII, netlist, constraints, reports, checksums, PDK and tool versions, pad-ring and package information, and any waivers with their rationale. A foundry may apply additional proprietary checks before accepting a tapeout. A local flow that reaches a GDSII output is a milestone; fabrication readiness depends on the whole package.
 
 ## Hands-on Experiments
+
+### Experiment: run the whole flow, then ask for more speed
+
+[Advanced · C0 review / C3 rerun](../../learning-paths.qmd#sec-path-labels){#act-rtl-to-layout .learning-activity}
+
+Run [Lab 26](../../labs/26-rtl-to-layout/README.md) at 1.00 ns and check that your area, slack and transistor count agree with @sec-small-asic. Before running it at 0.85 ns, write down which checks you expect to fail and which you expect to pass. Then compare your prediction with the reports.
+
+Without the tools, use the [recorded results for seven periods](../../labs/26-rtl-to-layout/reference/periods.json) and the [longest-path report](../../labs/26-rtl-to-layout/reference/final-setup.rpt). Explain which part of the SystemVerilog creates the longest path, and propose one change to the RTL that would shorten it. State what the change does to latency.
 
 ### Experiment: harden a small SystemVerilog block
 

@@ -31,7 +31,7 @@
 \RedeclareSectionCommand[beforeskip=2em,afterskip=1.25em]{chapter}
 \RedeclareSectionCommand[beforeskip=1.4em,afterskip=.65em]{section}
 \RedeclareSectionCommand[beforeskip=1.1em,afterskip=.45em]{subsection}
-\RedeclareSectionCommands[tocdynnumwidth=true,tocnumsep=.6em]{chapter,section,subsection,subsubsection}
+\RedeclareSectionCommands[tocnumsep=.6em]{chapter,section,subsection,subsubsection}
 \RedeclareSectionCommands[tocdynindent=true]{section,subsection,subsubsection}
 % Captions remain separate text, with original figure proportions preserved.
 \usepackage{caption}
@@ -62,3 +62,7 @@
   \colorlet{quarto-callout-important-color-frame}{quarto-callout-important-color}%
   \ifdefined\tcbset\tcbset{fonttitle=\sffamily\bfseries}\fi
 }
+% Contents: fixed number columns wide enough for "10.12" and three-digit pages.
+\RedeclareSectionCommand[tocnumwidth=2.1em]{chapter}
+\RedeclareSectionCommand[tocnumwidth=3.1em]{section}
+\makeatletter\renewcommand*\@pnumwidth{2.6em}\renewcommand*\@tocrmarg{3.4em}\makeatother

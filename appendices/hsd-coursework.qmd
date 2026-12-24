@@ -57,12 +57,12 @@ The seven parts form a reference library. The weekly itinerary selects sections 
 | Part | Required course use | Extension reading/work |
 | --- | --- | --- |
 | I. Foundations | RTL semantics, state/control, timing/reset contracts and design trade-offs | Additional arithmetic and circuit exercises |
-| II. Open-Source RISC-V Cores | Wally hierarchy/interface tracing and configurable-IP reasoning | Detailed comparisons of all alternative and out-of-order cores |
+| II. The Wally Core and Its Pipelines | Wally hierarchy/interface tracing, configurable-IP reasoning, buffering and ready/valid | Asynchronous FIFO study |
 | III. Simulation and Verification | Independent models, testbenches, assertions, reproducible failures and verification scope | Additional simulators and large system regressions |
-| IV. SoC Architecture | Buffering, ready/valid, memory/MMIO contracts, integration and basic protection | Full Sv32/Sv39 studies and operating-system integration |
+| IV. SoC Architecture | Memory/MMIO contracts, integration and basic protection | Full Sv32/Sv39 studies and operating-system integration |
 | V. FPGA Implementation | Synthesis, constraints and interpretation of mapping/timing evidence | Nexys Video programming and DDR3 bring-up |
 | VI. ASIC Implementation | VLSI/PPA, views, physical-flow stages, DRC/LVS, DFT and reliability/manufacturing review | Complete PDK-specific hardening and fabrication submission |
-| VII. Advanced Topics | Selected debug/security, measurement and IP-extension decisions | RVV, multicore, full PMU redesign and broad architectural/physical campaigns |
+| VII. Advanced Topics | Selected debug/security, measurement and IP-extension decisions | RVV, multicore, comparisons of alternative and out-of-order cores, full PMU redesign and broad architectural/physical campaigns |
 
 The common methodology in @sec-verification-methodology connects requirement plans, independent checks, coverage, formal scope and release evidence across every design level.
 
@@ -269,7 +269,7 @@ The measured accumulator study in @sec-openroad-study and [Lab 16](../labs/16-op
 
 Synthesize the stable IP and review storage, arithmetic mapping, clocks, reset and constraints. Interpret timing/resource results. Use provisioned physical tools or clearly identified instructor-provided reports to assess technology views, corners and physical-check coverage. Identify test controllability/observability, scan or memory-test needs, and test-mode clock/reset interactions.
 
-Without a board, follow [Lab 07's implementation alternative](../labs/07-implementation/README.md#without-a-physical-board). Submit your netlist/resource analysis, clock/reset/IO constraint inventory, baseline/variant timing-report comparison, diagnosis of a failed constraint or timing case, virtual-platform regression and remaining physical-check plan. Device place-and-route and `.bit` generation, where tools are available, require no connected FPGA. If using provided reports, explain their applicability and limits for your student design. These artifacts address the same dimensions below; live programming is not an additional acceptance requirement.
+Without a board, follow [Lab 07's implementation alternative](reproducible-labs.qmd#sec-no-board). Submit your netlist/resource analysis, clock/reset/IO constraint inventory, baseline/variant timing-report comparison, diagnosis of a failed constraint or timing case, virtual-platform regression and remaining physical-check plan. Device place-and-route and `.bit` generation, where tools are available, require no connected FPGA. If using provided reports, explain their applicability and limits for your student design. These artifacts address the same dimensions below; live programming is not an additional acceptance requirement.
 
 Analyze reliability through backpressure, errors, reset sequencing and partial result writes. Explain any CDC mechanism if clocks differ. Digital stimulus alone does not quantify metastability reliability. Submit the view/constraint inventory, implementation reports, DFT/manufacturability/reliability review and reproduction instructions. Mark views as produced, provided, required but missing, or not applicable with rationale.
 

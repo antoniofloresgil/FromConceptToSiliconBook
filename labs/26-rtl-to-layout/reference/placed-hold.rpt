@@ -1,0 +1,30 @@
+Startpoint: Enable (input port clocked by core_clk)
+Endpoint: _373_ (rising edge-triggered flip-flop clocked by core_clk)
+Path Group: core_clk
+Path Type: min
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock core_clk (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              0.0200    0.0200 ^ input external delay
+    32   59.1995    0.0200    0.0000    0.0200 ^ Enable (in)
+                    0.0218    0.0015    0.0215 ^ _210_/B2 (AOI21_X1)
+     1    1.2544    0.0062    0.0164    0.0379 v _210_/ZN (AOI21_X1)
+                    0.0062    0.0000    0.0379 v _373_/D (DFF_X1)
+                                        0.0379   data arrival time
+
+                    0.0000    0.0000    0.0000   clock core_clk (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              0.0200    0.0200   clock uncertainty
+                              0.0000    0.0200   clock reconvergence pessimism
+                                        0.0200 ^ _373_/CK (DFF_X1)
+                              0.0017    0.0217   library hold time
+                                        0.0217   data required time
+-------------------------------------------------------------------------------------
+                                        0.0217   data required time
+                                       -0.0379   data arrival time
+-------------------------------------------------------------------------------------
+                                        0.0162   slack (MET)
+
+

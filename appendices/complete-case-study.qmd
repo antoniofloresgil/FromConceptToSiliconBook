@@ -19,7 +19,7 @@ The [common manifest](../labs/17-complete-case/manifest.json) identifies release
 | Clock and reset | Single clock; active-high synchronous coordinated reset |
 | Requested implementation period | 10 ns / 100 MHz |
 | Reproduction seed | 2026 |
-| Wally dependency | Fork `antoniofloresgil/cvw`, revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` |
+| Wally dependency | Fork `antoniofloresgil/cvw`, revision `3b30ba6` |
 | Firmware control slot | `0x10060000` |
 
 The manifest also records **declared stage differences**. The reuse simulation exercises maximum lengths 256 and 16. Bounded control checking uses maximum 16 with a 20-cycle bound; the engine proof uses one pair and a 24-cycle bound. Those checks use the same RTL revision, but they do not prove every baseline job unboundedly. FPGA and ASIC both implement maximum 256. The physical targets and I/O assumptions necessarily differ and are separate named profiles; a shared manifest does not pretend that two technologies have the same constraints or cost units.
@@ -108,7 +108,7 @@ The 8.43× cycle ratio and a physical IP clock number cannot be multiplied into 
 
 [Core · P5 · C0 review / C3 rerun](../learning-paths.qmd#sec-path-labels){#act-case-fpga .learning-activity}
 
-The FPGA route uses the same maximum-256 IP with Yosys `synth_ecp5` and nextpnr for an ECP5 `LFE5U-25F`, package `CABGA381`, speed grade 6. The dedicated multiplier maps into one DSP. The official OSS CAD Suite release dated 14 October 2026 is downloaded by a supplied Dockerfile with a checked archive SHA-256 [@caseOssSuite]. The report identifies Yosys `0.70+16` and nextpnr `0.11.1-63-g44a6c739`; these are different technology tools from the ASIC mapping environment.
+The FPGA route uses the same maximum-256 IP with Yosys `synth_ecp5` and nextpnr for an ECP5 `LFE5U-25F`, package `CABGA381`, speed grade 6. The dedicated multiplier maps into one DSP. The official OSS CAD Suite release dated 14 October 2026 is downloaded by a supplied Dockerfile with a checked archive SHA-256 [@caseOssSuite]. The report identifies Yosys 0.70 and nextpnr 0.11.1; these are different technology tools from the ASIC mapping environment.
 
 The IP is routed **out of context**: no board I/O buffers, package pin assignments or complete SoC are present. The mode also omits the normal board clock-distribution context. nextpnr produces a post-route JSON and timing/resource report, not a programmable board bitstream. The broad AXI ports remain a block interface. This avoids disguising an arbitrary pin mapping as a Nexys Video deployment and lets students without hardware study a real routed implementation [@caseNextpnr].
 
@@ -135,7 +135,7 @@ Use @fig-complete-case-fpga with its numbered reading notes and the [original fu
 
 ### Nexys Video: the same IP on the book's Artix-7 {#sec-nexys-complete-case}
 
-The additional [Nexys Video profile](../labs/17-complete-case/nexys-profile.json) selects the board's actual `xc7a200tsbg484-1` so ECP5 counts are never translated into Artix-7 numbers. It binds the unchanged common RTL/firmware manifest to a separate wrapper, pin constraints and implementation recipe. Wally's pinned nextpnr-Xilinx revision is `8f178fc6a6d4dfbc57bef66c3ccff34d558047d5`; its chip database is generated specifically for this part. Yosys maps with `synth_xilinx -arch xc7 -abc9 -nodsp`, matching the Wally board recipe. The multiplier therefore uses LUT/carry logic.
+The additional [Nexys Video profile](../labs/17-complete-case/nexys-profile.json) selects the board's actual `xc7a200tsbg484-1` so ECP5 counts are never translated into Artix-7 numbers. It binds the unchanged common RTL/firmware manifest to a separate wrapper, pin constraints and implementation recipe. Wally's pinned nextpnr-Xilinx revision is `8f178fc`; its chip database is generated specifically for this part. Yosys maps with `synth_xilinx -arch xc7 -abc9 -nodsp`, matching the Wally board recipe. The multiplier therefore uses LUT/carry logic.
 
 This legacy XC7 backend automatically inserts physical IO buffers and does not offer the ECP5 out-of-context switch. Exposing every AXI signal as an arbitrary package pin would not describe a Nexys Video integration. The supplied `nexys_video.sv` therefore keeps the entire accelerator behind a **serial boundary fixture**: 101 input bits are shifted in and applied as an atomic snapshot; 206 output bits can be captured and shifted out. The fixture adds input/output registers, synchronized controls and a BUFG. Its separate simulation checks serial transfer, actual AXI register write/read, capture/shift and reset. The fixture is not an automatic AXI master, shared RAM or Wally firmware system.
 

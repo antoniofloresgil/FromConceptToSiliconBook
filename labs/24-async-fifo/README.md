@@ -1,6 +1,6 @@
 # Complete asynchronous FIFO: CDC and reset epochs
 
-Checked optional experiment for [Chapter 4](../../chapters/01-foundations/clocking-timing.qmd#sec-async-fifo).
+Checked optional experiment for [the buffering chapter](../../chapters/04-soc-architecture/pipelines.qmd#sec-async-fifo).
 Uses the ordinary lab image, no board or PDK. It remains outside the nine
 automatic entries in `run all`.
 

@@ -2,7 +2,7 @@
 
 ## Concepts
 
-An RTL description specifies state and transformations. A silicon implementation must realize them using transistors, wires, supplies and clocks that have finite resistance, capacitance and manufacturing variation. This chapter connects the microarchitectural choices made earlier in the book to those physical costs. It prepares the reader to interpret the OpenROAD and LibreLane experiments and not just execute their commands.
+The previous chapter mapped the route from RTL to GDSII; this one explains the physics that makes each step necessary. An RTL description specifies state and transformations. A silicon implementation must realize them using transistors, wires, supplies and clocks that have finite resistance, capacitance and manufacturing variation. This chapter connects the microarchitectural choices made earlier in the book to those physical costs. It prepares the reader to interpret the OpenROAD and LibreLane experiments and not just execute their commands.
 
 The circuit background follows Weste and Harris, *CMOS VLSI Design: A Circuits and Systems Perspective*, fourth edition: Chapters 1–7 for CMOS, fabrication, delay, power, interconnect and robustness; Chapters 10–12 for sequential circuits, datapaths and memories; and Chapter 13 for power distribution and clocks [@westeCmosVlsi]. The examples and diagrams here are original teaching material. Technology-specific numbers must come from the selected PDK and characterized libraries, not from a historical process example in a textbook.
 
@@ -44,7 +44,7 @@ $$
 
 This is a first-order step-response estimate, not a general gate-delay formula. Real transistor resistance is voltage dependent, the input transition is finite, and internal capacitances contribute. Cell characterization captures these effects more accurately. The approximation is nevertheless useful for explaining the direction of a change.
 
-Suppose an illustrative driver has $R_{\mathrm{eq}}=2\,\mathrm{k\Omega}$ and drives $C_L=30\,\mathrm{fF}$. The estimate is $41.4\,\mathrm{ps}$. Adding another $30\,\mathrm{fF}$ approximately doubles the RC contribution. These are invented teaching values, not SKY130 measurements. A result from the actual technology must identify the cell, corner, input slew and output load.
+Suppose an illustrative driver has $R_{\mathrm{eq}}=2\,\mathrm{k}\Omega$ and drives $C_L=30\,\mathrm{fF}$. The estimate is $41.4\,\mathrm{ps}$. Adding another $30\,\mathrm{fF}$ approximately doubles the RC contribution. These are invented teaching values, not SKY130 measurements. A result from the actual technology must identify the cell, corner, input slew and output load.
 
 The load contains receiver input capacitances, wire capacitance and any other connected terminals. Gate fanout as a count is only a proxy: ten tiny inputs can present less load than two large ones. A high-fanout reset, enable or cache-way select also has spatially distributed destinations, so both capacitance and route length matter.
 

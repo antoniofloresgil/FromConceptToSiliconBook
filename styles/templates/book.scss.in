@@ -45,7 +45,12 @@ table { font-size: .94rem; line-height: 1.45; }
 pre { line-height: 1.45; tab-size: 2; }
 div.sourceCode { margin-block: 1.25rem; }
 pre.sourceCode { padding: .85rem; overflow-x: auto; }
-p code, li code, td code { overflow-wrap: anywhere; }
+p code, li code, td code { overflow-wrap: anywhere; white-space: pre-wrap; }
+// Narrow screens: long links wrap; wide tables and equations scroll in place.
+main a { overflow-wrap: anywhere; }
+main a .quarto-xref, main a.quarto-xref { white-space: normal; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+main mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 div.callout { margin-block: 1.25rem; border-color: #8b9ca8; }
 div.callout .callout-title-container { font-family: $font-family-sans-serif; font-weight: 700; }
 div.callout.callout-note { border-left-color: #126178; }

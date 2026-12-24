@@ -408,6 +408,35 @@ Retain the generator revision, parameters, Scala/plugin/backend versions, compil
 
 The practice records generic synthesis statistics for both descriptions. They make a useful structural comparison, but they cannot be converted into FPGA LUTs, ASIC area, frequency or power. To extend the experiment physically, feed the preserved emitted RTL into the same target and constraints as the direct version and retain that new implementation evidence.
 
+## The accelerator at this stage: how wide is the sum? {#sec-accelerator-arithmetic}
+
+The scalar loop needed five instructions to add one product to a 64-bit sum (@sec-accelerator-scalar-loop). In SystemVerilog, the whole calculation takes two assignments:
+
+```systemverilog
+module dotproduct_mac (
+ input logic signed [15:0] a,b,
+ input logic signed [63:0] accumulator,
+ output logic signed [63:0] next_sum
+);
+ logic signed [31:0] product;
+ assign product = a * b;
+ assign next_sum = accumulator + {{32{product[31]}},product};
+endmodule
+```
+
+Check the widths before trusting them. The largest product comes from the two most negative inputs: $(-2^{15}) \times (-2^{15}) = 2^{30}$, which fits in 32 signed bits. Adding 256 of those gives $2^{38}$, which needs 40 signed bits. The specification asks for 64, so the sum fills two memory words and leaves ample room for longer vectors. The price is an adder with a 64-bit carry chain. Remember it.
+
+The word `signed` carries as much weight as the widths. Remove the sign and multiply `16'h8000` by `16'h7fff`:
+
+| Interpretation | 64-bit result |
+| --- | --- |
+| Signed: −32,768 × 32,767 | `ffffffffc0008000` |
+| Unsigned: 32,768 × 32,767 | `000000003fff8000` |
+
+Both versions compile, and both agree whenever the two inputs are nonnegative. A test that uses only small positive numbers cannot tell them apart. The accelerator's tests put this pair first, and the unsigned version fails at a vector of length one.
+
+The arithmetic is settled, but it is only a formula. Something must fetch the numbers and decide when each sum is stored.
+
 ## Hands-on Experiments
 
 ### Fundamentals exercises

@@ -1,7 +1,7 @@
 # Continuous accelerator verification
 
 Executable companion to [Appendix C](../../appendices/reproducible-labs.qmd#sec-hardware-ci)
-and [Chapter 7](../../chapters/03-simulation-verification/verification-methodology.qmd).
+and [the verification-methodology chapter](../../chapters/03-simulation-verification/verification-methodology.qmd).
 The ordinary teaching image executes the same Lab 10 accelerator, unmodified:
 
 ```text

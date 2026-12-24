@@ -465,6 +465,24 @@ The complete Wally-controlled AXI/DMA dot-product project in @sec-executable-pro
 
 Use @sec-verification-methodology to update the plan before changing precision, interface, concurrency or execution mode. Retain an independent numerical model, then add protocol/ownership checks for the new contract. A burst or multiple-outstanding extension needs boundary, ID/order, response-capacity and error-drain coverage that the single-beat project does not supply. Add meaningful formal properties and antecedent witnesses, and test invalid descriptors and partial results in firmware. Reusing a passing baseline does not transfer its claim to newly enabled behavior.
 
+## The accelerator at this stage: feeding the multiplier {#sec-accelerator-faster}
+
+The layout is checked (@sec-accelerator-lvs), so it is time to ask what the next version should do better. This chapter's FIR filter raised questions of rounding and saturation that an exact sum avoids. The dot product's own problem is simpler: its multiplier spends most of its life waiting. A pair takes about 9.5 cycles in the simulated Wally system, and the multiplier works in one of them.
+
+A second multiplier would wait too. The gain is in memory traffic, and simple arithmetic shows how much room there is through the same 32-bit port:
+
+| Change | Best case, cycles per pair |
+| --- | ---: |
+| Today: one request at a time, one number per word | 4 |
+| Bursts: one request for many words | 2 |
+| Bursts, with two numbers packed in each word | 1 |
+
+These are limits calculated from the interface, not results. Memory delays come on top, and only the last row would keep one multiplier busy.
+
+Each step has a price. With bursts, the engine must be ready to accept data it has already requested, and it must drain them after an error. Packing changes the data format, so firmware, model and tests change with it. And if a pair can start every cycle, the multiply-and-add path no longer has cycles to spare. The register of @sec-accelerator-registered-product then needs real pipelining, with overlapping work.
+
+Any of these makes a new design. Its tests, its timing and its layout start again from zero.
+
 ## Hands-on Experiments
 
 1. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-accelerators-extensions-01 .learning-activity} — Profile a scalar FIR in Wally simulation. Record cycles, instructions, cache events and the input size at which the kernel dominates.
@@ -475,7 +493,7 @@ Use @sec-verification-methodology to update the plan before changing precision, 
 6. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-accelerators-extensions-06 .learning-activity} — Synthesize for Nexys Video. Compare DSP, LUT, BRAM, frequency and PMU measurements with the software baseline.
 7. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-accelerators-extensions-07 .learning-activity} — Evaluate an alternative custom packed-dot-product instruction. Compare it with MMIO FIR for short and long buffers; identify the break-even point.
 
-Without an FPGA, experiments 1–5 and 7 remain RTL/firmware simulation activities with the stated harness adaptations. For experiment 6, synthesize and, if the XC7 environment is available, place-and-route without programming. Compare simulated software/accelerator cycles separately from device timing/resources. If that flow is unavailable, submit your generic synthesis analysis plus the instructor-provided report comparison from [Lab 07](../../labs/07-implementation/README.md#without-a-physical-board). Do not attribute a supplied design's timing or resource counts to your FIR. Use @sec-executable-project for a checked real-Wally accelerator starting point and identify the additional FIR implementation/integration work.
+Without an FPGA, experiments 1–5 and 7 remain RTL/firmware simulation activities with the stated harness adaptations. For experiment 6, synthesize and, if the XC7 environment is available, place-and-route without programming. Compare simulated software/accelerator cycles separately from device timing/resources. If that flow is unavailable, submit your generic synthesis analysis plus the instructor-provided report comparison from @sec-no-board. Do not attribute a supplied design's timing or resource counts to your FIR. Use @sec-executable-project for a checked real-Wally accelerator starting point and identify the additional FIR implementation/integration work.
 
 The reusable outcome is not only a filter. It is a disciplined template for deciding whether a computation belongs in software, a standard extension, a custom instruction or a DMA-capable peripheral, and for proving that the resulting hardware improves the complete system.
 

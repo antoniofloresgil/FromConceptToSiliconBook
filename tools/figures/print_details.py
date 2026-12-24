@@ -1,15 +1,10 @@
-"""Generate overlapping original-source detail views and a labeled grayscale plot.
-
-The pipeline panels retain the Harris source and its license/attribution scope.
-They crop its viewBox only; no circuit geometry or text is reconstructed.
-"""
+"""Generate the labeled, shape-coded grayscale version of the teaching trade-off plot."""
 import argparse
 import csv
 import hashlib
 import importlib.util
 import json
 from pathlib import Path
-import re
 from html import escape
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -17,14 +12,7 @@ FIG=ROOT/'figures'
 
 
 def generate():
-    source=FIG/'wally-figure-7-13-editable.svg'
-    original=source.read_text(encoding='utf-8')
     result={}
-    for i,(x,w) in enumerate([(56,190),(220,190),(384,184)],1):
-        text=re.sub(r'viewBox="[^"]+"',f'viewBox="{x} 75 {w} 306"',original,count=1)
-        text=re.sub(r'width="1024" height="612"',f'width="{w}" height="306"',text,count=1)
-        text=text.replace('<defs>',f'<title>Harris Figure 7.13: overlapping detail {i} of 3</title>\n<defs>',1)
-        result[f'wally-pipeline-detail-{i}.svg']=text
     # Use the same analysis function and teaching CSV as the existing chapter.
     module=ROOT/'labs/11-dse/analyse.py'
     spec=importlib.util.spec_from_file_location('dse_analysis',module)
@@ -53,7 +41,7 @@ def generate():
           '<text x="35" y="464">● nondominated; □ dominated in time / LUT / BRAM / DSP</text>',
           '</g></svg>']
     result['dse-print-pareto.svg']='\n'.join(s)+'\n'
-    inputs=[source,module,ROOT/'labs/11-dse/illustrative.csv',Path(__file__)]
+    inputs=[module,ROOT/'labs/11-dse/illustrative.csv',Path(__file__)]
     manifest=dict(schema=1,inputs={p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
                   outputs={name:hashlib.sha256(text.encode()).hexdigest() for name,text in result.items()})
     result['print-details-manifest.json']=json.dumps(manifest,indent=2)+'\n'
@@ -67,7 +55,7 @@ def main():
         if args.check:
             if not path.is_file() or path.read_text(encoding='utf-8')!=text:raise ValueError('Stale print detail: '+name)
         else:path.write_text(text,encoding='utf-8',newline='\n')
-    print('PASS print details: three attributed pipeline crops and one shape-coded teaching plot')
+    print('PASS print details: one shape-coded teaching plot')
 
 
 if __name__=='__main__':main()

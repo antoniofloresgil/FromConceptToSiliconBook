@@ -6,17 +6,11 @@ Hardware debug gives an external agent controlled access to a running RISC-V sys
 
 The RISC-V Debug Specification separates the architectural interface from its transport. A debugger such as GDB normally communicates through a probe and a Debug Transport Module (DTM), often using JTAG. The DTM reaches a Debug Module (DM) through the Debug Module Interface (DMI). The DM controls one or more harts and may access the SoC system bus. The hart implements Debug Mode and the required debug CSRs. The current ratified specification is version 1.0, revised in February 2025 [@riscvDebugSpec].
 
-```text
-GDB ─► OpenOCD/debug server ─► probe ─► JTAG DTM ─► DMI ─► Debug Module
-                                                               │
-                         ┌─────────────────────────────────────┼─────────────────────┐
-                         │                                     │                     │
-                     halt/resume                         abstract commands     System Bus Access
-                         │                                     │                     │
-                    RISC-V hart ◄── debug ROM / program buffer ┘                SoC interconnect
-```
+![Original overview of external debug access. Requests enter through the probe and transport; the Debug Module then controls the hart, runs abstract commands or reaches memory through System Bus Access. Arrows show requests, not returned data.](../../figures/debug-access-path.svg){#fig-debug-access-path fig-alt="GDB, debug server, probe and JTAG DTM lead over DMI to the Debug Module, which branches to halt/resume, abstract commands and System Bus Access" width=100%}
 
-This chapter focuses on the digital design behind that diagram. It uses the RISC-V specification as the architectural contract and NEORV32 as the principal open-source implementation example: its on-chip debugger combines a Debug Module (DM), a JTAG Debug Transport Module (DTM), and an execution-based CPU Debug Mode compatible with the Minimal RISC-V Debug Specification 1.0 [@neorv32Ocd]. PULP `riscv-dbg` and CV32E40P are useful comparison points for the earlier 0.13.2 generation. The emphasis is on a system that can be verified and integrated, not only on connecting a JTAG header.
+In @fig-debug-access-path, follow the three branches below the Debug Module. The left and centre ones act through the hart; the right one reaches the SoC interconnect without it.
+
+This chapter focuses on the digital design behind that path. It uses the RISC-V specification as the architectural contract and NEORV32 as the principal open-source implementation example: its on-chip debugger combines a Debug Module (DM), a JTAG Debug Transport Module (DTM), and an execution-based CPU Debug Mode compatible with the Minimal RISC-V Debug Specification 1.0 [@neorv32Ocd]. PULP `riscv-dbg` and CV32E40P are useful comparison points for the earlier 0.13.2 generation. The emphasis is on a system that can be verified and integrated, not only on connecting a JTAG header.
 
 The lifecycle and system-level security argument is synthesized in @sec-hardware-security, which keeps these debug mechanisms here and combines their authorization with boot, CPU and DMA protection.
 
@@ -165,15 +159,11 @@ These cases must be tested separately. A debugger cannot assume that every `ebre
 
 ### Architecture
 
-The following conceptual integration uses an execution-based hart and NEORV32-style 1.0 infrastructure:
+The following conceptual integration uses an execution-based hart and NEORV32-style 1.0 infrastructure.
 
-```text
-JTAG connector ─► JTAG DTM ─► DMI CDC ─► Debug Module
-                                             ├─► debug_req ─► RISC-V hart
-                                             │                 ◄─ halted/running/havereset
-                                             ├─► debug ROM ──► instruction/data path visible to hart
-                                             └─► SBA master ─► SoC interconnect ─► RAM/peripherals
-```
+![Original conceptual integration for one execution-based hart. The dashed frame encloses the JTAG clock domain; dashed orange arrows are run-control events and status, and green arrows are memory paths.](../../figures/debug-soc-integration.svg){#fig-debug-soc-integration fig-alt="JTAG pins and DTM cross into the system clock domain to a Debug Module connected to a hart, debug ROM and program buffer, and an SBA master on the SoC interconnect" width=100%}
+
+@fig-debug-soc-integration shows where each item in the plan below lives.
 
 The integration plan must define:
 

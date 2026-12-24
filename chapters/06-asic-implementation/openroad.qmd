@@ -393,8 +393,14 @@ repair_design -max_utilization 65
 detailed_placement
 
 tee -file results/03_area.rpt { report_design_area }
-tee -file results/03_prects_setup.rpt { report_checks -path_delay max -fields {slew cap input_pins} }
-tee -file results/03_prects_hold.rpt  { report_checks -path_delay min -fields {slew cap input_pins} }
+tee -file results/03_prects_setup.rpt {
+  report_checks -path_delay max \
+    -fields {slew cap input_pins}
+}
+tee -file results/03_prects_hold.rpt {
+  report_checks -path_delay min \
+    -fields {slew cap input_pins}
+}
 write_db results/03_placed.odb
 ```
 
@@ -434,8 +440,14 @@ detailed_route \
   -output_maze results/05_route.maze
 
 estimate_parasitics -global_routing
-tee -file results/05_postroute_setup.rpt { report_checks -path_delay max -fields {slew cap input_pins} }
-tee -file results/05_postroute_hold.rpt  { report_checks -path_delay min -fields {slew cap input_pins} }
+tee -file results/05_postroute_setup.rpt {
+  report_checks -path_delay max \
+    -fields {slew cap input_pins}
+}
+tee -file results/05_postroute_hold.rpt {
+  report_checks -path_delay min \
+    -fields {slew cap input_pins}
+}
 
 repair_timing -setup
 repair_timing -hold
@@ -515,6 +527,23 @@ Physical-design failures are information. The correct response is to locate the 
 | Hold failure after CTS | Fast data path relative to clock arrival | Minimum-delay report | Apply hold repair; never hide it with an unjustified exception |
 | Repeated antenna/DRC markers | Routing/resource or rule issue | Detailed-route report and GUI markers | Use PDK-approved repair, change route/floorplan |
 | Great reports but no fabrication path | Missing sign-off, pads, package, or accepted PDK flow | Tapeout checklist | Complete integration and foundry requirements |
+
+## The accelerator at this stage: a slower clock does not help {#sec-accelerator-hold}
+
+The accelerator that struggled to reach 100 MHz on an FPGA has room to spare in the Nangate45 cell library. After routing and extraction, the original RTL meets setup at 100 MHz with **+4.56 ns** of slack. The same report rejects it: hold slack is **−0.01845 ns**, and 48 electrical limits are violated.
+
+On the FPGA, lowering the clock to 75 MHz was a valid way out. Here is the same experiment from the same mapped netlist:
+
+| Requested clock | Setup slack | Hold slack | Electrical violations |
+|---|---:|---:|---:|
+| 100 MHz | +4.56402 ns | −0.01845 ns | 48 |
+| 75 MHz | +7.89736 ns | −0.01845 ns | 48 |
+
+Setup improves by the 3.33 ns added to the period. Hold does not move by a single digit.
+
+The failing path shows why. It starts at the input `m_bvalid`, crosses two gates and reaches a register after 0.236 ns. The clock edge arrives there late, through three levels of buffers. With clock uncertainty and the register's own hold time added, the old value must stay stable until 0.255 ns. The new value comes 18 ps too soon. Launch and capture belong to the *same* clock edge, so the period never enters the calculation.
+
+A setup failure asks for less work per cycle or more time. A hold failure asks for a slower path, or a clock that arrives sooner. Before reading on, decide what you would change in this layout, and which of your other results the change could spoil. @sec-accelerator-repair shows one answer. The values come from a controlled rerun; @sec-complete-closure also keeps the earlier implementation it was compared with.
 
 ## Hands-on Experiments
 

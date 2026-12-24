@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610" role="img" aria-labelledby="title desc">
+<title id="title">Debug access: one entry, three ways into the system</title><desc id="desc">The transport carries requests; the Debug Module decides what reaches the hart or the bus</desc>
+<defs>
+<marker id="data" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#24577a"/></marker>
+<marker id="event" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a34624"/></marker>
+<marker id="memory" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#28705c"/></marker>
+</defs>
+<rect width="960" height="610" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172b3a">
+<text x="28" y="33" font-size="26" text-anchor="start" fill="#172b3a" font-weight="bold">Debug access: one entry, three ways into the system</text>
+<text x="28" y="62" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">The transport carries requests; the Debug Module decides what reaches the hart or the bus</text>
+<rect x="28" y="95" width="200" height="76" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="128.0" y="128.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">GDB</text>
+<text x="128.0" y="154.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">symbols, source</text>
+<rect x="262" y="95" width="200" height="76" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="362.0" y="128.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">Debug server</text>
+<text x="362.0" y="154.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">such as OpenOCD</text>
+<rect x="496" y="95" width="170" height="76" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="581.0" y="128.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">Probe</text>
+<text x="581.0" y="154.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">host link to JTAG</text>
+<rect x="700" y="95" width="232" height="76" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="816.0" y="128.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">JTAG DTM</text>
+<text x="816.0" y="154.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">on-chip transport</text>
+<path d="M228 133H262" fill="none" stroke="#24577a" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#data)"/>
+<path d="M462 133H496" fill="none" stroke="#24577a" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#data)"/>
+<path d="M666 133H700" fill="none" stroke="#24577a" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#data)"/>
+<rect x="300" y="235" width="360" height="70" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="480.0" y="265.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">Debug Module</text>
+<text x="480.0" y="291.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">dmcontrol, dmstatus, commands</text>
+<path d="M816 171V270H660" fill="none" stroke="#24577a" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#data)"/>
+<text x="828" y="225" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">DMI</text>
+<rect x="28" y="370" width="250" height="66" rx="10" fill="#fff3e9" stroke="#a34624" stroke-width="2" stroke-dasharray="none"/>
+<text x="153.0" y="398.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">Halt / resume</text>
+<text x="153.0" y="424.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">run control</text>
+<rect x="355" y="370" width="250" height="66" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="480.0" y="398.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">Abstract commands</text>
+<text x="480.0" y="424.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">registers, small programs</text>
+<rect x="682" y="370" width="250" height="66" rx="10" fill="#edf7f1" stroke="#28705c" stroke-width="2" stroke-dasharray="none"/>
+<text x="807.0" y="398.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">System Bus Access</text>
+<text x="807.0" y="424.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">memory without the hart</text>
+<path d="M480 305V370" fill="none" stroke="#24577a" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#data)"/>
+<path d="M400 305V338H153V370" fill="none" stroke="#a34624" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#event)"/>
+<path d="M560 305V338H807V370" fill="none" stroke="#28705c" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#memory)"/>
+<rect x="28" y="500" width="250" height="76" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<rect x="33" y="505" width="240" height="66" rx="7" fill="none" stroke="#24577a"/>
+<text x="153.0" y="533.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">RISC-V hart</text>
+<text x="153.0" y="559.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Debug Mode, dpc, dcsr</text>
+<rect x="355" y="500" width="250" height="76" rx="10" fill="#edf7f1" stroke="#28705c" stroke-width="2" stroke-dasharray="none"/>
+<path d="M363 569H385" stroke="#28705c" stroke-width="2"/>
+<path d="M363 562H385" stroke="#28705c" stroke-width="2"/>
+<text x="480.0" y="533.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">Debug ROM</text>
+<text x="480.0" y="559.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">and program buffer</text>
+<rect x="682" y="500" width="250" height="76" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<path d="M689 507H925" stroke="#24577a" stroke-width="5"/>
+<text x="807.0" y="533.0" font-size="21" text-anchor="middle" fill="#172b3a" font-weight="bold">SoC interconnect</text>
+<text x="807.0" y="559.0" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">RAM and peripherals</text>
+<path d="M153 436V500" fill="none" stroke="#a34624" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#event)"/>
+<path d="M480 436V500" fill="none" stroke="#24577a" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#data)"/>
+<path d="M355 538H278" fill="none" stroke="#28705c" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#memory)"/>
+<path d="M807 436V500" fill="none" stroke="#28705c" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#memory)"/>
+</g></svg>

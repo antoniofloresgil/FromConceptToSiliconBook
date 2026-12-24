@@ -194,6 +194,30 @@ include $(shell cocotb-config --makefiles)/Makefile.sim
 
 It selects the HDL source, top module, Python test module, and simulator. The timing defaults provide a 1 ns unit and 1 ps precision for the RTL without adding delay controls to its source. The included cocotb rules compile the HDL and launch the Python test in the simulator. See the [Makefile build reference](https://docs.cocotb.org/en/v2.0.1/building.html).
 
+## The accelerator at this stage: the first run {#sec-accelerator-first-run}
+
+The accelerator has existed only as RTL and good intentions. This is its first run, and the method is the one used for the accumulator: calculate the answer somewhere else, then compare.
+
+A short Python script creates 256 pairs of numbers and the expected sum for every length. It uses ordinary Python integers, which never overflow, and decodes the sign explicitly. It shares no arithmetic with the RTL. Here Python writes the values to files and a SystemVerilog testbench reads them; a cocotb test could make the same comparison directly.
+
+The testbench adds what a real system would bring:
+
+- **Every length** from 1 to 256, with both words of each result compared.
+- **An irregular memory** that accepts requests and answers after varying delays.
+- **A transaction count:** exactly two reads per pair and two writes per job. A correct sum obtained with extra reads is still a bug.
+- **Bad jobs**, such as a length of zero or a misaligned address, which must be refused without touching memory.
+
+The result is one line, split here to fit the page:
+
+```text
+PASS dotproduct: 256 lengths, AXIL ordering/strobes,
+DMA stalls/errors, window policy, IRQ/reset
+```
+
+It is tempting to celebrate. First ask what this line would have said if the design were wrong. We know that these tests reject the unsigned multiplier of @sec-accelerator-arithmetic, because it was tried. The next chapters try a subtler bug, one that leaves every sum correct.
+
+To run it yourself, start with @sec-executable-project.
+
 ## Hands-on Experiments
 
 ### Run the test

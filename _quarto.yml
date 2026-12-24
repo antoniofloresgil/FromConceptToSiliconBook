@@ -6,6 +6,8 @@ project:
     - python tools/figures/architecture.py --check
     - python tools/figures/visual_language.py --check
     - python tools/figures/async_fifo.py --check
+    - python tools/figures/wally_datapath.py --check
+    - python tools/figures/boundary_diagrams.py --check
     - python tools/figures/reusable_ip.py --check
     - python tools/figures/print_audit.py --check
     - python tools/book/learning_paths.py --check --export downloads/learning-activities.csv
@@ -73,20 +75,19 @@ book:
         - chapters/01-foundations/systemverilog.qmd
         - chapters/01-foundations/microarchitecture.qmd
         - chapters/01-foundations/clocking-timing.qmd
-    - part: "II. Open-Source RISC-V Cores"
+    - part: "II. The Wally Core and Its Pipelines"
       chapters:
         - chapters/02-risc-v-cores/core-v-wally.qmd
-        - chapters/02-risc-v-cores/other-architectures.qmd
+        - chapters/04-soc-architecture/pipelines.qmd
     - part: "III. Simulation and Verification"
       chapters:
+        - chapters/03-simulation-verification/verilator.qmd
+        - chapters/03-simulation-verification/cocotb.qmd
         - chapters/03-simulation-verification/verification-methodology.qmd
         - chapters/03-simulation-verification/formal-verification.qmd
-        - chapters/03-simulation-verification/verilator.qmd
         - chapters/03-simulation-verification/spike-sail.qmd
-        - chapters/03-simulation-verification/cocotb.qmd
     - part: "IV. SoC Architecture"
       chapters:
-        - chapters/04-soc-architecture/pipelines.qmd
         - chapters/04-soc-architecture/memories-caches.qmd
         - chapters/04-soc-architecture/privileged-mmu.qmd
         - chapters/04-soc-architecture/buses-interrupts.qmd
@@ -99,20 +100,21 @@ book:
         - chapters/05-fpga-implementation/fpga-soc.qmd
     - part: "VI. ASIC Implementation"
       chapters:
-        - chapters/06-asic-implementation/vlsi-design.qmd
         - chapters/06-asic-implementation/rtl-to-gdsii.qmd
+        - chapters/06-asic-implementation/vlsi-design.qmd
         - chapters/06-asic-implementation/openroad.qmd
         - chapters/06-asic-implementation/openroad-study.qmd
         - chapters/06-asic-implementation/librelane.qmd
         - chapters/06-asic-implementation/physical-validation-dft-tapeout.qmd
     - part: "VII. Advanced Topics"
       chapters:
+        - chapters/07-advanced-topics/accelerators-extensions.qmd
+        - chapters/07-advanced-topics/vector-processing.qmd
         - chapters/07-advanced-topics/pmu.qmd
         - chapters/07-advanced-topics/debug.qmd
         - chapters/07-advanced-topics/hardware-security.qmd
-        - chapters/07-advanced-topics/vector-processing.qmd
-        - chapters/07-advanced-topics/accelerators-extensions.qmd
         - chapters/07-advanced-topics/multicore-integration.qmd
+        - chapters/02-risc-v-cores/other-architectures.qmd
         - chapters/07-advanced-topics/architecture-exploration.qmd
     - summary.qmd
     - references.qmd
@@ -138,6 +140,9 @@ format:
       - brand
       - styles/book.scss
     include-after-body: .quarto/revision-footer.html
+    filters:
+      - path: tools/book/table-scroll.lua
+        at: post-quarto
   pdf:
     documentclass: scrreprt
     papersize: a4

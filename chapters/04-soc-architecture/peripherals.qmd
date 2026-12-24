@@ -575,6 +575,31 @@ SPI peripherals connected through expansion headers need the board's pin/voltage
 
 Begin bring-up with a known LED state, a periodic hardware waveform and a short UART message. Then check UART receive and external SPI traffic. An internal loopback verifies logic but cannot prove connector routing, physical voltage or external-device compatibility. Use waveform capture for clock/select/data timing when debugging the board.
 
+## The accelerator at this stage: eight registers {#sec-accelerator-registers}
+
+Software sees the accelerator as eight 32-bit registers:
+
+| Offset | Register | Purpose |
+| --- | --- | --- |
+| `0x00` | `CTRL` | Start a job; enable the interrupt |
+| `0x04` | `STATUS` | Busy, done, error, interrupt pending |
+| `0x08`, `0x0c` | `SRC_A`, `SRC_B` | Addresses of the two vectors |
+| `0x10` | `DST` | Address of the result |
+| `0x14` | `LENGTH` | Number of pairs |
+| `0x18` | `ERROR_CODE` | Why a job failed |
+| `0x1c` | `IRQ_ACK` | Acknowledge the interrupt |
+
+The table is the easy part. The contract is in the awkward cases, and each one needed a decision:
+
+- **What if software changes an address during a job?** The write returns an error. The running job also keeps its own copy of the settings, made when it started.
+- **What if a job is invalid?** It ends at once with an error code, before any memory access.
+- **What if a job finishes in the same cycle that software acknowledges the previous interrupt?** The new event wins. Losing it could leave a program waiting forever.
+- **What does "done" promise?** That both result words were written successfully (@sec-accelerator-early-done).
+
+There are two separate connections. Wally reaches the registers through AXI4-Lite. The accelerator reaches memory through its own AXI4 port, with one request at a time and no bursts. That is simple to check and slow by design: every number pays for a full request and response.
+
+The hardware is ready for a driver. What does it gain once real software uses it?
+
 ## Hands-on Experiments
 
 ### Experiment 1: register and GPIO contract

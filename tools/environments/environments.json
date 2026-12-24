@@ -389,7 +389,16 @@
         "chapters/*",
         "labs/*/README.md"
       ],
-      "pattern": "(nextpnr-Xilinx revision (?:is )?`)[0-9a-f]{40}",
+      "pattern": "(nextpnr-Xilinx revision (?:is )?`)[0-9a-f]{7,40}",
+      "replacement": "\\g<1>{nextpnr_xilinx_revision:short}"
+    },
+    {
+      "id": "nextpnr-xilinx-full",
+      "mode": "prose",
+      "files": [
+        "appendices/reproducible-labs.qmd"
+      ],
+      "pattern": "(nextpnr-Xilinx, commit \\| `)[0-9a-f]{40}",
       "replacement": "\\g<1>{nextpnr_xilinx_revision}"
     }
   ],

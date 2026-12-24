@@ -1,0 +1,368 @@
+{
+  "status": "completed",
+  "period_ns": 1.0,
+  "image": "openroad/orfs@sha256:fd3e27cf1788815be526e86fbe449310d1114bf256fd6c7af9dced6eaf12c699",
+  "tools": {
+    "yosys": "Yosys 0.60 (git sha1 UNKNOWN, g++ 11.4.0-1ubuntu1~22.04.2 -fPIC -O3)",
+    "verilator": "Verilator 5.026 2024-06-15 rev v5.026",
+    "openroad": "24Q3-11382-g61879bec53",
+    "klayout": "KLayout 0.30.3"
+  },
+  "commands": [
+    {
+      "name": "compile-rtl",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--trace",
+        "--trace-underscore",
+        "-Wno-fatal",
+        "--top-module",
+        "tb_accumulator",
+        "-Mdir",
+        "/work/labs/build/p1.00/rtl/obj",
+        "-o",
+        "simulation",
+        "/work/labs/07-implementation/rtl/accumulator.sv",
+        "/work/labs/26-rtl-to-layout/tb_accumulator.sv"
+      ],
+      "exit_code": 0,
+      "seconds": 5.1
+    },
+    {
+      "name": "simulate-rtl",
+      "argv": [
+        "/work/labs/build/p1.00/rtl/obj/simulation",
+        "+PERIOD=1.0"
+      ],
+      "exit_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "name": "synthesis",
+      "argv": [
+        "yosys",
+        "-Q",
+        "-T",
+        "-p",
+        "read_verilog -sv /work/labs/07-implementation/rtl/accumulator.sv; synth -top accumulator; dfflibmap -liberty /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; abc -liberty /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; read_liberty -lib /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; clean; check -assert; stat -liberty /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; write_verilog -noattr -noexpr mapped.v"
+      ],
+      "exit_code": 0,
+      "seconds": 0.3
+    },
+    {
+      "name": "implementation",
+      "argv": [
+        "openroad",
+        "-no_init",
+        "-exit",
+        "-threads",
+        "4",
+        "/work/labs/26-rtl-to-layout/flow.tcl"
+      ],
+      "exit_code": 0,
+      "seconds": 14.7
+    },
+    {
+      "name": "equivalence",
+      "argv": [
+        "yosys",
+        "-Q",
+        "-T",
+        "-p",
+        "read_verilog -sv /work/labs/07-implementation/rtl/accumulator.sv; hierarchy -check -top accumulator; flatten; proc; opt; select -set inner w:* x:* %d; rename -hide @inner; select -clear; rename accumulator gold; design -stash gold; read_liberty -ignore_miss_func /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; read_verilog final.v; hierarchy -check -top accumulator; flatten; proc; opt; select -set inner w:* x:* %d; rename -hide @inner; select -clear; rename accumulator gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_induct -seq 5; equiv_status -assert"
+      ],
+      "exit_code": 0,
+      "seconds": 0.2
+    },
+    {
+      "name": "altered-equivalence",
+      "argv": [
+        "yosys",
+        "-Q",
+        "-T",
+        "-p",
+        "read_verilog -sv /work/labs/07-implementation/rtl/accumulator.sv; hierarchy -check -top accumulator; flatten; proc; opt; select -set inner w:* x:* %d; rename -hide @inner; select -clear; rename accumulator gold; design -stash gold; read_liberty -ignore_miss_func /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; read_verilog altered.v; hierarchy -check -top accumulator; flatten; proc; opt; select -set inner w:* x:* %d; rename -hide @inner; select -clear; rename accumulator gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_induct -seq 5; equiv_status -assert"
+      ],
+      "exit_code": 1,
+      "seconds": 0.2
+    },
+    {
+      "name": "cell-models",
+      "argv": [
+        "yosys",
+        "-Q",
+        "-T",
+        "-p",
+        "read_liberty -ignore_miss_func /OpenROAD-flow-scripts/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib; read_verilog final.v; hierarchy -check -top accumulator; proc; write_verilog -noattr gates.v"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1
+    },
+    {
+      "name": "compile-gates",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--trace",
+        "--trace-underscore",
+        "-Wno-fatal",
+        "--top-module",
+        "tb_accumulator",
+        "-Mdir",
+        "/work/labs/build/p1.00/gates/obj",
+        "-o",
+        "simulation",
+        "/work/labs/build/p1.00/gates.v",
+        "/work/labs/26-rtl-to-layout/tb_accumulator.sv"
+      ],
+      "exit_code": 0,
+      "seconds": 3.2
+    },
+    {
+      "name": "simulate-gates",
+      "argv": [
+        "/work/labs/build/p1.00/gates/obj/simulation",
+        "+PERIOD=1.0"
+      ],
+      "exit_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "name": "power",
+      "argv": [
+        "openroad",
+        "-no_init",
+        "-exit",
+        "/work/labs/26-rtl-to-layout/power.tcl"
+      ],
+      "exit_code": 0,
+      "seconds": 0.3
+    },
+    {
+      "name": "images",
+      "argv": [
+        "openroad",
+        "-gui",
+        "-no_init",
+        "-exit",
+        "/work/labs/26-rtl-to-layout/images.tcl"
+      ],
+      "exit_code": 0,
+      "seconds": 0.6
+    },
+    {
+      "name": "gds",
+      "argv": [
+        "klayout",
+        "-zz",
+        "-rd",
+        "out=/work/labs/build/p1.00",
+        "-rm",
+        "/work/labs/26-rtl-to-layout/gds.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.5
+    },
+    {
+      "name": "drc",
+      "argv": [
+        "klayout",
+        "-zz",
+        "-rd",
+        "in_gds=/work/labs/build/p1.00/accumulator.gds",
+        "-rd",
+        "report_file=/work/labs/build/p1.00/drc.lyrdb",
+        "-r",
+        "/work/labs/build/p1.00/flat.lydrc"
+      ],
+      "exit_code": 0,
+      "seconds": 2.9
+    },
+    {
+      "name": "bad-drc",
+      "argv": [
+        "klayout",
+        "-zz",
+        "-rd",
+        "in_gds=/work/labs/build/p1.00/bad-drc.gds",
+        "-rd",
+        "report_file=/work/labs/build/p1.00/bad-drc.lyrdb",
+        "-r",
+        "/work/labs/build/p1.00/flat.lydrc"
+      ],
+      "exit_code": 0,
+      "seconds": 2.9
+    },
+    {
+      "name": "lvs",
+      "argv": [
+        "klayout",
+        "-b",
+        "-rd",
+        "in_gds=/work/labs/build/p1.00/accumulator.gds",
+        "-rd",
+        "cdl_file=/work/labs/build/p1.00/reference.cdl",
+        "-rd",
+        "report_file=/work/labs/build/p1.00/lvs.lvsdb",
+        "-rd",
+        "l2n_file=/work/labs/build/p1.00/lvs.l2n",
+        "-rd",
+        "extracted_file=/work/labs/build/p1.00/lvs.cir",
+        "-rd",
+        "summary_file=/work/labs/build/p1.00/lvs.json",
+        "-r",
+        "/work/labs/22-layout-verification/lvs.lvs"
+      ],
+      "exit_code": 0,
+      "seconds": 1.5
+    },
+    {
+      "name": "ports",
+      "argv": [
+        "klayout",
+        "-zz",
+        "-rd",
+        "out=/work/labs/build/p1.00",
+        "-rm",
+        "/work/labs/26-rtl-to-layout/ports.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "name": "bad-lvs",
+      "argv": [
+        "klayout",
+        "-b",
+        "-rd",
+        "in_gds=/work/labs/build/p1.00/bad-lvs.gds",
+        "-rd",
+        "cdl_file=/work/labs/build/p1.00/reference.cdl",
+        "-rd",
+        "report_file=/work/labs/build/p1.00/bad-lvs.lvsdb",
+        "-rd",
+        "l2n_file=/work/labs/build/p1.00/bad-lvs.l2n",
+        "-rd",
+        "extracted_file=/work/labs/build/p1.00/bad-lvs.cir",
+        "-rd",
+        "summary_file=/work/labs/build/p1.00/bad-lvs.json",
+        "-r",
+        "/work/labs/22-layout-verification/lvs.lvs"
+      ],
+      "exit_code": 0,
+      "seconds": 1.9
+    }
+  ],
+  "recipes": {
+    "labs/07-implementation/rtl/accumulator.sv": "3bfa6fb5409eb74d972e9ea6a4c0ddd35aecdb372a03dcf6bee23e0a8951d0a6",
+    "labs/22-layout-verification/lvs.lvs": "67209b20baa62af8f5c441da31756c18627b1c9d3141481c6b97298c8fe54180",
+    "labs/26-rtl-to-layout/run.py": "5c048c98d56fd7697b4b686e3c31880c20960333e21ef69508520d9c213e98dd",
+    "labs/26-rtl-to-layout/tb_accumulator.sv": "642732e362b0864de74ff802a91416eff1f2d9b3554634534afe879ae6de77d7",
+    "labs/26-rtl-to-layout/constraints.sdc": "62242b9957447ed59fff08a46a65e9338fed8338f73a197cf77ba32c1cc20b18",
+    "labs/26-rtl-to-layout/flow.tcl": "f56048584dd6118f6b43371f751ae3b514cd7857b71327dfc0c85c088b9e430a",
+    "labs/26-rtl-to-layout/power.tcl": "3bae58e800bb76a04b9afdaa8d136a8c871f7253d53f0a69aaf8ca9a94920d62",
+    "labs/26-rtl-to-layout/images.tcl": "1ddd7651c1bf85f6772075ade113149e8862bfffc09d9a957860520fb71ab5d3",
+    "labs/26-rtl-to-layout/gds.py": "00bfaa7c09b03d800fccace0c0fd0f6575f370704a950e06aff0834f7888b964",
+    "labs/26-rtl-to-layout/ports.py": "c1d303be20cf4b744a58c41f74c337202e352a677f11a1468f758510acc7e0bf"
+  },
+  "technology": {
+    "lib/NangateOpenCellLibrary_typical.lib": "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1",
+    "lef/NangateOpenCellLibrary.tech.lef": "834a79295054cd4209178d1bade67c353863c47bb4b3c22ee38b862b7cec37f2",
+    "lef/NangateOpenCellLibrary.macro.mod.lef": "a43aea339f12a57a63497783e508ba16f3da2dc056d3247dec7d99707c2dedef",
+    "cdl/NangateOpenCellLibrary.cdl": "457f0e3836b369f56d2cb04aab2a16d0e40b56d32bf2c62f19475b0abca2f6b3",
+    "gds/NangateOpenCellLibrary.gds": "7fdbd7f4e46283fdd9b9a369e1cae1a7f6f742c8e75cfe943c17f451626fe8e8",
+    "drc/FreePDK45.lydrc": "4e35cad6786f21c6e233fb606bea59bb44e1a12713008cf7367d65a1a3de2147",
+    "rcx_patterns.rules": "2f65fafbe2c704b378563c53a680b93cef080c2799997019d43df7d1e5a563e9",
+    "setRC.tcl": "831490c7054e00e0ebeebc29595a8f2acd831112ef303ed308123cb433a507d7",
+    "make_tracks.tcl": "8f8fbff8d8e0dfd232307058f6766973742e36f8f27bd1c717ea001e142cba99"
+  },
+  "artifacts": {
+    "accumulator.gds": "27234ee44ff255794cba6f0e44289d9f3aaaae3309106f9f22ba442366c97f53",
+    "altered-equivalence.txt": "d429ba4945c84f3866f7bbb4e8fd95f34a6c73c051aa00427e81e3ad25e01d97",
+    "altered.v": "70bc76ea9993bd07030118b65951fcb6290eed5459b4a20f640b55ff5899b664",
+    "bad-drc.gds": "5074e167df992a64f013af2b957344aa840abd4f87335e71452eaedd9a2c27f8",
+    "bad-drc.lyrdb": "9d269c90cbe124767421872add1edab35676bbd0a6e572ddf251835c563963b5",
+    "bad-drc.txt": "1d9bee652f7da8ec2cff97ebb47b22fb64cbf4792f80157dfb9618baf5e2095b",
+    "bad-lvs.cir": "bd06993c6c11a57a3e8719cbf9299a5f57559815becf7b68b7ee96d28d57ab77",
+    "bad-lvs.gds": "4863d3433411d54bc2e70fa9aa2b1481ebe78813bfb0c8b20bad615013b37025",
+    "bad-lvs.json": "eae4a3a4bba4bbc06b386f67b686388bf4c25b6757bc5bb410bc9657309580e6",
+    "bad-lvs.l2n": "492b1637ec27f85d6beba1b612fb639923f482b1adae5983af046b60bdf46c5e",
+    "bad-lvs.lvsdb": "0bbaf0599e11b343ea98a0213b54b1f6b2fee6c7806bf42e5984cf7355a8df11",
+    "bad-lvs.txt": "1541dce287d0663d9ef76879cb3e799e43061f7028cce19249b49a9a46f648c4",
+    "cell-models.txt": "e21ca4a33470d6327756700879f7f3a7ebc6b197f1d79b9995ea3bf81b4cf7ff",
+    "compile-gates.txt": "0b47e79497249f9237eb4cd4ef30890d5b28ee4d5a43801b4af339528aeb130d",
+    "compile-rtl.txt": "dc788b8385bf7bf9e86aba3df0b2aa6a80d6e310bb415f23af5a92aecba68e62",
+    "critical-path-pins.txt": "1063ca5f1bc28ec1b6f110ea39f4ca2aa859cf9e4e6b4506147e9d3923eb4136",
+    "critical-path.png": "b0657bdc1650e2563d0bd20e16b0ecd94d1ca1adf4b1d2836eaa4d950e08b405",
+    "cts-area.rpt": "3be168e888abc56a1bb4557ff0662bc0dc8f7ef3ada2b8670aaed7f15ade0049",
+    "cts-hold.rpt": "392666d4fe41714172a980236b884daf2e3c854676fa8bad90c2e0ffbd2f6357",
+    "cts-limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cts-setup.rpt": "571e0cc7da92e65679b699c5918efca706b312f4574f62f1bbd3338882346ce2",
+    "cts-timing.json": "a2ba382bf172472fa14d6558c085f442b244d329e0d8303a57366d9a0d52b9d4",
+    "cts-tree.rpt": "5e65a91647391ad54357e8ff839fc20b70522454af4225b67c57e440d0f575b4",
+    "cts.odb": "bb6cbadd84f489c9305852d5a478376f63a3172c3774b9f3708e055383abc1ab",
+    "cts.sdc": "119d52721a8f54a8cd8d1ff703c71508f1250f646977125ab585b944d6cb2bc2",
+    "drc.lyrdb": "80026f189a0272aa5ae3d776cd3e3b8f56c8682cb55e1d64827e0bd10251b522",
+    "drc.txt": "656626e9ac607cbfc6822aa68944549f3dbef0adb7c335c4c2a438cef09ffe87",
+    "equivalence.txt": "06178c931ba19fe00b102dc2db4795fb4ba007e526e00a14e15092f19484ce56",
+    "final-area.rpt": "d8ea80ffdde20b2e0b4e835a131184af0a96f6122e6e42809afd4f0d8b407c1d",
+    "final-cells.csv": "7d4c54b7e815ff17da03a5fc97305dc471b89e567829992c3c6fffa31f8aa83b",
+    "final-constraints.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-hold.rpt": "91a8c36f57378c31c94b7d0d35c0b9357db43dce9021f5cbdfa2ffcf8308de9f",
+    "final-layout.json": "4b0ff76ecdbfee17a6393eeaf594196dcfd540c4bba49b4cdcbf87361e072ce3",
+    "final-limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-min-period.rpt": "26d198dea9f2593dedb0188959697405b39d40322ba428333ed915a0346cff15",
+    "final-setup.rpt": "65f60c06b5bdbff0719476d4fd5df9dce448219bd58c5c8afdd065f965a681d4",
+    "final-skew.rpt": "d3c585d51e40af59db73f1c273dc5e63575dced95018c7900194c3ca849e54cd",
+    "final-timing.json": "75b2054906d1b8d4a8596bef976453cef82e9b611766c1699cde345f0880a769",
+    "final.cdl": "eb0f8faf3ed6c0a8488d6a2d55219cbc5a896b0e97cf3bed9e382062f5eee7ac",
+    "final.def": "6fa2f54e21003442fee61ac102cf638b97262994af25d00689cace613d7933f0",
+    "final.odb": "65feba2273769ee89bcaa98b61c49b14b8e28a30809e0b42053fbdad7e67323d",
+    "final.sdc": "9a887cf2c04df5a2ae47ceccba10de937661e76c714d3b549f0a9935fa505925",
+    "final.spef": "a7250e57d903f169d629b37a3ccbfbdc73be49705eaca657304018777218a097",
+    "final.v": "bf6143e611266fe6ffae2dc126d4262c1a76cf1268ccd3d5a36a8dabf72fa245",
+    "flat.lydrc": "e472ee3057e20c9ca6ff38a43d9f751148af4022934ee98478fcb45161283af1",
+    "gates.v": "546755898e4559dbc9eaccca43e12d39cc6fc7ac751cdcd6d2f3e0abc4adccff",
+    "gds.json": "6942cb0dc375737fba230f46f07269a6a7e8619be8c3653e88ef6220523bda69",
+    "gds.txt": "6f08cc8b1956fb48d7c5d12e3f66a4d6b16de2a482b50161b5e6c2ec94eaac81",
+    "images.txt": "ac877262d5ad496c05692b5e35e8c093b0bff306081afaefe11808e50ee3b87c",
+    "implementation.txt": "cca06e7ec430789e92cfbd32f5c14a8ed80e7097d8c9cf9ebe3d76d3590f1eb8",
+    "layout.png": "14116270fb30843cedd63f36037bef58ed756b5b44eeebf2fbcc353e80d886f6",
+    "lvs.cir": "83f7504f46cf14d360eb3a572894ff7df0ef5deb72fa05a3f850268c57ee0020",
+    "lvs.json": "d20947a451863109c133cf3ea743e54449e8f298510ede97d07cc69e67a77a9f",
+    "lvs.l2n": "e9e8a5f23384f6c8e6d32635e8415576c041c026c1ba885f50e425d526d1de6b",
+    "lvs.lvsdb": "af3eaa9f1648860d26a058ddc12dc49b9083f0584922c73308a0852effe36792",
+    "lvs.txt": "cfca81fa7f43f192a2754ae0e031ef2d7e944f900cd268153d9492c7c37c0b67",
+    "mapped.v": "5fccbe79c04a22cfc6f6b86c2fd459bc147ddefee1c048182272d03086b519f5",
+    "placed-area.rpt": "bf402e6ffb67c0afd89aa7d87f2d5e9b95b10e82b9f59ac829b59d7bb108c70e",
+    "placed-hold.rpt": "e904879adcc6b613dd22b8fe149ff33c2ad6dcdf7719bebe71016face296b3ca",
+    "placed-limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "placed-setup.rpt": "cdede8d0483d6a1651d1378a55bd60627ff2a87d1f97d775356c726ddba871be",
+    "placed-timing.json": "8fe8efb7d5953c3876bb441fd3acb9b3a112738b7a9e60570b706f896bd39417",
+    "placed.odb": "da76e3f400276498f42672beb70bedcbadd6ce1bd6ddb86db80dc6a82cd0e56e",
+    "placed.sdc": "d7ca970f054f5250163baeeeec1480c0aa1b3ce3eefc7915a15c891530de313d",
+    "ports.json": "9bb5cc52c49b1aa87646d20b3f3f5131823f9523a87e39cbee4f37170a9781ac",
+    "ports.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "power-annotation.rpt": "cd4b631f50192f26e1852c7a4ca5414f601e3f387db520daa30cd6ca828ab142",
+    "power-assumed.rpt": "6179b39f13ef6b02a8c5f7cf5fa5d1e45a859ced7fb861a25c83d7fa1e1c2bb9",
+    "power-simulated.rpt": "f8409b84a27e9997f55dc84da45eeae31a5e52366009c6145180bd3c54e08022",
+    "power.txt": "7706b6de5230ac1b0505c4d0289732044cde155ee4d326422e4d9d900acbbd20",
+    "reference.cdl": "76547cc140978227f3b2b5166eaa0ad982d45644f933fe20789b83870b14cfd4",
+    "repaired-area.rpt": "d8ea80ffdde20b2e0b4e835a131184af0a96f6122e6e42809afd4f0d8b407c1d",
+    "repaired-hold.rpt": "07fcc2cf2bbad12cfd357d25fe0dd91582cdd719ce46c75a1dc90609a27c0766",
+    "repaired-limits.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "repaired-setup.rpt": "3876aad5216d3f1b26298151a93f9b3a079b7f2e19c73dcfeebd3b628c538afc",
+    "repaired-timing.json": "4f926befc39f0e84a94eacd6b2f5467cbc44998a794013d8521b953761511d31",
+    "repaired.odb": "a41ef427b468f28039e5a1c0965bb67b91e2c546e56f23efef4da5c511c615ba",
+    "repaired.sdc": "119d52721a8f54a8cd8d1ff703c71508f1250f646977125ab585b944d6cb2bc2",
+    "results.json": "0a5e4159612998a6f60371166536d17eb77259e85eefeb0e0b25ac4293f08be0",
+    "route-drc.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "route.guide": "8cea6e6756d118a327a2b44b02ae9f9a63efbaf1e880215624f9f9e5232b3063",
+    "simulate-gates.txt": "706b89bfbf064be8cbf9123e4268a2f9a675e486a86211c27362d28d9afa9c77",
+    "simulate-rtl.txt": "34e6b218fd450b044ab13d0cd24546288467cfc6ae4b5a6cfa091f384440e75e",
+    "synthesis.txt": "0053a1a4debbcfd6c89b80cf919f8dd154aeba382a38c9641090cbe6f631ce2d"
+  }
+}

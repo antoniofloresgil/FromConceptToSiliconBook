@@ -2,7 +2,7 @@
 
 The [consultation and print-review guide](../../docs/consultation-and-print.md)
 documents the complete figure inventory, font-size screening, grayscale proofs,
-pipeline enlargements and review-hash gate. Run `python tools/figures/print_audit.py
+and review-hash gate. Run `python tools/figures/print_audit.py
 --check` alongside the generator checks below.
 
 The `architecture-*.svg` series is original editable artwork for *From Concept to
@@ -37,6 +37,7 @@ transfers. They are protocol examples, not recorded simulation waveforms.
 | Figure | Scope and source |
 |---|---|
 | Wally hierarchy | Pinned CVW `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c`, `src/wally/{wallypipelinedsoc,wallypipelinedcore}.sv`; abbreviated functional subtrees, not an exhaustive elaboration dump |
+| Wally datapath | `src/ifu/{ifu,irom}.sv`, `src/ieu/{datapath,controller}.sv`, `src/lsu/{lsu,dtim}.sv` and `src/hazard/hazard.sv` at the same revision; no prediction, compressed code, caches, translation, traps, CSRs, MDU or FPU |
 | OoO | Conceptual physical-register / ROB organization; independent of a selected BOOM or XiangShan generation |
 | Cache miss | Blocking write-back sequence and the chapter's selected RV32 AHB geometry |
 | AXI write / read | Protocol examples matching the chapter's handshake and burst rules; read burst is not an implemented feature of the single-beat accelerator |
@@ -77,5 +78,9 @@ captions, automatic references and full-resolution links. The new series is
 regenerated with `python tools/figures/visual_language.py`; `--check` rejects stale
 SVGs or provenance. It rereads the preserved Lab 15 counterexample rather than
 executing a proof. Capture panels retain the exact source PNG bytes and put their
-numbered reading notes outside the experimental image. The imported Harris
-pipeline and its detail crops retain their geometry and attribution.
+numbered reading notes outside the experimental image.
+
+`wally_datapath.py` draws the five-stage datapath from the CORE-V Wally RTL, and
+`boundary_diagrams.py` draws the debug-access, debug-integration and interface
+timing-budget figures. `accumulator_layout.py` draws the Lab 26 layout from the cell
+positions and longest path in its recorded reference. All three accept `--check`.

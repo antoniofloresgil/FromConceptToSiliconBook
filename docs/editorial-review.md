@@ -1,0 +1,316 @@
+# Editorial review and improvement plan
+
+Working plan for bringing the book to a publishable edition. It covers pacing,
+the narrative thread, content, overflow and the obstacles to a commercial
+release. Tick items as they land. Delete this file, or move it to
+`docs/audits/`, when the plan is finished.
+
+- **Baseline:** commit `be9f5a9`, 24 December 2026; PDF of 664 pages.
+- **Fixed constraint:** the visual design stays as it is. Overflow fixes change
+  spacing, wrapping and scrolling, never fonts, colours, page size or layout.
+- **Basis of the reading:** every chapter in Parts I to VI, most of Part VII and
+  Appendices E and F were skimmed (the opening of each paragraph plus chapter
+  endings), and word counts and phrase counts were measured over the full text.
+  This was not a line edit or a technical review. The ends of a few long
+  chapters, LibreLane, physical validation and the coursework appendix were
+  covered least. Read a chapter in full before cutting it.
+
+## 1. Verdict
+
+The material is strong enough to sell. Few books take one component from a
+specification to a layout that passes LVS, with the failures kept in. The
+manuscript does not yet show this to a reader who starts on page 1.
+
+Three problems matter most:
+
+1. **The thread breaks.** The introduction says a dot-product accelerator
+   connects the book. It is absent from all six chapters of Parts I and II, and
+   from 22 of the 33 chapters in all. Its story is told in Appendices E and F,
+   from page 616.
+2. **The best story is at the back.** A design misses its clock, a slower clock
+   fails to fix hold, a repair closes timing, and then LVS finds 1,408
+   unconnected power pins in a layout with zero DRC markers. That is the climax
+   of the book, and it sits in the last appendix.
+3. **Every chapter has the same shape and the same caution.** 28 chapters open
+   with a section called "Concepts", 22 follow with "Implementation" and 31 have
+   "Hands-on Experiments". The table of contents therefore says little, and
+   nearly every chapter ends by asking for records to be kept.
+
+**Promise to the reader (proposed).** *Follow one small accelerator from a
+sentence of specification to a checked layout, and learn to tell at each step
+what you have actually shown.*
+
+### Preserve
+
+- Exact claims tied to a source, configuration and tool. This is the book's
+  signature; the plan reduces repetition of it, not its rigour.
+- The "break the design on purpose" sections, "Three surprises" in the Yosys
+  chapter, and the OpenROAD study.
+- The openings of the SystemVerilog, clocking and formal chapters, which start
+  from a problem.
+- The route without a board, activity labels, and separation between the general
+  book and its twelve-week adoption.
+
+## 2. The measurements
+
+| Measure | Value | Reading |
+| --- | ---: | --- |
+| Prose words | 156,730 | About 10% can go without losing content |
+| Figures / tables | 53 / 289 | Tables carry work that figures should do |
+| Chapters with no figure | 11 of 33 | Includes ISA, SystemVerilog and pipelines |
+| Closing review block | 33 chapters, 6,623 words | Same sections each time |
+| "says nothing about" | 26 | Refrain |
+| "does not establish / prove / qualify" | 14 / 8 / 7 | Refrain |
+| "Use @fig… with its numbered reading notes" | 14 | Filler |
+| "Recipe status" blocks | 10 | Belongs in one place |
+| Negations and hedges per 1,000 words | 10 average, 14 peak | Peak in the MMU, architecture-exploration, security and multicore chapters |
+
+Longest chapters by words: security 6,364; boot 6,228; other architectures 5,764;
+multicore 5,701; clocking 5,077. RTL-to-GDSII has only 1,584.
+
+## 3. Phase 0: ready to apply
+
+**Applied.** The items below record what was changed and how it was checked.
+
+### Versions
+
+- [x] **V1.** Visible Wally, nextpnr-Xilinx and container identities use short
+  forms, such as `3b30ba6`. Full values appear once, in the "Full source and image
+  identities" table of the reproduction appendix. Link targets keep the full hash.
+  The pin checker covers both forms.
+- [x] **V2.** Record the short-form rule in `docs/versioning.md`.
+
+### Overflow
+
+| Output | Before | Now |
+| --- | --- | --- |
+| PDF, overfull lines | 267 | 4, all under 1 pt |
+| PDF, page count | 664 | 665 (680 with Lab 26 and the episodes) |
+| HTML at 390 px, pages that scroll sideways | 41 of 48 | 0 |
+| HTML at 1280 px, pages that scroll sideways | 1 (references) | 0 |
+
+- [x] **O1. Contents page.** Fixed number columns in `styles/templates/book.tex.in`.
+- [x] **O2. Paths and identifiers in PDF text.** `tools/book/inline-code.lua` breaks
+  after separators.
+- [x] **O3. Phone layout.** `tools/book/table-scroll.lua` wraps each HTML table in a
+  scrolling box, which keeps the native table and its screen-reader semantics. Long
+  links wrap and wide equations scroll in place.
+- [x] **O4. Phone remainder.** Unmarked signal names in the memories chapter are now
+  code, and inline code may wrap in lists and tables.
+- [x] **O5. Nine-column table.** Split into conditions and results.
+- [x] **O6.** `READ_ONLY_CACHE` is marked as code.
+
+### Text lost or broken
+
+- [x] **O7.** The ohm symbol prints.
+- [x] **O8.** XiangShan appears in its romanized form only.
+- [x] **O9.** The nine dead links now reach "Working without a physical board" in the
+  reproduction appendix. Two more were found and fixed: a Lab 23 heading link and a
+  link to a folder.
+- [x] **O10.** The three ASCII diagrams are now figures in the book's style, from
+  `tools/figures/boundary_diagrams.py`. Long commands are split. Recorded tool
+  output and one JSON excerpt still wrap, because their text must stay verbatim.
+
+## 4. Phase 1: obstacles to publication
+
+Start these first in calendar time. Several depend on other people.
+
+- [x] **P1. Figure 7.13 of Harris et al.** Replaced by an original figure drawn from
+  the Wally RTL at `3b30ba6` by `tools/figures/wally_datapath.py`. The reproduction and
+  its three crops are gone from the current tree, along with their notices. They
+  remain in the Git history and in releases already published; decide whether that
+  needs action when taking legal advice under P2.
+- [ ] **P2. Licence and business model.** The text is offered under CC BY-SA 4.0,
+  which lets anyone redistribute it, including commercially. Most publishers will
+  want to settle this before a contract. Decide between an open edition with paid
+  print, and different terms for future editions. Copies already released keep
+  their licence. Take legal advice, including on GPL files in the labs.
+- [ ] **P3. Dependence on one textbook.** Chapters cite Harris et al. 55 times.
+  `spike-sail.qmd` (19, 35, 55, 68, 169, 197), `wally-style.qmd:3` and
+  `hsd-coursework.qmd` (13, 17, 35) refer to a "supplied edition", "the PDF" or
+  "supplied course information" that a buyer does not have. Rewrite from primary
+  sources: the RISC-V specifications, tool documentation and the Wally RTL.
+- [ ] **P4. Technical review.** Commission at least three outside readers: RTL and
+  verification, physical design, and someone teaching the course.
+- [ ] **P5. Shelf life.** State the tool versions once at the front, promise a
+  maintained errata and compatibility page, and keep version numbers out of prose
+  unless the result depends on them.
+- [ ] **P6. Missing parts of a commercial book.** Preface, author biography,
+  acknowledgements, page-numbered index check, ISBN and copyright page, errata
+  address and back-cover copy. Ask one teacher or practitioner for a foreword.
+- [ ] **P7. Upstream name.** Confirm the current name of the Wally upstream
+  organization and use it consistently beside the fork.
+
+## 5. Phase 2: the thread
+
+Carry the accelerator through the book as a short recurring section,
+"**The accelerator at this stage**": 120 to 250 words, near the end of the
+technical text and before the experiments. Each episode poses a question,
+answers it with something already in the labs, and leaves the next one open. Use
+an ordinary section heading, so no new visual element is needed.
+
+**Rule:** an episode reports only evidence that exists. Where none does, it is
+labelled as a design question for the reader.
+
+| ID | Chapter | Episode |
+| --- | --- | --- |
+| T1 | Introduction | One page: the specification, and a spoiler. It will miss its clock, and a "clean" layout will prove wrong. |
+| T2 | ISA | The scalar loop: which instructions does it spend per element? |
+| T3 | SystemVerilog | Signed multiply and accumulator width; the unsigned mutation that the tests reject. |
+| T4 | Microarchitecture | Datapath and controller; where the multiply and add share a cycle. |
+| T5 | Clocking | Set the 10 ns budget. Will that path fit? Leave it open. |
+| T6 | Wally | Where an accelerator can attach to this SoC, and why it is a bus device here. |
+| T7 | Verilator, cocotb | First run: independent sums at every length. |
+| T8 | Methodology, formal | Early DONE: caught by simulation and by a formal counterexample. |
+| T9 | Pipelines | What registering the product would cost and change. |
+| T10 | Memories, MMU | Who owns the buffer? What does a physical-address DMA not see? |
+| T11 | Buses, peripherals | AXI, registers and interrupt; the DMA window. |
+| T12 | Boot | Firmware starts it on the real Wally RTL and checks the result. |
+| T13 | Yosys, nextpnr | **First defeat:** 86.99 MHz on ECP5 against a 100 MHz target. The registered product reaches 98.19 MHz and still fails; the critical path has moved to address validation. |
+| T14 | FPGA SoC | On Nexys Video, 85.42 MHz becomes 102.13 MHz with the same change. Same RTL, different verdict. |
+| T15 | VLSI, OpenROAD | **Second defeat (in the OpenROAD chapter):** hold at −0.01845 ns, and a slower 75 MHz clock leaves it at exactly −0.01845 ns. |
+| T16 | OpenROAD study | The physical repair: +5.20410 ns setup, +0.02968 ns hold, about 6.3% more cell area. |
+| T17 | Physical validation | **The twist:** zero DRC markers, yet LVS fails with 1,408 unconnected power and ground pins. Then the repair and the match. |
+| T18 | Accelerators, vectors, security, multicore | What this design would need next: data for its multiplier, a fair contest with vectors, a guard between programs, a queue for two harts. |
+| T19 | Final review | Return to the specification: what was shown, at which boundary, and what remains open. |
+
+- [x] Write T13 to T17.
+- [x] Write T1 to T12.
+- [x] Write T18 and T19.
+- [ ] Appendix E stays the build guide and Appendix F the full evidence record.
+  Remove from them what the episodes now tell better.
+- [ ] Explain in one sentence, where they appear, why the OpenROAD study uses an
+  accumulator, the accelerators chapter an FIR filter and the formal chapter a FIFO.
+
+T1 to T19 are written. T18 is one section in each of the four chapters, and T19 opens
+the final review with the specification checked promise by promise. T1 is the introduction's "One component, followed to the end",
+with a table that links every episode. The others are sections titled "The accelerator
+at this stage: …". Where the table above names two chapters, the episode is in cocotb
+(T7), formal verification (T8), the MMU chapter (T10) and peripherals (T11). T5
+names two suspect paths and T13 answers with both; T9 sets a break-even clock gain
+that T14 uses. Keep those pairs consistent when editing either side.
+
+## 6. Phase 3: order and pace
+
+The order below is applied. It changes `_quarto.yml` only, and keeps file paths and every `sec-` identifier,
+so published links survive. The routes, course table and "previous" or "next
+chapter" wording follow it.
+
+| Part | Before | Now |
+| --- | --- | --- |
+| I Foundations | ISA, SystemVerilog, microarchitecture, clocking | Same order; asynchronous FIFO moves out of clocking |
+| II Cores | Wally, other architectures | Wally, pipelines and backpressure |
+| III Verification | Methodology, formal, Verilator, Spike/Sail, cocotb | Verilator, cocotb, methodology, formal, Spike/Sail |
+| IV SoC | Pipelines, memories, MMU, buses, peripherals, boot | Memories, MMU, buses, peripherals, boot |
+| V FPGA | Yosys, nextpnr, Nexys Video | Same |
+| VI ASIC | VLSI, RTL-to-GDSII, OpenROAD, study, LibreLane, validation | RTL-to-GDSII as the map, VLSI, OpenROAD, study, LibreLane, validation |
+| VII Advanced | PMU, debug, security, vectors, accelerators, multicore, exploration | Accelerators, vectors, PMU, debug, security, multicore, other architectures, exploration |
+
+- [x] **R1. Simulate before theorizing.** Verilator and cocotb now open Part III.
+- [x] **R2. Postpone the core survey.** It is now in Part VII. The Wally chapter has a
+  short "Where Wally Sits Among Open Cores", and Part II is "The Wally Core and Its
+  Pipelines".
+- [x] **R3. Move the asynchronous FIFO** to the buffering chapter, with its
+  identifiers. Clocking keeps the synchronizer and points forward.
+- [x] **R4a. Open Part VI with the map.**
+- [ ] **R4b.** Extend the map from 1,584 words by absorbing the flow overview that
+  OpenROAD and LibreLane repeat (with C7).
+- [ ] **R5. Trim the long chapters.** Read each in full first. Targets: security
+  5,000 words, boot 5,000, other architectures 4,500, multicore 4,800, clocking
+  4,000 after R3.
+- [ ] **R6. Finish the Nexys Video chapter.** It ends on unresolved DDR3. Close on
+  the result that was obtained and make DDR3 a clearly labelled next step.
+- [ ] **R7. Give each part a half-page opening**: the question it answers and what
+  the accelerator will gain. Seven short texts.
+
+## 7. Phase 4: chapter craft
+
+Apply while editing each chapter, not as separate passes.
+
+- [ ] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
+  Spike/Sail, Yosys, nextpnr, OpenROAD, LibreLane, PMU and debug, which begin with
+  a definition. Start with a failure, a number or a decision.
+- [ ] **C2. Replace generic headings.** "Concepts" and "Implementation" become
+  headings that say something, for example "Why a passing test can still be
+  wrong". Keep identifiers. "Hands-on Experiments" may stay as a landmark.
+- [ ] **C3. End with a bridge.** Close the technical text with two sentences: what
+  is now settled, and the question the next chapter takes up. Move record-keeping
+  instructions into the experiments.
+- [ ] **C4. Shorten the review block.** Keep three sections everywhere (key ideas,
+  common mistakes, try it yourself). Keep the others only where they add something.
+  Target: from 6,623 words to about 4,000. Update any generator or test that
+  expects seven.
+- [ ] **C5. State limits once.** Say what a result covers where it is reported, in
+  positive form: "This checks every supported length in simulation." Do not repeat it in
+  the summary, caption and next chapter. Never remove the only statement of a
+  limit. Targets: "says nothing about" from 26 to at most 6; "does not
+  establish/prove/qualify" from 29 to at most 10.
+- [ ] **C6. Remove filler.** Cut "Use @fig… with its numbered reading notes" (14)
+  and say what to look for. Collect the ten "Recipe status" blocks in the
+  laboratory index, leaving a one-line label.
+- [ ] **C7. Cut duplicates.** The RTL-to-GDSII figure and its paragraph appear in
+  three chapters; keep one. Executable project and reproduction appendix share 73
+  twelve-word passages; keep commands in one. Do the same for the case study and
+  the OpenROAD study.
+- [ ] **C8. Fold in the "Verification…" sections** added to nearly every chapter.
+  Keep those with a specific check; cut those that restate the methodology chapter.
+
+## 8. Phase 5: content gaps
+
+- [ ] **G1. Figures**, in the existing diagram style, by priority:
+  1. Accelerator datapath, reused and annotated in T4, T9 and T13.
+  2. A stall and a bubble moving through a pipeline.
+  3. Address translation, from virtual address to permission check.
+  4. ISA: register use and memory layout of the scalar loop.
+  5. SystemVerilog: blocking against nonblocking assignment on a time axis.
+  6. Setup and hold at one register, used by nextpnr and OpenROAD.
+  7. Debug connection: done in O10.
+  8. PMU event path, and the Yosys mapping stages.
+- [ ] **G2. Sail example.** It has not been run with the current command line. Run
+  it and keep the evidence, or label it as reading only.
+- [ ] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or
+  implement a small counter and measure it.
+- [ ] **G4. LibreLane.** Its listings are templates. Run the accumulator through it
+  and compare with OpenROAD, or reduce the chapter to a comparison of flows.
+- [x] **G7. A complete small ASIC flow.** Added at the author's request: the section "From 28 lines to a checked layout"
+  and Lab 26 take the accumulator from 28 lines of SystemVerilog to a layout that
+  passes DRC and LVS, with area, longest path, hold repair and power.
+- [ ] **G5. gem5.** It is orientation only. Reduce to a pointer or add an experiment.
+- [ ] **G6. Answers.** The book has 231 labelled activities. Provide worked
+  solutions for a selection, and an instructor set kept separately.
+
+## 9. Sequence and acceptance
+
+| Step | Items | Size | Depends on |
+| --- | --- | --- | --- |
+| 1 | O1–O10, P1, R1–R4a | Done | Nothing |
+| 2 | P2, P4, P7 started | Decisions and letters | Author |
+| 3 | T1–T19 | Done | Step 1 |
+| 4 | R4b, R7 | About 1,500 words | Step 1 |
+| 5 | C1–C8, R5, R6 and P3 per chapter | The main edit; one part per pull request | Step 4 |
+| 6 | G1–G6 | Eight figures and two or more lab runs | Step 5 for placement |
+| 7 | P4 review results, P5, P6, final proof | Whole book | Steps 5 and 6 |
+
+A step is finished when:
+
+- `python3 tools/environments/sync.py check`, `python3 tools/design/identity.py
+  --check`, `python3 tools/book/learning_paths.py --check`, the reference checks
+  and `python3 labs/run.py check` pass;
+- HTML and PDF render, with no undefined link and no missing character;
+- no line in the PDF overflows by 3 pt or more, and no page scrolls sideways at 390 or
+  1280 px;
+- changed numbers still match their evidence file, and any result whose input
+  changed has been rerun;
+- a reader who has not seen the chapter can say what question it answered and
+  what comes next.
+
+## 10. Decisions for the author
+
+| # | Decision | Recommendation |
+| --- | --- | --- |
+| D1 | Figure 7.13: permission or redraw | **Decided:** redrawn |
+| D2 | Open licence with paid print, or a conventional contract | Settle before approaching publishers |
+| D3 | New chapter order | **Decided:** accepted and applied |
+| D4 | Name of the episodes | "The accelerator at this stage" |
+| D5 | LibreLane and PMU: run or reduce | Run LibreLane; relabel the PMU chapter |
+| D6 | Length target | About 140,000 words, including the new text |

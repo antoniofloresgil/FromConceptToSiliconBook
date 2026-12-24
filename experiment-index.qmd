@@ -1,6 +1,6 @@
 # Experiments, Tools, and Requirements {.unnumbered}
 
-This consultation matrix includes all 231 classified activities, including short reviews and project milestones. Select an activity by its stable ID and follow the link to the instructions and cost label. These are **prerequisites and contracts to check**, not a record of completed proof or tool execution. Page profiles list the tool choices used in that topic; a paper review does not require installing every listed tool. The individual instructions decide which alternative is needed.
+This consultation matrix includes all 232 classified activities, including short reviews and project milestones. Select an activity by its stable ID and follow the link to the instructions and cost label. These are **prerequisites and contracts to check**, not a record of completed proof or tool execution. Page profiles list the tool choices used in that topic; a paper review does not require installing every listed tool. The individual instructions decide which alternative is needed.
 
 Download the [complete experiment matrix as CSV](downloads/experiment-matrix.csv) to filter by tool, requirement, role, compute class or lab. The [laboratory index](lab-index.qmd) gives environment entry points; the [learning-path guide](learning-paths.qmd) explains P0–P5 and C0–C3.
 
@@ -91,9 +91,8 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 | [clocking-timing-04 — Experiment 4: reset release and timing evidence](chapters/01-foundations/clocking-timing.qmd#act-clocking-timing-04) | option / C1 |
 | [clocking-timing-05 — Experiment 5: a long operation with short timing paths](chapters/01-foundations/clocking-timing.qmd#act-clocking-timing-05) | option / C1 local / C3 system |
 | [clocking-timing-review — Short chapter reflection](chapters/01-foundations/clocking-timing.qmd#act-clocking-timing-review) | preparation / C0 |
-| [async-fifo — A complete asynchronous FIFO](chapters/01-foundations/clocking-timing.qmd#act-async-fifo) | advanced / C1 |
 
-**Lab entry points:** [01-foundations](lab-index.qmd#lab-01-foundations), [24-async-fifo](lab-index.qmd#lab-24-async-fifo).
+**Lab entry points:** [01-foundations](lab-index.qmd#lab-01-foundations).
 
 ## CORE-V Wally: From a Pipelined Core to a SoC {#matrix-core-v-wally .reference-entry}
 
@@ -116,24 +115,62 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 
 **Lab entry points:** [08-integration](lab-index.qmd#lab-08-integration), [10-dotproduct](lab-index.qmd#lab-10-dotproduct).
 
-## Other Open-Source RISC-V Architectures {#matrix-other-architectures .reference-entry}
+## Pipelines, Buffering and Backpressure {#matrix-pipelines .reference-entry}
 
-**Tools / alternatives:** source/configuration inspection; selected core toolchain for reruns. **Prerequisites:** a pinned core and comparable configuration.
+**Tools / alternatives:** RTL simulator; Python. **Prerequisites:** pipeline latency, valid/ready and flush rules.
 
-**Contract / expected evidence:** separate architectural behavior from microarchitecture and measured evidence.
+**Contract / expected evidence:** retirement/ordering, no loss or duplication under backpressure.
+
+**Related project obligations:** DP-CDC.
 
 | Activity | Role / compute |
 | :--- | :--- |
-| [other-architectures-01 — Experiment 1: compact versus pipelined](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-01) | advanced / C1 local / C2 system |
-| [other-architectures-02 — Experiment 2: two versus four stages](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-02) | advanced / C0 |
-| [other-architectures-03 — Experiment 3: issue, completion and commit](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-03) | advanced / C0 |
-| [other-architectures-04 — Experiment 4: rename and recovery](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-04) | advanced / C0 |
-| [other-architectures-05 — Experiment 5: decision report](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-05) | advanced / C0 review / C2 run |
-| [other-architectures-review — Short chapter reflection](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-review) | advanced / C0 |
-| [other-memory-waits — Experiment: memory wait states](chapters/02-risc-v-cores/other-architectures.qmd#act-other-memory-waits) | advanced / C2 |
-| [other-rv32 — A controlled RV32 experiment](chapters/02-risc-v-cores/other-architectures.qmd#act-other-rv32) | advanced / C2 run / C3 build |
+| [pipelines-01 — Experiment 1: FIFO conservation and ordering](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-01) | core / C1 |
+| [pipelines-02 — Experiment 2: End-to-end memory correspondence](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-02) | option / C1 |
+| [pipelines-03 — Experiment 3: Response-path backpressure](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-03) | option / C1 |
+| [pipelines-04 — Experiment 4: Measure latency and throughput](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-04) | option / C1 |
+| [pipelines-05 — Experiment 5: Reset and persistent side effects](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-05) | core / C1 |
+| [pipelines-06 — Experiment 6: Build a pipelined target](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-06) | advanced / C1 |
+| [pipelines-review — Short chapter reflection](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-review) | preparation / C0 |
+| [async-fifo — A complete asynchronous FIFO](chapters/04-soc-architecture/pipelines.qmd#act-async-fifo) | advanced / C1 |
 
-**Lab entry points:** [08-integration](lab-index.qmd#lab-08-integration).
+**Lab entry points:** [03-transport](lab-index.qmd#lab-03-transport), [24-async-fifo](lab-index.qmd#lab-24-async-fifo).
+
+## Simulation with Verilator {#matrix-verilator .reference-entry}
+
+**Tools / alternatives:** Verilator; C++ compiler; make; waveform viewer. **Prerequisites:** initialized testbench and clock/reset schedule.
+
+**Contract / expected evidence:** oracle comparison and useful failure waveform.
+
+| Activity | Role / compute |
+| :--- | :--- |
+| [verilator-01 — Change the RTL overflow test deliberately so that exactly 65535 reports overflow](chapters/03-simulation-verification/verilator.qmd#act-verilator-01) | option / C1 |
+| [verilator-02 — Add consecutive disabled cycles after a wrap and check that overflow never becomes sticky.](chapters/03-simulation-verification/verilator.qmd#act-verilator-02) | option / C1 |
+| [verilator-03 — Replace the fixed stimulus with a deterministic pseudo-random sequence while retaining the reference calc](chapters/03-simulation-verification/verilator.qmd#act-verilator-03) | option / C1 |
+| [verilator-04 — Add a test that changes inputs while the clock remains low](chapters/03-simulation-verification/verilator.qmd#act-verilator-04) | option / C1 |
+| [verilator-05 — Parameterize the width and update the C++ interface/reference arithmetic accordingly](chapters/03-simulation-verification/verilator.qmd#act-verilator-05) | option / C1 |
+| [verilator-review — Short chapter reflection](chapters/03-simulation-verification/verilator.qmd#act-verilator-review) | preparation / C1 |
+| [verilator-baseline — Compile the model and harness](chapters/03-simulation-verification/verilator.qmd#act-verilator-baseline) | option / C1 |
+
+**Lab entry points:** [05-verification](lab-index.qmd#lab-05-verification).
+
+## Verification with cocotb {#matrix-cocotb .reference-entry}
+
+**Tools / alternatives:** cocotb; Icarus Verilog or Verilator; Python. **Prerequisites:** supported simulator/version and sampling phase.
+
+**Contract / expected evidence:** independent oracle, reset and randomized regression.
+
+| Activity | Role / compute |
+| :--- | :--- |
+| [cocotb-01 — Deliberately make overflow sticky in the RTL](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-01) | option / C1 |
+| [cocotb-02 — Add consecutive reset and clear cases while enable is active, documenting their priority.](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-02) | option / C1 |
+| [cocotb-03 — Add directed vectors that produce exactly 65535, 65536, and the maximum possible sum of two operands.](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-03) | option / C1 |
+| [cocotb-04 — Change the local seed and record it with any failure; retain a minimized directed case for the regression](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-04) | option / C1 |
+| [cocotb-05 — Split stimulus driving and output monitoring into concurrent tasks](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-05) | option / C1 |
+| [cocotb-review — Short chapter reflection](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-review) | preparation / C1 |
+| [cocotb-baseline — Run the test](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-baseline) | option / C1 |
+
+**Lab entry points:** [05-verification](lab-index.qmd#lab-05-verification).
 
 ## Verification Methodology Across the Design Hierarchy {#matrix-verification-methodology .reference-entry}
 
@@ -174,24 +211,6 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 
 **Lab entry points:** [15-formal](lab-index.qmd#lab-15-formal).
 
-## Simulation with Verilator {#matrix-verilator .reference-entry}
-
-**Tools / alternatives:** Verilator; C++ compiler; make; waveform viewer. **Prerequisites:** initialized testbench and clock/reset schedule.
-
-**Contract / expected evidence:** oracle comparison and useful failure waveform.
-
-| Activity | Role / compute |
-| :--- | :--- |
-| [verilator-01 — Change the RTL overflow test deliberately so that exactly 65535 reports overflow](chapters/03-simulation-verification/verilator.qmd#act-verilator-01) | option / C1 |
-| [verilator-02 — Add consecutive disabled cycles after a wrap and check that overflow never becomes sticky.](chapters/03-simulation-verification/verilator.qmd#act-verilator-02) | option / C1 |
-| [verilator-03 — Replace the fixed stimulus with a deterministic pseudo-random sequence while retaining the reference calc](chapters/03-simulation-verification/verilator.qmd#act-verilator-03) | option / C1 |
-| [verilator-04 — Add a test that changes inputs while the clock remains low](chapters/03-simulation-verification/verilator.qmd#act-verilator-04) | option / C1 |
-| [verilator-05 — Parameterize the width and update the C++ interface/reference arithmetic accordingly](chapters/03-simulation-verification/verilator.qmd#act-verilator-05) | option / C1 |
-| [verilator-review — Short chapter reflection](chapters/03-simulation-verification/verilator.qmd#act-verilator-review) | preparation / C1 |
-| [verilator-baseline — Compile the model and harness](chapters/03-simulation-verification/verilator.qmd#act-verilator-baseline) | option / C1 |
-
-**Lab entry points:** [05-verification](lab-index.qmd#lab-05-verification).
-
 ## Reference Models: Spike and Sail {#matrix-spike-sail .reference-entry}
 
 **Tools / alternatives:** Spike or Sail; RISC-V compiler. **Prerequisites:** matching ISA, ELF, linker map and signature region.
@@ -207,42 +226,6 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 | [isa-differential — Diagnose and extend the experiment](chapters/03-simulation-verification/spike-sail.qmd#act-isa-differential) | advanced / C1 local / C2 system |
 
 **Lab entry points:** [06-isa](lab-index.qmd#lab-06-isa), [09-privileged-mmu](lab-index.qmd#lab-09-privileged-mmu).
-
-## Verification with cocotb {#matrix-cocotb .reference-entry}
-
-**Tools / alternatives:** cocotb; Icarus Verilog or Verilator; Python. **Prerequisites:** supported simulator/version and sampling phase.
-
-**Contract / expected evidence:** independent oracle, reset and randomized regression.
-
-| Activity | Role / compute |
-| :--- | :--- |
-| [cocotb-01 — Deliberately make overflow sticky in the RTL](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-01) | option / C1 |
-| [cocotb-02 — Add consecutive reset and clear cases while enable is active, documenting their priority.](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-02) | option / C1 |
-| [cocotb-03 — Add directed vectors that produce exactly 65535, 65536, and the maximum possible sum of two operands.](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-03) | option / C1 |
-| [cocotb-04 — Change the local seed and record it with any failure; retain a minimized directed case for the regression](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-04) | option / C1 |
-| [cocotb-05 — Split stimulus driving and output monitoring into concurrent tasks](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-05) | option / C1 |
-| [cocotb-review — Short chapter reflection](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-review) | preparation / C1 |
-| [cocotb-baseline — Run the test](chapters/03-simulation-verification/cocotb.qmd#act-cocotb-baseline) | option / C1 |
-
-**Lab entry points:** [05-verification](lab-index.qmd#lab-05-verification).
-
-## Pipelines, Buffering and Backpressure {#matrix-pipelines .reference-entry}
-
-**Tools / alternatives:** RTL simulator; Python. **Prerequisites:** pipeline latency, valid/ready and flush rules.
-
-**Contract / expected evidence:** retirement/ordering, no loss or duplication under backpressure.
-
-| Activity | Role / compute |
-| :--- | :--- |
-| [pipelines-01 — Experiment 1: FIFO conservation and ordering](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-01) | core / C1 |
-| [pipelines-02 — Experiment 2: End-to-end memory correspondence](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-02) | option / C1 |
-| [pipelines-03 — Experiment 3: Response-path backpressure](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-03) | option / C1 |
-| [pipelines-04 — Experiment 4: Measure latency and throughput](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-04) | option / C1 |
-| [pipelines-05 — Experiment 5: Reset and persistent side effects](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-05) | core / C1 |
-| [pipelines-06 — Experiment 6: Build a pipelined target](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-06) | advanced / C1 |
-| [pipelines-review — Short chapter reflection](chapters/04-soc-architecture/pipelines.qmd#act-pipelines-review) | preparation / C0 |
-
-**Lab entry points:** [03-transport](lab-index.qmd#lab-03-transport).
 
 ## Memories and Caches {#matrix-memories-caches .reference-entry}
 
@@ -397,6 +380,22 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 
 **Lab entry points:** [08-integration](lab-index.qmd#lab-08-integration), [17-complete-case](lab-index.qmd#lab-17-complete-case).
 
+## From SystemVerilog RTL to GDSII {#matrix-rtl-to-gdsii .reference-entry}
+
+**Tools / alternatives:** Yosys; OpenROAD or LibreLane; PDK. **Prerequisites:** verified RTL, SDC, library/LEF and target configuration.
+
+**Contract / expected evidence:** consistent synthesis-to-layout handoff and explicit acceptance gates.
+
+**Related project obligations:** DP-SYNTH, DP-PHYSICAL.
+
+| Activity | Role / compute |
+| :--- | :--- |
+| [rtl-to-layout — Experiment: run the whole flow, then ask for more speed](chapters/06-asic-implementation/rtl-to-gdsii.qmd#act-rtl-to-layout) | advanced / C0 review / C3 rerun |
+| [rtl-to-gdsii-01 — Experiment: harden a small SystemVerilog block](chapters/06-asic-implementation/rtl-to-gdsii.qmd#act-rtl-to-gdsii-01) | advanced / C3 |
+| [rtl-to-gdsii-review — Short chapter reflection](chapters/06-asic-implementation/rtl-to-gdsii.qmd#act-rtl-to-gdsii-review) | advanced / C0 |
+
+**Lab entry points:** [07-implementation](lab-index.qmd#lab-07-implementation), [17-complete-case](lab-index.qmd#lab-17-complete-case), [26-rtl-to-layout](lab-index.qmd#lab-26-rtl-to-layout).
+
 ## Digital VLSI Design Fundamentals {#matrix-vlsi-design .reference-entry}
 
 **Tools / alternatives:** Python/calculator; library/PDK views. **Prerequisites:** units, operating corner and electrical assumptions.
@@ -414,21 +413,6 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 | [physical-experiment-plan — Define a physical experiment](chapters/06-asic-implementation/vlsi-design.qmd#act-physical-experiment-plan) | option / C0 review / C3 rerun |
 
 **Lab entry points:** [07-implementation](lab-index.qmd#lab-07-implementation).
-
-## From SystemVerilog RTL to GDSII {#matrix-rtl-to-gdsii .reference-entry}
-
-**Tools / alternatives:** Yosys; OpenROAD or LibreLane; PDK. **Prerequisites:** verified RTL, SDC, library/LEF and target configuration.
-
-**Contract / expected evidence:** consistent synthesis-to-layout handoff and explicit acceptance gates.
-
-**Related project obligations:** DP-SYNTH, DP-PHYSICAL.
-
-| Activity | Role / compute |
-| :--- | :--- |
-| [rtl-to-gdsii-01 — Experiment: harden a small SystemVerilog block](chapters/06-asic-implementation/rtl-to-gdsii.qmd#act-rtl-to-gdsii-01) | advanced / C3 |
-| [rtl-to-gdsii-review — Short chapter reflection](chapters/06-asic-implementation/rtl-to-gdsii.qmd#act-rtl-to-gdsii-review) | advanced / C0 |
-
-**Lab entry points:** [07-implementation](lab-index.qmd#lab-07-implementation), [17-complete-case](lab-index.qmd#lab-17-complete-case).
 
 ## Physical Design with OpenROAD {#matrix-openroad .reference-entry}
 
@@ -502,6 +486,42 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 
 **Lab entry points:** [07-implementation](lab-index.qmd#lab-07-implementation), [22-layout-verification](lab-index.qmd#lab-22-layout-verification).
 
+## Accelerators and ISA Extensions {#matrix-accelerators-extensions .reference-entry}
+
+**Tools / alternatives:** RTL simulator; Yosys; RISC-V compiler. **Prerequisites:** numerical/MMIO/DMA contract and firmware ownership.
+
+**Contract / expected evidence:** independent result, bounds, completion and integration evidence.
+
+**Related project obligations:** DP-NUM, DP-CTRL, DP-POLICY, DP-ERROR.
+
+| Activity | Role / compute |
+| :--- | :--- |
+| [accelerators-extensions-01 — Profile a scalar FIR in Wally simulation](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-01) | advanced / C2 |
+| [accelerators-extensions-02 — Implement the bit-exact C reference and a one-MAC-per-cycle RTL unit](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-02) | advanced / C1 |
+| [accelerators-extensions-03 — Add only the MMIO register block and a no-DMA local-memory mode](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-03) | advanced / C1 |
+| [accelerators-extensions-04 — Add the single-outstanding-request DMA adapter](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-04) | advanced / C1 |
+| [accelerators-extensions-05 — Integrate the peripheral into a Wally configuration at a documented address and route its interrupt](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-05) | advanced / C2 |
+| [accelerators-extensions-06 — Synthesize for Nexys Video](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-06) | advanced / C3 |
+| [accelerators-extensions-07 — Evaluate an alternative custom packed-dot-product instruction](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-07) | advanced / C2 |
+| [accelerators-extensions-review — Short chapter reflection](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-review) | advanced / C0 |
+
+**Lab entry points:** [10-dotproduct](lab-index.qmd#lab-10-dotproduct), [23-reusable-ip](lab-index.qmd#lab-23-reusable-ip).
+
+## RISC-V Vector Processing: From Scalar Loops to RVV {#matrix-vector-processing .reference-entry}
+
+**Tools / alternatives:** RISC-V vector compiler; QEMU RVV. **Prerequisites:** supported ISA/ABI, VLEN assumptions and reference data.
+
+**Contract / expected evidence:** scalar/vector result agreement, tails and masked-store behavior.
+
+| Activity | Role / compute |
+| :--- | :--- |
+| [vector-processing-review — Short chapter reflection](chapters/07-advanced-topics/vector-processing.qmd#act-vector-processing-review) | advanced / C2 build / C1 run |
+| [rvv-example — Reproduce the checked functional example](chapters/07-advanced-topics/vector-processing.qmd#act-rvv-example) | advanced / C2 build / C1 run |
+| [rvv-comparison — Comparing RVV with the AXI/DMA accelerator](chapters/07-advanced-topics/vector-processing.qmd#act-rvv-comparison) | advanced / C2 |
+| [rvv-review-design — Design review and follow-on exercises](chapters/07-advanced-topics/vector-processing.qmd#act-rvv-review-design) | advanced / C0 |
+
+**Lab entry points:** [13-vector](lab-index.qmd#lab-13-vector).
+
 ## Performance Monitoring Units {#matrix-pmu .reference-entry}
 
 **Tools / alternatives:** RISC-V compiler; configured Wally RTL; analysis scripts. **Prerequisites:** event definitions, region of interest and fixed workload.
@@ -557,42 +577,6 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 
 **Lab entry points:** [14-security](lab-index.qmd#lab-14-security).
 
-## RISC-V Vector Processing: From Scalar Loops to RVV {#matrix-vector-processing .reference-entry}
-
-**Tools / alternatives:** RISC-V vector compiler; QEMU RVV. **Prerequisites:** supported ISA/ABI, VLEN assumptions and reference data.
-
-**Contract / expected evidence:** scalar/vector result agreement, tails and masked-store behavior.
-
-| Activity | Role / compute |
-| :--- | :--- |
-| [vector-processing-review — Short chapter reflection](chapters/07-advanced-topics/vector-processing.qmd#act-vector-processing-review) | advanced / C2 build / C1 run |
-| [rvv-example — Reproduce the checked functional example](chapters/07-advanced-topics/vector-processing.qmd#act-rvv-example) | advanced / C2 build / C1 run |
-| [rvv-comparison — Comparing RVV with the AXI/DMA accelerator](chapters/07-advanced-topics/vector-processing.qmd#act-rvv-comparison) | advanced / C2 |
-| [rvv-review-design — Design review and follow-on exercises](chapters/07-advanced-topics/vector-processing.qmd#act-rvv-review-design) | advanced / C0 |
-
-**Lab entry points:** [13-vector](lab-index.qmd#lab-13-vector).
-
-## Accelerators and ISA Extensions {#matrix-accelerators-extensions .reference-entry}
-
-**Tools / alternatives:** RTL simulator; Yosys; RISC-V compiler. **Prerequisites:** numerical/MMIO/DMA contract and firmware ownership.
-
-**Contract / expected evidence:** independent result, bounds, completion and integration evidence.
-
-**Related project obligations:** DP-NUM, DP-CTRL, DP-POLICY, DP-ERROR.
-
-| Activity | Role / compute |
-| :--- | :--- |
-| [accelerators-extensions-01 — Profile a scalar FIR in Wally simulation](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-01) | advanced / C2 |
-| [accelerators-extensions-02 — Implement the bit-exact C reference and a one-MAC-per-cycle RTL unit](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-02) | advanced / C1 |
-| [accelerators-extensions-03 — Add only the MMIO register block and a no-DMA local-memory mode](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-03) | advanced / C1 |
-| [accelerators-extensions-04 — Add the single-outstanding-request DMA adapter](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-04) | advanced / C1 |
-| [accelerators-extensions-05 — Integrate the peripheral into a Wally configuration at a documented address and route its interrupt](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-05) | advanced / C2 |
-| [accelerators-extensions-06 — Synthesize for Nexys Video](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-06) | advanced / C3 |
-| [accelerators-extensions-07 — Evaluate an alternative custom packed-dot-product instruction](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-07) | advanced / C2 |
-| [accelerators-extensions-review — Short chapter reflection](chapters/07-advanced-topics/accelerators-extensions.qmd#act-accelerators-extensions-review) | advanced / C0 |
-
-**Lab entry points:** [10-dotproduct](lab-index.qmd#lab-10-dotproduct), [23-reusable-ip](lab-index.qmd#lab-23-reusable-ip).
-
 ## Multicore SoC Integration: Coherence, Interconnects, and Verification {#matrix-multicore-integration .reference-entry}
 
 **Tools / alternatives:** two-hart QEMU/Linux; Python subsystem models. **Prerequisites:** shared-memory layout and declared coherency/ordering domains.
@@ -609,6 +593,25 @@ Where relevant, **Related project obligations** reuses the DP identifiers in the
 | [multicore-integration-review — Short chapter reflection](chapters/07-advanced-topics/multicore-integration.qmd#act-multicore-integration-review) | advanced / C0 |
 
 **Lab entry points:** [20-multicore](lab-index.qmd#lab-20-multicore).
+
+## Other Open-Source RISC-V Architectures {#matrix-other-architectures .reference-entry}
+
+**Tools / alternatives:** source/configuration inspection; selected core toolchain for reruns. **Prerequisites:** a pinned core and comparable configuration.
+
+**Contract / expected evidence:** separate architectural behavior from microarchitecture and measured evidence.
+
+| Activity | Role / compute |
+| :--- | :--- |
+| [other-architectures-01 — Experiment 1: compact versus pipelined](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-01) | advanced / C1 local / C2 system |
+| [other-architectures-02 — Experiment 2: two versus four stages](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-02) | advanced / C0 |
+| [other-architectures-03 — Experiment 3: issue, completion and commit](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-03) | advanced / C0 |
+| [other-architectures-04 — Experiment 4: rename and recovery](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-04) | advanced / C0 |
+| [other-architectures-05 — Experiment 5: decision report](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-05) | advanced / C0 review / C2 run |
+| [other-architectures-review — Short chapter reflection](chapters/02-risc-v-cores/other-architectures.qmd#act-other-architectures-review) | advanced / C0 |
+| [other-memory-waits — Experiment: memory wait states](chapters/02-risc-v-cores/other-architectures.qmd#act-other-memory-waits) | advanced / C2 |
+| [other-rv32 — A controlled RV32 experiment](chapters/02-risc-v-cores/other-architectures.qmd#act-other-rv32) | advanced / C2 run / C3 build |
+
+**Lab entry points:** [08-integration](lab-index.qmd#lab-08-integration).
 
 ## Architectural Design Exploration {#matrix-architecture-exploration .reference-entry}
 

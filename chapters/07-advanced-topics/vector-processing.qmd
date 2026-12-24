@@ -1,6 +1,6 @@
 # RISC-V Vector Processing: From Scalar Loops to RVV {#sec-vector-processing}
 
-Before adding a custom instruction or a DMA accelerator, ask whether a standard vector implementation can execute the workload efficiently. Many signal-processing, numerical and data-transformation kernels already consist of similar operations on arrays. RVV gives those loops an architectural interface without defining a private operation for every application.
+The dedicated accelerators of @sec-accelerators solve one problem each. Before committing to a custom instruction or a DMA engine, ask whether a standard vector implementation can execute the workload efficiently. Many signal-processing, numerical and data-transformation kernels already consist of similar operations on arrays. RVV gives those loops an architectural interface without defining a private operation for every application.
 
 This chapter introduces the ratified **V extension, version 1.0**, then follows a signed integer dot product from its arithmetic contract to complete executable assembly. It connects @sec-boot-stack, the memory chapters, performance measurement and the accelerator design choices in @sec-accelerators. The practical example uses QEMU for functional execution and deliberately makes no claim about Wally speed or FPGA cost.
 
@@ -195,11 +195,26 @@ The raw register payload to save grows with VLEN: 512, 1024 and 2048 bytes for V
 
 ### What the Wally baseline provides
 
-The pinned Wally revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` constructs `MISA` in `config/shared/config-shared.vh` with the V position hardwired to zero [@cvwRepository]. The scalar configurations used by this book are therefore not targets for this RVV executable. A coverage file with a name such as `VLEN512` does not mean there is an implemented vector datapath or an enabled V ISA bit.
+The pinned Wally revision `3b30ba6` constructs `MISA` in `config/shared/config-shared.vh` with the V position hardwired to zero [@cvwRepository]. The scalar configurations used by this book are therefore not targets for this RVV executable. A coverage file with a name such as `VLEN512` does not mean there is an implemented vector datapath or an enabled V ISA bit.
 
 This statement concerns the inspected revision and configurations. A later branch or an external vector coprocessor requires its own source, feature and verification evidence. Enabling a parameter or advertising V in `misa` cannot replace the register file, decode, execution, memory, trap and context-state mechanisms needed by the extension.
 
-For a proposed Wally vector integration, specify at least the architectural feature subset, register organization, scalar/vector issue interface, execution lanes, LSU transaction/restart policy and exception behavior. Reuse the existing scalar core where appropriate, but treat retirement and memory ownership as architectural contracts. A queued vector request has to be cancelled by a kill or reset in a way that writes stale data.
+For a proposed Wally vector integration, specify at least the architectural feature subset, register organization, scalar/vector issue interface, execution lanes, LSU transaction/restart policy and exception behavior. Reuse the existing scalar core where appropriate, but treat retirement and memory ownership as architectural contracts. A queued vector request has to be cancelled by a kill or reset in a way that never writes stale data.
+
+## The accelerator at this stage: a rival with vectors {#sec-accelerator-vector-rival}
+
+The scalar loop spent twelve instructions on every pair (@sec-accelerator-scalar-loop). The vector loop above uses eleven instructions per pass, but with 128-bit registers each pass handles eight pairs:
+
+| For 256 pairs | Instructions in the loop |
+| --- | ---: |
+| Scalar loop | 3,072 |
+| Vector loop, VLEN = 128 | 352 |
+
+That is almost nine times fewer, from a standard extension that also serves filters, copies and image processing. The accelerator does one job. If a processor with vectors were already on the chip, would it still deserve its area?
+
+An instruction count cannot decide. One vector instruction may occupy the hardware for many cycles, and both rivals must read the same numbers from memory. The formats also differ: the vector code expects packed 16-bit numbers, while the accelerator reads one per 32-bit word. The fair contest uses the same data, the same memory and complete jobs, and counts cycles and area.
+
+This book cannot run that contest yet. The vector code is checked in QEMU, which does not model cycles, and the Wally version used here has no vector unit. The accelerator does keep one advantage that needs no measurement: while it works, the processor is free to do something else.
 
 ## Hands-on Experiments
 
@@ -298,7 +313,7 @@ For an FIR filter, first identify the vectorized dimension. Processing taps insi
 
 For defence, explain why the widening destination uses two registers, why the reduction seed is 64 bits, and why the loop advances by `t0` rather than a VLEN-derived constant. State what `ma` permits in registers and what it does not permit in memory. Describe the additional evidence needed to move the routine into Linux or an implemented Wally vector platform.
 
-Finally, produce a decision record for the same application under scalar, RVV and AXI/DMA alternatives. Include the numerical contract, input layout, memory budget, expected utilization and missing measurements. The next chapter uses that record to justify custom extensions or a dedicated accelerator when their integration cost is warranted.
+Finally, produce a decision record for the same application under scalar, RVV and AXI/DMA alternatives. Include the numerical contract, input layout, memory budget, expected utilization and missing measurements. Compare that record with the accelerator proposal of @sec-accelerators: a custom extension or a dedicated engine is justified when the measured gain repays its integration cost.
 
 <!-- chapter-review:vector-processing -->
 
@@ -329,4 +344,4 @@ In [config/shared/config-shared.vh](https://github.com/antoniofloresgil/cvw/blob
 
 ## Further reading {#review-vector-processing-reading .unnumbered .unlisted}
 
-Continue with @sec-accelerators and @sec-architecture-exploration. Follow the chapter sources [@riscvVectorSpec; @rvvLlvmUsage].
+Continue with @sec-pmu and @sec-architecture-exploration. Follow the chapter sources [@riscvVectorSpec; @rvvLlvmUsage].

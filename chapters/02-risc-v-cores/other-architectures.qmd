@@ -2,7 +2,7 @@
 
 Real open-source RISC-V projects make different choices. Some minimize logic and accept several cycles per instruction; others add caches and virtual memory to run a rich operating system; research cores pursue multiple instructions per cycle and out-of-order execution. The ISA lets them run compatible programs where their implemented extensions and platform services overlap. It does not require the same pipeline, memory interface or performance.
 
-This chapter studies six useful reference points: PicoRV32, Ibex, CORE-V CV32E40P, CVA6, BOOM and XiangShan. The last is a high-performance processor project developed in China and written in Chisel. The simplified five-stage Wally pipeline of the previous chapter remains the comparison baseline throughout. The objective is to learn how to read and select a core, not to rank unrelated implementations by an isolated frequency or benchmark score.
+This chapter studies six useful reference points: PicoRV32, Ibex, CORE-V CV32E40P, CVA6, BOOM and XiangShan. The last is a high-performance processor project developed in China and written in Chisel. The simplified five-stage Wally pipeline of @sec-core-v-wally remains the comparison baseline throughout. The objective is to learn how to read and select a core, not to rank unrelated implementations by an isolated frequency or benchmark score.
 
 ## Concepts: What Is Being Compared?
 
@@ -20,7 +20,7 @@ The **instruction set architecture** specifies programmer-visible instructions a
 
 Even `RV32IMC` is insufficient as a whole-system description. A board needs a reset vector, executable memory, a console path and usually timers and interrupt wiring. A core that handles traps in its own unconventional way may execute simple programs but need extra work to support a conventional software stack. Conversely, a core can implement a rich privileged ISA while a reduced demonstration configuration omits the surrounding platform.
 
-The Wally datapath in the preceding chapter is explicitly pedagogical: it omits traps and privileged modes. The full CORE-V Wally repository is a configurable processor with substantially more features. This chapter names which of those two objects is being compared. The five-stage **teaching pipeline** is useful for datapath reasoning; a **full Wally configuration** is required for system-level feature comparisons [@cvwRepository].
+The Wally datapath in @sec-core-v-wally is explicitly pedagogical: it omits traps and privileged modes. The full CORE-V Wally repository is a configurable processor with substantially more features. This chapter names which of those two objects is being compared. The five-stage **teaching pipeline** is useful for datapath reasoning; a **full Wally configuration** is required for system-level feature comparisons [@cvwRepository].
 
 ### The axes that matter
 
@@ -208,7 +208,7 @@ BOOM is best used here as an architectural reference and a research experiment i
 
 ## XiangShan: A Chinese Chisel Processor Project
 
-XiangShan (香山) is an open-source, high-performance RISC-V processor project initiated in China. The project repository identifies the Institute of Computing Technology of the Chinese Academy of Sciences and the Beijing Institute of Open Source Chip among its contributors. Its hardware is developed primarily with Chisel/Scala and generates RTL for implementation [@xiangshanRepository]. The project is particularly useful for studying how a large research-oriented core organizes design, verification and documentation.
+XiangShan is an open-source, high-performance RISC-V processor project initiated in China. The project repository identifies the Institute of Computing Technology of the Chinese Academy of Sciences and the Beijing Institute of Open Source Chip among its contributors. Its hardware is developed primarily with Chisel/Scala and generates RTL for implementation [@xiangshanRepository]. The project is particularly useful for studying how a large research-oriented core organizes design, verification and documentation.
 
 ### Select a documented generation
 
@@ -387,10 +387,17 @@ The manifest belongs beside logs and generated reports. If the synthesis tool ch
 
 ### Results table template
 
-| Core/config | ISA | Workload | Correct? | Cycles | Achieved MHz | Time | LUT/BRAM | Notes |
-|---|---|---|---|---:|---:|---:|---|---|
-| Candidate A | RV32I | array reduction | yes/no | measured | measured | computed | measured | Memory latency stated |
-| Candidate B | RV32I | same binary | yes/no | measured | measured | computed | measured | Same constraints |
+Keep the conditions of the comparison apart from its results. The first table must match across candidates before the second one means anything.
+
+| Conditions | ISA | Workload | Memory and constraints |
+|---|---|---|---|
+| Candidate A | RV32I | array reduction | latency and clock target stated |
+| Candidate B | RV32I | same binary | same latency and clock target |
+
+| Results | Correct? | Cycles | Achieved MHz | Time | LUT / BRAM |
+|---|---|---:|---:|---:|---:|
+| Candidate A | yes/no | measured | measured | computed | measured |
+| Candidate B | yes/no | measured | measured | computed | measured |
 
 When a measurement is missing, leave the gap visible instead of filling it with a marketing number from another FPGA, process or workload. A published benchmark is a good source of hypotheses, but the comparative conclusion has to come from the controlled experiment.
 

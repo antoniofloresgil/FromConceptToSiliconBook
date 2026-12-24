@@ -2,11 +2,11 @@
 
 [Core · P5 · C0 review / C3 rerun](../../learning-paths.qmd#sec-path-labels){#act-physical-study-review .learning-activity}
 
-This chapter continues @sec-openroad. The previous chapter walked through each physical-design decision on a small accumulator; here the same decisions are executed as a recorded campaign, and the results are read the way an implementation engineer reads them: stage by stage, with the failures kept in view. The chapter ends with the method for turning those failures into an accepted block.
+This chapter continues @sec-openroad. The previous chapter walked through each physical-design decision on a small accumulator; here the same decisions are executed as a recorded campaign, and the results are read the way an implementation engineer reads them: stage by stage, with the failures kept in view. The repaired version of this accumulator, taken as far as DRC and LVS, is in @sec-small-asic. The chapter ends with the method for turning those failures into an accepted block.
 
 The scripts and recorded reports in [Lab 16](../../labs/16-openroad-study/README.md) turn the preceding decisions into an executed experiment. They use the same 16-bit accumulator, one common Nangate45 mapped netlist, a fixed typical Liberty view, and direct OpenROAD Tcl. The ORFS image supplies the binaries and matching technology files; its Make-based flow does not orchestrate these runs. Nangate45 is an open teaching/reference technology, not a fabrication offer.
 
-The recorded container digest is `openroad/orfs@sha256:fd3e27cf1788815be526e86fbe449310d1114bf256fd6c7af9dced6eaf12c699`. It contains OpenROAD `24Q3-11382-g61879bec53` and Yosys 0.60. The [reference manifest](../../labs/16-openroad-study/reference/manifest.json) records input, technology, extraction-rule, report and image hashes. The image contains no usable ORFS Git metadata, so the record uses its immutable image identity and individual technology-file hashes in place of an invented source revision.
+The recorded container is the `openroad/orfs` image with digest `fd3e27cf`; it contains OpenROAD 24Q3 and Yosys 0.60. @sec-full-identities gives the complete identifiers. The [reference manifest](../../labs/16-openroad-study/reference/manifest.json) records input, technology, extraction-rule, report and image hashes. The image contains no usable ORFS Git metadata, so the record uses its immutable image identity and individual technology-file hashes in place of an invented source revision.
 
 ## Experiment design and observation boundaries
 
@@ -181,6 +181,23 @@ For the physical repair, follow the resizer's documented order: estimate parasit
 Physical buffering and resizing should preserve the digital function, and that still needs a check: a zero-delay equivalence between the original mapped netlist and the repaired routed netlist, using the same Liberty functional models. It says nothing about timing, layout connectivity or analog behavior, which have their own reports.
 
 Close with an acceptance sentence that another engineer can check, for example: “This block meets the specified 100 MHz setup/hold and reported electrical checks at Nangate45 typical with the supplied interface budgets, and its repaired netlist passed functional equivalence.” Then list the open manufacturing and integration obligations. The executed candidates, their numbers and the continuation to actual GDS DRC/LVS checks are in @sec-complete-closure and @sec-layout-verification.
+
+## The accelerator at this stage: repaired without touching the RTL {#sec-accelerator-repair}
+
+@sec-accelerator-hold left the accelerator with a hold failure that no clock period could cure. The order of repair described above now meets a real case. The RTL, the mapped netlist, the floorplan and the 100 MHz target all stay fixed; only the physical recipe changes. It buffers and resizes overloaded nets after placement, adds delay to the short paths once the clock tree exists, and repeats the repair after global routing.
+
+| Extracted result at 100 MHz | Before | After |
+|---|---:|---:|
+| Setup slack | +4.56402 ns | +5.20410 ns |
+| Hold slack | −0.01845 ns | **+0.02968 ns** |
+| Electrical violations | 48 | **0** |
+| Cell area | 7,350 µm² | 7,811 µm² |
+
+The price is 461 µm² of cells, about 6.3%, inside the same core. No cycle was added, so the firmware sees the same device.
+
+An exploratory run was more ambitious. It asked for 0.10 ns of hold margin and ran out of its buffer allowance. The accepted recipe asks for 0.03 ns and gets just under it. Hold margin is bought with cells, and a generous target can be one you cannot pay for.
+
+The repaired netlist is logically equivalent to the original, and the router reports no rule violations. Timing, electrical limits, function and routing all agree, at one process corner. Many projects would call this layout finished. @sec-accelerator-lvs opens it and counts the power connections.
 
 <!-- chapter-review:openroad-study -->
 
