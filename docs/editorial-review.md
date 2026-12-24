@@ -227,13 +227,13 @@ chapter" wording follow it.
 
 Apply while editing each chapter, not as separate passes.
 
-**Progress.** Parts I and II are trimmed for R5, C4, C5, C7 and C8. Counts are prose
-words, without code, tables or link targets: Part I from 15,905 to about 14,000 (12%),
-with clocking below its 4,000-word target; Part II from 12,285 to about 11,450 (7%). The
-review block keeps key ideas, common mistakes, try it yourself and the Wally connection.
-No activity, table or figure was removed; one code excerpt that repeated the clock-enable
-example was. C1, C2, C3 and C6 are not applied yet in these parts, and no item is closed
-until every part is done.
+**Progress.** Parts I, II and III are trimmed for R5, C4, C5, C7 and C8. Counts are
+prose words, without code, tables or link targets: Part I from 15,905 to about 14,000
+(12%), with clocking below its 4,000-word target; Part II from 12,285 to about 11,450
+(7%); Part III from 16,228 to about 14,750 (9%). The review block keeps key ideas,
+common mistakes, try it yourself and the Wally connection. No activity, table or figure
+was removed; one code excerpt that repeated the clock-enable example was. C1, C2, C3 and
+C6 are not applied yet in these parts, and no item is closed until every part is done.
 
 - [ ] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
   Spike/Sail, Yosys, nextpnr, OpenROAD, LibreLane, PMU and debug, which begin with
@@ -268,12 +268,14 @@ until every part is done.
 - [ ] **G1. Figures**, in the existing diagram style, by priority:
   1. Accelerator datapath, reused and annotated in T4, T9 and T13.
   2. A stall and a bubble moving through a pipeline.
-  3. Address translation, from virtual address to permission check.
-  4. ISA: register use and memory layout of the scalar loop.
+  3. Address translation: done (`mmu-sv32-two-level-walk`, `mmu-pte-bits`).
+  4. ISA register use and memory layout: done (`isa-register-map`,
+     `isa-load-store-bytes`).
   5. SystemVerilog: blocking against nonblocking assignment on a time axis.
-  6. Setup and hold at one register, used by nextpnr and OpenROAD.
+  6. Setup and hold: done (`clocking-setup-hold-timing`).
   7. Debug connection: done in O10.
-  8. PMU event path, and the Yosys mapping stages.
+  8. PMU event path and Yosys stages: done (`pmu-counter-path`,
+     `yosys-pass-pipeline`).
 - [ ] **G2. Sail example.** It has not been run with the current command line. Run
   it and keep the evidence, or label it as reading only.
 - [ ] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or

@@ -14,13 +14,9 @@ An `async def` test can suspend on a trigger with `await`. Other tasks and the s
 
 ### Advantages and boundaries
 
-Using Python makes it straightforward to express a reference calculation, generate transactions, and analyze results. For example, the accumulator test below uses ordinary integer arithmetic and a local pseudo-random generator. Python's libraries can also help build models for packet formats, numerical algorithms, or file-based datasets.
+Using Python makes it straightforward to express a reference calculation, generate transactions, and analyze results. The design needs no hardware test wrapper, drivers and monitors can become reusable components, and the same test can run on another supported simulator when the design's features are supported there. Hardware knowledge is still required: clock edges, signal scheduling, reset, unknown values, and protocol rules remain essential.
 
-Separating tests from RTL lets one design be checked without adding a hardware test wrapper. Drivers and monitors can become reusable Python components. A simulator-independent test can also be run on another supported backend, provided the design and interface features are supported there.
-
-Tests produce automatic pass/fail results and machine-readable reports suitable for regression workflows. Python familiarity can lower the barrier to writing a self-checking environment, but hardware knowledge is still required: clock edges, signal scheduling, reset, unknown values, and protocol rules remain essential.
-
-cocotb is a testbench framework: it drives and checks a design that something else synthesizes, and a passing test is evidence, not proof. Random stimulus works best with a coverage plan, a reproducible seed and bounded execution. Calls between Python and the simulator also have a cost, so measure the actual workload before deciding which testbench language is faster. See the [supported simulators](https://docs.cocotb.org/en/v2.0.1/simulator_support.html) before selecting a backend.
+Random stimulus works best with a coverage plan, a reproducible seed and bounded execution. Calls between Python and the simulator have a cost, so measure the actual workload before deciding which testbench language is faster. See the [supported simulators](https://docs.cocotb.org/en/v2.0.1/simulator_support.html) before selecting a backend.
 
 ### Read signals at the correct simulation phase
 
@@ -32,15 +28,9 @@ A rising-edge event indicates that the clock changed; in an event-driven simulat
 
 Inputs are driven on the falling edge, leaving them stable before the next rising edge. After checking in the read-only phase, the test waits for the next falling edge before writing again. This avoids attempts to modify signals in a phase that forbids writes. These rules follow the [cocotb timing model](https://docs.cocotb.org/en/v2.0.1/timing_model.html).
 
-### Drivers, monitors and evidence
-
-Apply @sec-verification-methodology by separating the task that drives a request from the monitor that observes its actual acceptance and the scoreboard that checks completion. Model from the written contract rather than copying RTL branches. Preserve the existing edge/read-only sampling discipline, then add bounded stalls, reset/error scenarios and requirement-defined coverage. Python assertions and a nonzero exit status are the functional evidence; a generated XML file by itself cannot tell you whether any test was skipped. Record seed, simulator, cocotb version and configuration with each result.
-
-
 ## Implementation {#cocotb-implementation}
 
 **Recipe status:** the supplied accumulator test is a **checked recipe** with cocotb 2.0.1 and Icarus 12.0. Its standalone Python minimum is 3.9; the laboratory runner requires 3.10+. Other simulator/install choices are **adaptation templates**. Preserve the example tree and run Make from `examples/cocotb/` with its environment active.
-
 
 ### Download the example files {#cocotb-download-the-example-files}
 
@@ -89,11 +79,7 @@ The requirements file contains `cocotb==2.0.1`. Keep the environment active when
 
 ### Reuse the accumulator RTL
 
-The DUT is `examples/verilator/accumulator.sv`, introduced in the Verilator chapter. The same circuit is now checked from Python rather than from the C++ harness.
-
-At each rising edge, reset or clear sets the sum and reporting flags to zero. Otherwise, enable adds an unsigned 16-bit operand modulo 65536, asserts valid, and reports carry as overflow. A disabled cycle retains the sum and clears both flags. The test uses this contract to compute expected outputs.
-
-This shared RTL makes the two approaches easy to compare. It does not require running the C++ executable or modifying the accumulator for cocotb.
+The DUT is `examples/verilator/accumulator.sv`, unchanged from the Verilator chapter. The test computes its expected outputs from the contract in @tbl-verilator-accumulator-behavior-rising-edge.
 
 ### Write the Python test
 
@@ -329,7 +315,7 @@ AssertionError: cycle=5, stimulus=(0, 1, 1, 100), actual=(114, 1, 0), expected=(
 4. [Core option · P2 · C1](../../learning-paths.qmd#sec-path-labels){#act-cocotb-04 .learning-activity} — Change the local seed and record it with any failure; retain a minimized directed case for the regression.
 5. [Core option · P2 · C1](../../learning-paths.qmd#sec-path-labels){#act-cocotb-05 .learning-activity} — Split stimulus driving and output monitoring into concurrent tasks. Preserve the falling-edge drive and settled-output sampling rules.
 
-A useful deliverable includes the RTL revision, dependency versions, test seed, simulator command, report, and a description of checked requirements. Combine these tests with assertions and architectural checks when integrating the block into a larger SoC.
+A useful deliverable includes the RTL revision, dependency versions, test seed, simulator command, report, and a description of checked requirements.
 
 <!-- chapter-review:cocotb -->
 
@@ -338,10 +324,6 @@ A useful deliverable includes the RTL revision, dependency versions, test seed, 
 - Python stimulus and scoreboards still need a precise RTL timing contract.
 - Transactions should be checked at acceptance/completion boundaries.
 - Random stimulus reaches combinations nobody listed, and directed vectors reach the rare boundary values it almost never draws.
-
-## What you should now be able to explain {#review-cocotb-explain .unnumbered .unlisted}
-
-Explain why waiting for a clock event and sampling settled values are separate scheduling decisions, and name one fault that random stimulus alone is likely to miss.
 
 ## Common mistakes {#review-cocotb-mistakes .unnumbered .unlisted}
 
@@ -358,7 +340,3 @@ Run the existing accumulator test. Identify its reset sequence, accepted update 
 ::: {.callout-note title="Wally Connection" icon=false}
 A Wally-facing test can observe the core/SoC boundaries in [src/wally/wallypipelinedsoc.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv). The supplied cocotb accumulator is a unit example, not a complete Wally verification environment.
 :::
-
-## Further reading {#review-cocotb-reading .unnumbered .unlisted}
-
-Use @sec-verification-methodology and the [reproduction appendix](../../appendices/reproducible-labs.qmd).
