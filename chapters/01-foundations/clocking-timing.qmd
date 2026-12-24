@@ -6,13 +6,11 @@ The reset-release and bit-synchronizer modules built here are simulated by `pyth
 
 ## Concepts {#clocking-timing-concepts}
 
-Digital hardware is only synchronous when a timing contract makes it synchronous. SystemVerilog can describe a register with `always_ff @(posedge clk)`, but that syntax creates no physical clock network and says nothing about how fast the circuit must run. The contract connects three levels of design:
+The timing contract connects three levels of design:
 
 1. **RTL intent:** which signals are sampled by which edge, how reset behaves, and which paths cross domains.
 2. **Timing constraints:** clock periods, uncertainty, external delays and any justified exceptions.
 3. **Physical implementation:** cells, clock tree, interconnect, voltage and process conditions that determine whether the constraints are met.
-
-This chapter establishes that contract before the book applies it in FPGA timing, OpenROAD and LibreLane. The nextpnr chapter focuses on an FPGA implementation; the ASIC chapters use the same concepts with Liberty libraries, SDC and post-layout extraction.
 
 ### The synchronous abstraction
 
@@ -24,7 +22,7 @@ launch flip-flop ── clock-to-Q ── combinational logic + wires ──► 
        └──────────────────── shared clock network ──────────────┘
 ```
 
-The clock is therefore not an ordinary data signal. It reaches many sequential elements, has delay and skew, consumes power, and determines the time available to every path. Treating it as a casual top-level input is one of the fastest ways to create a design that passes simulation but fails in hardware.
+The clock is therefore not an ordinary data signal. It reaches many sequential elements, has delay and skew, consumes power, and determines the time available to every path.
 
 An RTL clocked process describes the intended edge behavior:
 
@@ -35,13 +33,13 @@ always_ff @(posedge clk) begin
 end
 ```
 
-This says that `State` changes on rising edges under the stated reset rule. It does **not** specify a 10 ns period, a duty cycle, a clock source, clock uncertainty, skew, or the physical cells that distribute `clk`. Those facts belong to the clock/reset architecture and timing constraints.
+This says that `State` changes on rising edges under the stated reset rule. It does **not** specify a 10 ns period, a clock source, uncertainty, skew, or the physical cells that distribute `clk`. Those facts belong to the clock/reset architecture and the timing constraints.
 
 ### Clock domains {#clock-domains}
 
 A clock domain is a collection of sequential elements that share a defined timing relationship. A simple core may have one free-running clock. A realistic SoC commonly has a processor clock, an interconnect clock, peripheral clocks, an external serial clock, PLL-generated clocks and reset domains.
 
-Signals should cross between unrelated domains only through a deliberate clock-domain crossing (CDC) mechanism. An ordinary two-flop synchronizer is appropriate for a single-bit level/control signal when loss of individual events is acceptable. It is not a safe transport for a multi-bit word, a pulse that can be missed, or a transaction with data/control coherence requirements. Those cases require a handshake, request/acknowledge protocol, asynchronous FIFO or another reviewed structure.
+Signals should cross between unrelated domains only through a deliberate clock-domain crossing (CDC) mechanism. A two-flop synchronizer suits a single-bit level when the loss of individual events is acceptable. A multi-bit word, a short pulse or a transaction needs one of the other mechanisms.
 
 | Crossing type | Common mechanism | Important limitation |
 | --- | --- | --- |
@@ -57,7 +55,7 @@ Signals should cross between unrelated domains only through a deliberate clock-d
 
 ![What crosses a domain boundary decides the mechanism: a slowly changing bit, a pulse, multi-bit data with control, a streaming interface or related clocks. Each mechanism has a limit to design around.](../../figures/clocking-crossing-chooser.svg){#fig-clocking-crossing-chooser width=100% fig-alt="Five kinds of crossing linked to a mechanism and its limit"}
 
-Metastability cannot be eliminated by RTL. What a synchronizer does is lower the probability that a metastable first-stage output propagates; the first flip-flop itself stays unpredictable. The architecture therefore has to tolerate the synchronizer's latency, and the verification plan tests the protocol, since a digital simulation will never display analog metastability.
+Metastability cannot be eliminated by RTL. A synchronizer lowers the probability that a metastable first-stage output propagates; the first flip-flop itself stays unpredictable. The architecture has to tolerate the added latency, and the verification plan tests the protocol. A digital simulation never displays analog metastability, and mean time between failures (MTBF) needs other evidence.
 
 ### Reset is a clocking problem too {#reset-is-a-clocking-problem-too}
 
@@ -69,7 +67,7 @@ Reset defines the state from which a domain begins operation. It also crosses ph
 - How deassertion is synchronized in every receiving clock domain.
 - When traffic is allowed to begin after release.
 
-An asynchronous assertion can force a design promptly into a safe state, while asynchronous deassertion near a clock edge can violate recovery/removal requirements or release different registers on different cycles. A common architecture asynchronously asserts reset and synchronizes its release locally. The exact circuit and policy depend on the system; document it, so that reset styles are mixed on purpose and not by accident.
+An asynchronous assertion can force a design promptly into a safe state, while asynchronous deassertion near a clock edge can violate recovery/removal requirements or release different registers on different cycles. A common architecture therefore asserts reset asynchronously and synchronizes its release locally. Independently reset regions also create reset-domain crossings (RDC), which need their own review.
 
 ## The timing budget
 
@@ -92,7 +90,7 @@ where:
 
 Static timing analysis (STA) compares the required arrival time against the calculated data arrival time. Their difference is **setup slack**. Positive slack means the checked setup requirement is met; negative slack means the path is too slow for that constraint. The frequency target follows from the period: a 10 ns period requests 100 MHz, while 20 ns requests 50 MHz.
 
-The equation is a reasoning model, not a license to add arbitrary margins until a report turns green. Each term should have an engineering basis. On an FPGA, routing and dedicated clock resources dominate different parts of the path than on an ASIC. On an ASIC, library corner, extracted RC, voltage and temperature change the delays. The constraint itself must remain stable enough that results can be compared.
+Each term should have an engineering basis; do not add arbitrary margins until a report turns green. On an FPGA, routing and dedicated clock resources dominate different parts of the path than on an ASIC, where library corner, extracted RC, voltage and temperature change the delays.
 
 ### Hold timing {#hold-timing}
 
@@ -157,11 +155,11 @@ always_ff @(posedge clk_sys) begin
 end
 ```
 
-`Tick` is a one-cycle enable in the `clk_sys` domain. It is an enable, so it stays on the data side and does not drive the clock pin of another general-purpose flip-flop. Dedicated clock-control resources are for cases where the target FPGA/ASIC methodology permits them and constraints model the resulting clock correctly.
+`Tick` is a one-cycle enable in the `clk_sys` domain, so it stays on the data side and does not drive the clock pin of another flip-flop.
 
 ### The purpose of SDC {#the-purpose-of-sdc}
 
-Synopsys Design Constraints (SDC) are Tcl commands used by many implementation and timing tools. They make the timing intent machine-readable. The most important commands define clocks, uncertainty and external interface requirements. OpenSTA, embedded in OpenROAD, reads Liberty, netlist and SDC information to calculate timing paths [@openroadApplication].
+Synopsys Design Constraints (SDC) are Tcl commands that make the timing intent machine-readable for implementation and timing tools. OpenSTA, embedded in OpenROAD, reads Liberty, netlist and SDC information to calculate timing paths [@openroadApplication].
 
 A minimal constraint file for the accumulator example is:
 
@@ -175,9 +173,9 @@ set_input_delay  1.0 -clock core_clk [get_ports {Clear Enable Operand[*]}]
 set_output_delay 1.0 -clock core_clk [get_ports {Sum[*] Valid Overflow}]
 ```
 
-`create_clock` tells the timing engine that `clk` launches and captures sequential paths every 10 ns. `set_clock_uncertainty` reserves 0.20 ns for clock variation; it is an illustrative value, not a universal number. Input and output delays describe the part of an interface budget outside the block: transmitter clock-to-output, package/board trace, receiver setup, or the equivalent system boundary. Leaving them undefined can make a block report appear faster than its real integration contract.
+`create_clock` tells the timing engine that `clk` launches and captures sequential paths every 10 ns. `set_clock_uncertainty` reserves 0.20 ns for clock variation; it is an illustrative value, not a universal number. The input and output delays reserve the time spent outside the block, as @fig-interface-timing-budget shows later in this chapter.
 
-The accumulator's `reset` is normally excluded from ordinary synchronous data timing only after its reset architecture is understood. Calling every inconvenient control signal a false path hides real problems. If reset deassertion is synchronous to `clk`, it has a meaningful timing/recovery story; if it is asynchronous, the implementation still needs an explicit release strategy.
+The file does not constrain the accumulator's `reset`. If its deassertion is synchronous to `clk`, it has a meaningful timing/recovery story; if it is asynchronous, the implementation still needs an explicit release strategy. Calling every inconvenient control signal a false path hides real problems.
 
 ### Generated clocks
 
@@ -189,7 +187,7 @@ create_generated_clock -name clk_div2 \
   -source [get_ports clk] -divide_by 2 [get_pins u_divider/Q]
 ```
 
-Generated-clock constraints belong with the implementation that produces them. A divide-by-two signal used as a data enable is not a generated clock constraint candidate. Conversely, omitting a real PLL clock can leave an entire domain unconstrained.
+Generated-clock constraints belong with the implementation that produces them. Omitting a real PLL clock can leave an entire domain unconstrained.
 
 ### Exceptions are proof obligations {#exceptions-are-proof-obligations}
 
@@ -208,34 +206,27 @@ A false-path declaration is often used between truly asynchronous domains, but i
 
 ### Clock source, quality and distribution
 
-A clock begins as an oscillator, PLL/DLL output, recovered serial clock or externally supplied board signal. It enters a clock-management and distribution network before it reaches sequential elements. The network may multiply/divide frequency, select between sources, gate portions of the design, balance tree branches and use dedicated routing resources. Every transformation affects the timing model.
+A clock begins as an oscillator, PLL/DLL output, recovered serial clock or board signal. A clock-management and distribution network may multiply or divide it, select between sources, gate regions and balance branches before it reaches the registers. Every transformation affects the timing model.
 
 Three related terms are often confused:
 
 | Term | Meaning | Consequence for timing |
 | --- | --- | --- |
-| Clock latency | Delay from source definition to a sequential clock pin | Changes the absolute arrival time; after CTS it is part of the clock-path report |
+| Clock latency | Delay from source definition to a sequential clock pin | Changes the absolute arrival time; after clock-tree synthesis (CTS) it is part of the clock-path report |
 | Clock skew | Difference in latency at two sequential clock pins | Changes time available for setup and hold on their data path |
 | Jitter | Edge-to-edge variation of a clock source | Reduces the reliable timing budget and is modeled as uncertainty/margin |
 
 : Clock quality terms and their consequence for timing {#tbl-clocking-timing-clock-quality-terms-consequence}
 
-Before clock-tree synthesis, an implementation can use an ideal clock model. That is useful for logical optimization, but it cannot expose the actual latency/skew caused by buffers and wires. After CTS, clocks are propagated through the generated tree and timing analysis uses their physical arrival information. A path that passes with an ideal clock can fail after CTS; a path that passes after CTS can still fail after detailed routing and extraction.
+Before CTS, an implementation can use an ideal clock model, which cannot expose the latency and skew caused by buffers and wires. After CTS, timing analysis uses the clock's propagated arrival times. A path that passes with an ideal clock can fail after CTS; a path that passes after CTS can still fail after detailed routing and extraction.
 
-Clock duty cycle matters to interfaces that use both edges, latches, level-sensitive timing or external DDR signaling. A conventional single-edge synchronous block typically constrains only the active rising edge, but its clock generator still needs a legal waveform and duty-cycle specification at the technology level. A simulator `#5` toggle says nothing about whether a hardware PLL, oscillator or clock mux produces a valid duty cycle; that comes from the technology's specification.
+Clock duty cycle matters to interfaces that use both edges, latches or external DDR signaling. A single-edge block typically constrains only the active edge, but its clock generator still needs a legal waveform and duty cycle from the technology's specification.
 
 ### Clock enables, gating and power
 
-A register clock enable controls whether a register captures new data; the clock itself still arrives at the register. It is the preferred RTL mechanism for low-rate counters, intermittent peripherals and pipeline stalls because it retains one well-defined clock domain:
+A clock enable such as `Tick` controls whether a register captures new data; the clock itself still arrives. It is the preferred RTL mechanism for low-rate counters, intermittent peripherals and pipeline stalls because it retains one well-defined clock domain.
 
-```systemverilog
-always_ff @(posedge clk) begin
-  if (reset)         Counter <= '0;
-  else if (CountEn)  Counter <= Counter + 1'b1;
-end
-```
-
-Clock gating prevents clock transitions from reaching a region and can save dynamic power, but it is an implementation and verification concern. A gate must not create runt pulses, and its enable must be stable at the point required by the technology's integrated clock-gating (ICG) cell. In ASIC RTL, describe clock-gating intent using the project's approved methodology; synthesis and CTS can then use legal ICG cells and preserve test/scan behavior. In FPGA designs, use the device's recommended clock-control primitive rather than fabric logic unless the vendor flow explicitly supports the pattern.
+Clock gating prevents clock transitions from reaching a region and can save dynamic power. A gate must not create runt pulses, and its enable must be stable at the point required by the technology's integrated clock-gating (ICG) cell. In ASIC RTL, use the project's approved methodology, so that synthesis and CTS insert legal ICG cells and preserve test/scan behavior. In FPGA designs, use the device's recommended clock-control primitive unless the vendor flow explicitly supports fabric logic.
 
 A combinational gate written on a clock may simulate perfectly and still be wrong in hardware:
 
@@ -244,23 +235,23 @@ A combinational gate written on a clock may simulate perfectly and still be wron
 assign GatedClk = clk & Enable;
 ```
 
-Use a clock enable for ordinary sequential logic. Where physical clock gating is genuinely required, constrain the generated/gated clock, verify its enable protocol, and include it in the test and power plan.
+Where physical clock gating is genuinely required, constrain the gated clock, verify its enable protocol, and include it in the test and power plan.
 
 ### Interface budgets belong on both sides of the boundary
 
-Input and output delays divide an end-to-end timing path at a block boundary. Consider an external source register, package, board trace and the accumulator's input port. The source clock-to-Q and interconnect delay consume part of the time before the block sees the input. An input-delay constraint tells the block-level STA how much time has already been consumed. Output delay reserves time after an output port for its destination's route and setup requirement.
+Input and output delays divide an end-to-end timing path at a block boundary. The source register, package and board trace consume part of the period before the block sees its input; the input delay tells STA how much. The output delay reserves time after an output port for the route and the destination's setup requirement.
 
 ![Original illustration of an interface timing budget. Input delay and output delay reserve the parts of the clock period spent outside the block; the block budget is what remains. Widths are illustrative.](../../figures/interface-timing-budget.svg){#fig-interface-timing-budget fig-alt="External launch register, block and external capture register above a clock period divided into input delay, block budget and output delay" width=100%}
 
 @fig-interface-timing-budget places the three shares on the same path.
 
-Without those delays, a block can appear to have a full clock period for its internal logic while its integrated interface has much less. Conversely, assigning excessive arbitrary delays can make a feasible interface look impossible. The system architect, board/pad/package data and the interface protocol determine the numbers.
+Without those delays, a block can appear to have a full clock period for its internal logic while its integrated interface has much less. Excessive arbitrary delays can make a feasible interface look impossible. Board, pad and package data and the interface protocol determine the numbers.
 
 For source-synchronous interfaces, the receiver may capture data with a forwarded clock or strobe rather than the system clock. Such interfaces need an explicit timing model for the strobe, data relationship, phase and uncertainty. Copying a generic synchronous `set_input_delay` template will not constrain them correctly.
 
 ### Timing constraints review checklist
 
-Review a constraint set as a design artifact before accepting an implementation result:
+Before accepting an implementation result, check that:
 
 1. Every physical clock source has a primary or generated-clock definition.
 2. Every sequential endpoint belongs to a timed clock domain or has a documented asynchronous/exception rationale.
@@ -270,13 +261,13 @@ Review a constraint set as a design artifact before accepting an implementation 
 6. False-path and multicycle commands name narrow, reviewed endpoint sets.
 7. Reports show zero unexpected unconstrained paths and zero unreviewed violations.
 
-Constraint review is a collaborative activity between RTL, verification, FPGA/ASIC implementation and board/package engineers. A perfect SDC syntax file is not enough if it describes the wrong physical system.
+Correct SDC syntax is not enough if the file describes the wrong physical system.
 
 ## Implementation patterns
 
 ### A clean single-domain block
 
-The accumulator already used in the verification and ASIC chapters is a useful single-clock example:
+The accumulator that the verification and ASIC chapters use is a good single-clock example:
 
 ```systemverilog
 module accumulator(
@@ -302,7 +293,7 @@ module accumulator(
 endmodule
 ```
 
-The critical data path is conceptually `Sum` register → adder → `Sum` register. `Enable`, `Clear` and `Operand` are external inputs; their arrival relative to the clock must be defined at the block boundary. `reset` has a synchronous effect in this RTL because it is tested only inside the rising-edge process. The design contract should state that it is asserted and stable before the active edge where reset behavior is required.
+The critical data path is conceptually `Sum` register → adder → `Sum` register. `reset` has a synchronous effect in this RTL because it is tested only inside the rising-edge process, so it must be asserted and stable before the active edge where it is required.
 
 Start with the SDC above, then use the actual tool reports to determine whether a 10 ns target is realistic. If the path fails, possible repairs include a longer period, a pipeline stage, a different arithmetic architecture or physical optimization. A multicycle exception is only honest if the architectural behavior really allows several cycles; adding one just because the adder is slow hides the problem.
 
@@ -367,7 +358,7 @@ A word that crosses between two clocks needs more than synchronizers: it needs s
 
 ### Simulation answers different questions
 
-Simulation verifies the edge-level functional contract: state changes on the intended edge, reset dominates as specified, enables hold state, and protocols maintain payload stability. Whether a 10 ns period is physically achievable is outside its reach, unless the testbench uses a characterized timing model and a timing analysis backs it. HDL `#` delays only schedule simulator events; SDC constraints and STA answer the timing question.
+Simulation verifies the edge-level functional contract: state changes on the intended edge, reset dominates as specified, enables hold state, and protocols keep the payload stable. HDL `#` delays only schedule simulator events; whether a 10 ns period is physically achievable is a question for SDC constraints and STA.
 
 Useful assertions express cycle behavior:
 
@@ -379,7 +370,7 @@ endproperty
 assert property (sum_holds_when_disabled);
 ```
 
-For a ready/valid interface, assert that valid and payload remain stable while valid is high and ready is low. For a CDC handshake, assert that source data stays stable throughout the request/acknowledge transaction. Assertions reveal protocol errors that a timing exception would otherwise hide.
+For a ready/valid interface, assert that valid and payload remain stable while valid is high and ready is low. For a CDC handshake, assert that source data stays stable throughout the request/acknowledge transaction.
 
 ### STA answers timing questions {#sta-answers-timing-questions}
 
@@ -412,17 +403,13 @@ A transaction channel contains forward data/valid paths and a backward capacity 
 
 The iterative arithmetic unit in the microarchitecture chapter takes several cycles, but its accumulator feedback is used at **every** work edge. It is therefore an ordinary single-cycle timing path. An operation taking 32 cycles does not justify declaring its internal adder a 32-cycle multicycle path.
 
-A real multicycle exception requires a specific launch/capture schedule and proof that intermediate capture edges cannot use changing data. Review setup and hold implications together. Prefer an explicit clock enable and a documented schedule to an exception chosen solely to remove a report violation.
-
-The SoC pipeline chapter presents buffers that change path length and storage capacity. Such a buffer can preserve transaction behavior while changing latency. Update performance expectations and interface budgets after adding it; physical timing improvement and functional cycle counts are separate results.
+Prefer an explicit clock enable and a documented schedule to an exception chosen solely to remove a report violation.
 
 ### Carrying assumptions into implementation
 
-Maintain one timing-assumption record alongside the configuration used in simulation. Include clock source, period, reset release, interface delays, memory read latency, allowed backpressure and any clock crossing. Simulation parameters never reach the implementation tools, so the record has to carry them.
+Simulation parameters never reach the implementation tools. Keep one record of clock source, period, reset release, interface delays, memory read latency and clock crossings, and carry it into the FPGA or ASIC flow, where the board or the cell libraries replace the assumptions.
 
-For an FPGA, confirm that the clock pin, clock distribution and IO constraints match the actual board. For an ASIC, replace board assumptions with cell libraries, corners, clock-tree behavior and external interface budgets. A nominal period entered into a testbench remains only a simulation schedule until an implementation flow receives real constraints.
-
-When changing a configurable core, audit the paths affected by the new feature. A multiply option can change execution timing; a cache option can introduce array and comparison paths; a debug interface can create a new asynchronous boundary. Reusing an old constraint file without this review can leave new paths unconstrained.
+When changing a configurable core, audit the paths affected by the new feature. A cache option can introduce array and comparison paths; a debug interface can create a new asynchronous boundary. An old constraint file can leave those new paths unconstrained.
 
 ## The accelerator at this stage: ten nanoseconds to spend {#sec-accelerator-clock-budget}
 
@@ -485,24 +472,13 @@ Implement the microarchitecture chapter's iterative multiplier under several clo
 
 Then insert one-entry elastic buffers in a communication path. Compare the forward registered path and the backward readiness path. Use the transport chapter's deeper buffer to break the latter, re-run functional tests and document its changed latency or full-state recovery behavior.
 
-## Connection to later chapters
-
-The SystemVerilog chapter defines clocked RTL semantics; this chapter supplies the system-level timing contract. The cocotb and Verilator chapters verify the edge behavior in simulation. The FPGA timing chapter applies constraints to a selected board and device. The OpenROAD chapter develops SDC, STA, CTS and post-route timing in an ASIC context, while LibreLane packages those activities into a reproducible flow. Carry the same clock/reset table and constraint-review discipline through all of them.
-
-### Verification of clock and reset contracts
-
-Apply the domain and timing methodology in @sec-verification-methodology. Maintain a clock/reset/crossing inventory, separate CDC structure from protocol correctness, and identify independent reset sequencing as an RDC obligation. Vary clock phases/ratios in digital tests, check pulse capture and reset release, and review synchronization placement and timing constraints. Those tests stay digital, so analog metastability and MTBF need other evidence. Static timing needs actual min/max paths, generated clocks, exceptions and operating corners; an illustrative period is an input requirement rather than an achieved frequency.
-
 <!-- chapter-review:clocking-timing -->
 
 ## Key ideas {#review-clocking-timing-ideas .unnumbered .unlisted}
 
-- A clock/reset contract is part of the hardware interface.
+- A clock/reset contract is part of the hardware interface, and reset release is reviewed per clock domain.
+- Setup limits how fast the clock can run; a slower clock does not repair a hold failure.
 - Digital behavior, CDC correctness and routed timing require different evidence.
-
-## What you should now be able to explain {#review-clocking-timing-explain .unnumbered .unlisted}
-
-Explain setup versus hold, clock enables versus generated clocks, and why reset release is reviewed per clock domain.
 
 ## Common mistakes {#review-clocking-timing-mistakes .unnumbered .unlisted}
 
@@ -519,7 +495,3 @@ Review the existing accumulator constraints at two periods. Identify each clock 
 ::: {.callout-note title="Wally Connection" icon=false}
 Compare the board clock/reset wiring in [fpga/src/fpgaOpenSource.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/src/fpgaOpenSource.sv) with the reusable [src/generic/flop/synchronizer.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/generic/flop/synchronizer.sv). Preserve the selected wrapper and domain assumptions.
 :::
-
-## Further reading {#review-clocking-timing-reading .unnumbered .unlisted}
-
-Revisit the [FPGA timing chapter](../05-fpga-implementation/nextpnr-timing.qmd) and @sec-openroad. Follow the chapter sources [@openroadApplication].
