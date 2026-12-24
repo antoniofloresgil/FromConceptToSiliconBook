@@ -2,9 +2,9 @@
 
 A system-on-chip contains many pipelines besides the processor's instruction pipeline. Requests travel from a client to a memory or peripheral, responses travel back, and streams move between accelerators. These paths must preserve information even when one component runs out of space or takes longer than expected. Registers shorten timing paths; buffers allow components to work concurrently; a flow-control protocol determines when ownership of a transaction changes.
 
-This chapter develops those transport mechanisms. The five-stage instruction pipeline, forwarding and instruction hazards belong to the CORE-V Wally chapter. Here, a pipeline carries transactions instead of instructions. A FIFO can preserve memory-request order without knowing anything about register dependencies, speculative execution or the RISC-V instruction set, and that independence is what makes it reusable.
+This chapter develops those transport mechanisms. Here, a pipeline carries transactions instead of instructions: a FIFO can preserve memory-request order without knowing anything about register dependencies or the RISC-V instruction set, and that independence is what makes it reusable.
 
-The discussion connects synchronous-memory timing in Chapter 7 of *RISC-V System-on-Chip Design* with SoC interfaces studied later in the book [@harrisRiscvSoc]. The RTL below consists of original teaching designs. Their ready/valid interfaces are deliberately smaller than AXI; a handshake alone does not make a module AXI compliant.
+The discussion connects synchronous-memory timing in Chapter 7 of *RISC-V System-on-Chip Design* with the SoC interfaces studied later [@harrisRiscvSoc]. The ready/valid interfaces below are deliberately smaller than AXI; a handshake alone does not make a module AXI compliant.
 
 The queues and the delayed-memory engine below are checked by `python labs/run.py run transport` in the [laboratory package](../../appendices/reproducible-labs.qmd), at queue depths 2, 3 and 8, with 500 memory operations and 5,000 FIFO cycles per configuration and a consumer that stays stopped until both queues fill.
 
@@ -30,7 +30,7 @@ For a balanced fixed-latency pipeline with $K$ stages, initiation interval one a
 
 : Latency, initiation interval and bandwidth in a worked example {#tbl-pipelines-latency-initiation-interval-bandwidth}
 
-Breaking a long logic path into stages can increase frequency, but registers introduce clock-to-output delay, setup requirements and routing. An extra stage that raises frequency but increases initiation interval may reduce bandwidth. Evaluate frequency and completed operations together.
+Breaking a long logic path into stages can increase frequency, but registers add clock-to-output delay, setup requirements and routing. An extra stage that raises frequency but increases initiation interval may reduce bandwidth.
 
 ### Payload, metadata and ownership
 
@@ -66,7 +66,7 @@ For the lossless transaction interfaces in this chapter, once a source presents 
 
 : Meaning of each valid and ready combination at the edge {#tbl-pipelines-meaning-valid-ready-combination}
 
-The source decides to assert `valid` without waiting for `ready`; if it waited, a destination that waits for `valid` before advertising readiness would form a deadlock. Keeping `valid` asserted until transfer also prevents repeated short pulses from missing readiness. LaForest summarizes these handshake rules [@laforestHandshake]. For AXI channels, Arm specifies the corresponding requirements and dependencies [@armAxi4Spec]. Here they form a local transport contract; bus transaction assembly remains separate.
+The source asserts `valid` without waiting for `ready`; if it waited, a destination that waits for `valid` before advertising readiness would form a deadlock. LaForest summarizes these handshake rules [@laforestHandshake]. For AXI channels, Arm specifies the corresponding requirements and dependencies [@armAxi4Spec].
 
 ### Reading a waveform
 
@@ -124,7 +124,7 @@ always_ff @(posedge clk) begin
 end
 ```
 
-This fragment illustrates the state update and is not a complete module. Transfers are ignored during reset. When full and the consumer stops, it retains its payload. When both input and output transfer, the old item leaves and a new item replaces it without an empty cycle.
+This fragment is the core of the `rv_slice` module in @sec-systemverilog. Transfers are ignored during reset. When full and the consumer stops, it retains its payload. When both input and output transfer, the old item leaves and a new item replaces it without an empty cycle.
 
 Occupancy satisfies:
 
@@ -172,15 +172,13 @@ For a link that accepts at most $R$ items per cycle and reports a stop after $B$
 
 ![A conceptual two-entry skid buffer in four snapshots. When the sink stops, the registered ready reaches the source one cycle late, so the source can still send one more item; the skid entry holds it until the sink resumes. A link that accepts R items per cycle and reports a stop after B cycles needs at least R × B entries.](../../figures/pipelines-skid-buffer.svg){#fig-pipelines-skid-buffer width=100% fig-alt="Four snapshots of an output register and a skid register as the sink stops and resumes"}
 
-A skid buffer solves local timing and elasticity. It cannot compensate for a permanently slower consumer. A deeper FIFO absorbs a larger transient mismatch but also eventually fills.
-
 ### Credit-based flow control
 
 A long registered link makes combinational readiness propagation unattractive. A sender can instead count available receiver slots. Sending consumes a credit; release of storage eventually returns a credit.
 
 Conservation includes in-flight transfers and returning credits. Return a credit when the agreed resource is freed, not merely when data reaches an intermediate register. Reset must establish consistent initial capacity at both ends. Duplicated credits permit overflow; lost credits reduce usable capacity.
 
-Credit flow control does not eliminate buffers. It replaces immediate capacity signalling with explicit accounting. It is useful for long links and networks-on-chip; the local examples below retain ready/valid for simplicity.
+Credit flow control replaces immediate capacity signalling with explicit accounting; the receiver still needs its buffers. It is useful for long links and networks-on-chip. The local examples below retain ready/valid for simplicity.
 
 ### Memory requests and responses
 
@@ -244,7 +242,7 @@ AXI separates read addresses, read responses, write addresses, write data and wr
 
 For AXI4 bursts, count beats as well as transactions. One accepted read address can commit the target to several response beats. Reserving one result slot per address is not enough. Independent channels also leave the ordering rules in force, so AXI IDs still matter.
 
-An arbitrary clocked delay in AHB address, readiness or response signals breaks the protocol, so use a phase-aware bridge. In the same spirit, use a complete AXI register slice, because shifting only `VALID` leaves its payload behind.
+An arbitrary clocked delay in AHB address, readiness or response signals breaks the protocol, so use a phase-aware bridge. For AXI, use a complete register slice, because shifting only `VALID` leaves its payload behind.
 
 ### Arbitration, forks and joins
 
@@ -265,11 +263,6 @@ Cancellation is selective. A queued request may be removable before execution, b
 A processor branch flush should not turn into indiscriminate deletion of bus traffic. Requests may have to finish even when their results go unused, since stores and device accesses have architectural constraints that a transport identifier cannot express alone.
 
 Ready/valid here assumes a shared clock. For different clocks, use an asynchronous FIFO (@sec-async-fifo) or another verified crossing scheme. Synchronizing data bits individually can corrupt an item, and synchronizing `valid` and `ready` separately breaks the handshake.
-
-### Verify acceptance, conservation and ordering
-
-The transport methodology in @sec-verification-methodology observes accepted requests and consumed responses. Track outstanding work with an independent queue, check payload retention during stalls, and assert the applicable ordering/ID rules. Cross queue occupancy with simultaneous push/pop, downstream stalls and reset. Reset can cancel protocol state under the contract while already committed memory writes remain. A correct unit FIFO leaves the assembled arbiter, memory adapter and recovery policy unverified, so add an end-to-end transaction scoreboard at that boundary.
-
 
 ## Implementation {#pipelines-implementation}
 
@@ -329,9 +322,9 @@ endmodule
 
 It is not a fall-through FIFO: an item accepted into an empty FIFO becomes available after that edge and can be consumed at the next edge. In a partially occupied steady state, input and output can transfer together each cycle. When completely full, its first pop creates capacity visible the following cycle.
 
-For timing isolation, this tradeoff can be useful. Measure behavior under actual traffic, because buffers differ more than they look. For large depths, adapt the design to synchronous storage, since a combinational head does not map efficiently to block RAM.
+For large depths, adapt the design to synchronous storage, since a combinational head does not map efficiently to block RAM.
 
-`out_data` is unspecified when `out_valid` is low. Consumers cannot treat arbitrary stored words as transactions. Reset clears occupancy and pointers, leaving storage unchanged; the absence of valid data makes stale payload bits irrelevant.
+`out_data` is unspecified when `out_valid` is low. Reset clears occupancy and pointers and leaves storage unchanged; the absence of valid data makes stale payload bits irrelevant.
 
 ### A variable-delay memory service
 
@@ -405,11 +398,11 @@ endmodule
 
 If a request transfers at edge $t$, response valid is set after edge $t+1+a$, where $a$ is the value of the low two address bits. The earliest response handshake is edge $t+2+a$, assuming readiness. A newly assigned valid register cannot cause a transfer at the edge assigning it.
 
-The engine waits for response transfer before accepting another request. Its initiation interval is therefore greater than one. Queues can accumulate bursts and decouple the client, but cannot convert its execution into a one-request-per-cycle memory.
+The engine waits for response transfer before accepting another request, so its initiation interval is greater than one. Queues can absorb bursts in front of it, but cannot turn it into a one-request-per-cycle memory.
 
-The active state and retained response reserve capacity for the only operation in progress. No result overwrites an unconsumed response. A higher-throughput implementation needs reservations for every read in flight, which replaces this single-operation rule.
+No result overwrites an unconsumed response, because the only operation in progress owns the response register. A higher-throughput implementation needs a reservation for every read in flight.
 
-RAM contents are not initialized or reset. Write each location before reading when deterministic results are required. Reset can abandon queued responses, but a write applied to the array remains applied. Both the testbench and software contract need to reflect this distinction.
+RAM contents are not initialized or reset. Write each location before reading when deterministic results are required. Reset can abandon queued responses, but a write applied to the array remains applied.
 
 ### Connecting request and response queues
 
@@ -500,7 +493,7 @@ Suppose a depth-two response FIFO already holds two results and the client deass
 
 : Events during congestion in the queued subsystem {#tbl-pipelines-events-during-congestion-queued}
 
-No item is deleted to recover space. The source retains its unaccepted request. Since the FIFO conservatively refuses input while full, the retained service response cannot transfer on the first edge popping a full response FIFO. Capacity becomes visible the next cycle. This documented tradeoff explains the recovery bubble.
+No item is deleted to recover space. Since the FIFO conservatively refuses input while full, the retained service response cannot transfer on the first edge popping a full response FIFO. Capacity becomes visible the next cycle, which is the recovery bubble.
 
 ### Extending to multiple active reads
 
@@ -516,11 +509,7 @@ Starting multiple reads while retaining only one `rsp_id` register is incorrect.
 
 Wally's External Bus Unit combines instruction and load/store traffic for AHB. In the inspected implementation, LSU traffic has priority, and saved instruction address-phase context is restored when arbitration requires it [@cvwEbu]. These mechanisms preserve phase ownership under contention.
 
-Ask who owns a pending instruction access, where its context is saved, and which readiness indication permits progress. Wally does not use the queued-memory example above. Its AHB signals and cache-bus controllers need their own protocol interpretation and cannot simply be relabelled as FIFO signals.
-
-Inspect `src/ebu/ebu.sv` and its controller-input instances. Trace simultaneous instruction/data requests, identify the saved address/control fields, and record the save/restore conditions. Pin a repository revision in experiment reports because implementation details can change.
-
-The textbook's synchronous-memory pipeline changes address availability of results to the processor [@harrisRiscvSoc]. This chapter supplies the complementary view of storage, ownership and completion across transport paths.
+Inspect `src/ebu/ebu.sv` and its controller-input instances. Trace simultaneous instruction/data requests, identify the saved address/control fields, and record the save/restore conditions. Wally does not use the queued-memory example above: its AHB signals and cache-bus controllers need their own protocol interpretation.
 
 ## The accelerator at this stage: one more register {#sec-accelerator-registered-product}
 
@@ -619,17 +608,17 @@ Because synchronized pointers are old, full may remain asserted after a read fre
 
 The FIFO supplies two release pipelines, one per clock. A low `arst_n` asynchronously clears both pipelines, pointers, synchronizer stages and flags. Raising `arst_n` allows each local pipeline to release only after two edges of its own clock. A stopped clock leaves its domain in reset. Ready/valid outputs are gated by the corresponding local release.
 
-The common reset starts a new **empty epoch**. It does not reset every array word or preserve unread items. The testbench flushes its expected queue on that event and counts discarded words separately. Data left in the physical array stays invalid until new writes publish ownership. Clearing memory would only add reset fanout, and it would not fix a faulty pointer or reset protocol.
+The common reset starts a new **empty epoch**. It does not reset every array word or preserve unread items: data left in the physical array stays invalid until new writes publish ownership. The testbench flushes its expected queue on that event and counts discarded words separately.
 
 A writer may fill the FIFO while the reader clock remains stopped after common reset; the reader starts later and observes the published pointer. Conversely, a reader that releases first remains empty while the writer is stopped. Neither case licenses resetting only one pointer while the other side keeps its previous state. Independent warm resets need an additional quiesce/rejoin or epoch-exchange protocol, including treatment of in-flight traffic.
 
-External producers and consumers must participate in the reset contract. A FIFO cannot undo a transfer already accepted by a peripheral, or repair an AXI transaction whose remaining beats were discarded. Minimum reset pulse widths, reset-tree skew and recovery/removal still require implementation review. The local release circuit is one piece of the reset network, and qualifying the whole distribution is a separate task.
+External producers and consumers must participate in the reset contract. A FIFO cannot undo a transfer already accepted by a peripheral, or repair an AXI transaction whose remaining beats were discarded. Minimum reset pulse widths, reset-tree skew and recovery/removal still require implementation review.
 
 ### The data array and Gray routes still need physical contracts
 
 The teaching array has one write-clocked port and a combinational read at the current read address. This fall-through interface presents a head word while `r_valid` is high, then moves to the next word after acceptance. The writer cannot overwrite that slot until the returned read pointer grants ownership. The output must remain stable during backpressure.
 
-This is suitable for studying small register/LUTRAM-style storage. It should not be expected to infer synchronous-read FPGA block RAM or a characterized ASIC SRAM portably. Adding a read register changes when data exists: adapt prefetch, output-valid state and capacity accounting together. Replacing the memory statement while retaining the original valid logic can associate a new valid indication with an old word.
+This suits small register/LUTRAM-style storage. Do not expect it to infer synchronous-read FPGA block RAM or a characterized ASIC SRAM portably. Adding a read register changes when data exists, so adapt prefetch, output-valid state and capacity accounting together.
 
 Gray coding also needs physical bounds. Source transitions separated by one source period can become reordered at the synchronizer input if inter-bit delays are excessive. Review direction-specific maximum delay and bus-skew constraints, with margin against the minimum source period. AMD documents Gray-coded FIFO pointer transfer as a use case for bus-skew constraints [@cdcAmdSkew]. The lab's [XDC template](../../labs/24-async-fifo/constraints/cdc-template.xdc) requires the integrator to bind actual pin collections and budgets.
 
@@ -652,7 +641,7 @@ The recorded [results](../../labs/24-async-fifo/reference/results.json) conserve
 
 : Checked outcomes of the asynchronous FIFO experiment {#tbl-pipelines-checked-outcomes-asynchronous-fifo}
 
-For a short design review, explain the three-bit full target, one conservative flag delay and one reset-discarded word. Then propose a synchronous-memory adapter or a packet-level reset policy and identify the new tests it needs. Keep the original regression passing before you claim the extension. The compact auditor checks recorded sources, transcripts and generic netlists without rerunning tools, so its verdict covers these digital checks and stops short of physical CDC/RDC qualification.
+For a short design review, explain the three-bit full target, one conservative flag delay and one reset-discarded word. Then propose a synchronous-memory adapter or a packet-level reset policy and identify the new tests it needs. The compact auditor checks recorded sources, transcripts and generic netlists without rerunning tools.
 
 ## Hands-on Experiments {#pipelines-hands-on-experiments}
 
@@ -668,9 +657,9 @@ verilator --binary --timing --assert -Wall -Wno-DECLFILENAME \
 ./obj_dir/Vtb_transport
 ```
 
-This requires Verilator, a C++ compiler and build prerequisites. `-Wno-DECLFILENAME` permits the three module names to share `transport.sv`; other warnings should be investigated. On Windows, use the Linux environment introduced in the simulation chapter. Record tool versions, parameters, random seed and source revision. The testbench is developed in these exercises; it is not a fourth complete module provided above.
+This requires Verilator, a C++ compiler and build prerequisites. `-Wno-DECLFILENAME` permits the three module names to share `transport.sv`; investigate other warnings. On Windows, use the Linux environment introduced in the simulation chapter. You develop the testbench in these exercises; record tool versions, parameters, random seed and source revision.
 
-Hold reset through active edges and deassert away from them. Write every RAM word with full byte enables and consume all acknowledgements before testing reads. Deterministic initialization is part of a reproducible experiment.
+Hold reset through active edges and deassert away from them. Write every RAM word with full byte enables and consume all acknowledgements before testing reads.
 
 ### Experiment 1: FIFO conservation and ordering
 
@@ -723,7 +712,7 @@ Compare depths two, four and eight under short bursts, a continuous source and p
 
 : Measurements of the latency and throughput experiment {#tbl-pipelines-measurements-latency-throughput-experiment}
 
-Larger queues reduce burst-source waiting without necessarily improving saturated execution rate. They can increase queueing latency. Explain results using the serial initiation interval; more entries do not always improve performance.
+Larger queues reduce burst-source waiting without necessarily improving saturated execution rate, and they can increase queueing latency. Explain results using the serial initiation interval.
 
 Include drain time or identify a steady-state window. During filling, input rate exceeds output rate because work accumulates. During draining, output rate can exceed input rate. Both obey conservation.
 
@@ -748,8 +737,6 @@ Replace the serial engine with a fixed-latency read pipeline. Start read-only, w
 Let the target accept each cycle when reservations permit it. Pause the response consumer with several reads in flight. Every result already committed must fit before new acceptance stops.
 
 Measure the outstanding capacity needed to sustain the chosen latency. Then introduce variable completion times and an outstanding table. Compare ordered observation with tag-directed reordered delivery. Add writes only after specifying their ordering and side-effect semantics.
-
-The improvement comes from execution overlap, and request storage alone does not deliver it. New costs include context storage, reservations and stronger correspondence checking.
 
 ### Assertions and progress assumptions
 
@@ -788,12 +775,8 @@ You now have both kinds of pipeline: the one that carries instructions (@sec-cor
 
 ## Key ideas {#review-pipelines-ideas .unnumbered .unlisted}
 
-- Buffers separate acceptance, ownership and completion.
+- Buffers separate acceptance, ownership and completion: accepting a request is not completing its side effect.
 - Backpressure must preserve data and transaction ordering.
-
-## What you should now be able to explain {#review-pipelines-explain .unnumbered .unlisted}
-
-Explain the difference between accepting a request and completing its side effect, including what remains owned during a stall.
 
 ## Common mistakes {#review-pipelines-mistakes .unnumbered .unlisted}
 
@@ -810,7 +793,3 @@ Use a transport-lab stall trace to account for every accepted request and return
 ::: {.callout-note title="Wally Connection" icon=false}
 In [src/ebu/ahbinterface.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/ebu/ahbinterface.sv) and [src/ebu/buscachefsm.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/ebu/buscachefsm.sv), HREADY governs AHB progress. Map the generic acceptance/stability idea onto those phases rather than rename AHB as ready/valid.
 :::
-
-## Further reading {#review-pipelines-reading .unnumbered .unlisted}
-
-Continue with @sec-buses-interrupts and @sec-memories-caches. Follow the chapter sources [@harrisRiscvSoc; @laforestHandshake].

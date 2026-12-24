@@ -227,12 +227,13 @@ chapter" wording follow it.
 
 Apply while editing each chapter, not as separate passes.
 
-**Progress.** Part I is trimmed for R5, C4, C5, C7 and C8: from 15,905 to about 14,000
-prose words (12%), counted without code, tables or link targets. Clocking is
-below its 4,000-word target. The review block there keeps key ideas, common mistakes,
-try it yourself and the Wally connection. No activity, table or figure was removed;
-one code excerpt that repeated the clock-enable example was. C1, C2, C3 and C6 are not applied yet
-in Part I, and no item is closed until every part is done.
+**Progress.** Parts I and II are trimmed for R5, C4, C5, C7 and C8. Counts are prose
+words, without code, tables or link targets: Part I from 15,905 to about 14,000 (12%),
+with clocking below its 4,000-word target; Part II from 12,285 to about 11,450 (7%). The
+review block keeps key ideas, common mistakes, try it yourself and the Wally connection.
+No activity, table or figure was removed; one code excerpt that repeated the clock-enable
+example was. C1, C2, C3 and C6 are not applied yet in these parts, and no item is closed
+until every part is done.
 
 - [ ] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
   Spike/Sail, Yosys, nextpnr, OpenROAD, LibreLane, PMU and debug, which begin with

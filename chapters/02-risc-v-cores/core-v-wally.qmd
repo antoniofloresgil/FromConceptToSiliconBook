@@ -1,8 +1,8 @@
 # CORE-V Wally: From a Pipelined Core to a SoC {#sec-core-v-wally}
 
-CORE-V Wally is a configurable, five-stage RISC-V processor written in SystemVerilog. It is a useful teaching and research core because the RTL makes the connection between an ISA instruction and its datapath/control implementation visible. This chapter follows the simplified pipelined processor developed in Chapter 7 of *RISC-V System-on-Chip Design* [@harrisRiscvSoc].
+CORE-V Wally is a configurable, five-stage RISC-V processor written in SystemVerilog. Its RTL makes the connection between an ISA instruction and its datapath and control visible. This chapter follows the simplified pipelined processor developed in Chapter 7 of *RISC-V System-on-Chip Design* [@harrisRiscvSoc].
 
-The first part deliberately studies a simplified processor. It implements the ordinary instruction path and the improvements required by synchronous memories, but it **does not include interrupt handling, traps, exceptions, CSR control, virtual memory, or privileged modes**. The second part connects that model to a concrete, fuller Wally SoC configuration. It introduces the missing blocks through three end-to-end journeys before the following chapters develop their protocols and implementations in detail. The omissions belong to the teaching model, not to the configurable Wally project.
+The first part studies a simplified processor: the ordinary instruction path and the improvements required by synchronous memories. It **does not include interrupt handling, traps, exceptions, CSR control, virtual memory, or privileged modes**. The second part connects that model to a concrete, fuller Wally SoC configuration through three end-to-end journeys. The omissions belong to the teaching model, not to the configurable Wally project.
 
 ## From a Single-Cycle Datapath to a Pipeline
 
@@ -10,7 +10,7 @@ The first part deliberately studies a simplified processor. It implements the or
 
 Use @fig-component-language as the reading key: containment denotes ownership, a solid arrow carries the stated request or data, and a dashed arrow denotes the stated control or dependency. The symbols describe structure only: they carry no claim about cache coherence or measured implementation status.
 
-A single-cycle processor completes fetch, decode, register read, ALU operation, memory access and register writeback in one clock period. Its simplicity is attractive, but the period must accommodate the slowest instruction: instruction memory, register file, ALU, data memory and writeback. Most instructions leave part of that long period unused.
+A single-cycle processor must fit its slowest instruction into one clock period (@sec-microarchitecture), and most instructions leave part of that period unused.
 
 Pipelining divides the work into stages separated by registers. Once filled, the pipeline can retire approximately one instruction per cycle even though each instruction takes several cycles to traverse the machine. The latency of an instruction and the throughput of the processor are therefore different quantities.
 
@@ -42,7 +42,7 @@ Read @fig-wally-pipeline-synchronous from top to bottom, one clock edge at a tim
 
 The comparison flags pass through the controller, which combines them with the branch and jump controls to form `PCSrcE`; the figure draws that path as one dashed line. The selector called `Fwd A` or `Fwd B` picks the register value, `ResultW` or the Memory-stage result. The RTL files behind the figure are listed under @sec-wally-hierarchy-map.
 
-The picture should be read as a timing contract. An instruction enters Fetch with a PC. It crosses each vertical stage boundary only when the corresponding pipeline register enables it. Values displayed in later stages belong to older instructions; several instructions are active at once. In a waveform, always identify an instruction by its pipeline register and program counter rather than by a signal name alone.
+Read the picture as a timing contract. An instruction crosses a stage boundary only when the corresponding pipeline register enables it, and values in later stages belong to older instructions. In a waveform, always identify an instruction by its pipeline register and program counter rather than by a signal name alone.
 
 ### Fetch and synchronous instruction memory
 
@@ -54,7 +54,7 @@ This change has architectural consequences. Branch targets, sequential PC genera
 
 Decode extracts `rs1`, `rs2`, `rd`, opcode/funct fields and immediate format. The register file produces source values, and control logic classifies the instruction: ALU operation, branch, load, store, register write and result source. In the simplified chapter model, illegal instructions and privileged instructions are outside the scope; supported encodings must nevertheless have unambiguous control values.
 
-The immediate generator is an important boundary. I-, S-, B-, U- and J-type encodings distribute immediate bits differently. Construct the immediate once in Decode, sign-extend it to XLEN and pipeline the result. Recreating different immediate forms later in the pipeline makes forwarding and verification harder.
+Construct the immediate once in Decode, sign-extend it to XLEN and pipeline the result. Recreating different immediate forms later in the pipeline makes forwarding and verification harder.
 
 ### Execute
 
@@ -87,20 +87,20 @@ A stall holds selected pipeline registers and prevents side effects from being d
 
 The privileged state, Sv32 translation and precise page faults omitted here are developed in @sec-privileged-mmu. Its executable example requires a full core/reference model with the selected privileged capabilities.
 
-The full CORE-V Wally project contains many optional and privileged capabilities. This pedagogical core excludes them intentionally:
+The full CORE-V Wally project contains many optional and privileged capabilities. This teaching core leaves out:
 
 - **Interrupts and traps:** no asynchronous interrupt sampling, trap vector, `mepc`/`mcause` state or return instruction.
 - **Exceptions:** no misaligned-access, page-fault, illegal-instruction or access-fault trap path.
 - **Privileged architecture:** no machine/supervisor/user modes, CSRs, PMP, MMU, page-table walker or delegation.
 - **Complex memory system:** no cache coherence, external-bus retries, virtual addressing or DMA policy.
 
-These features are left out because they are important enough to deserve their own step: the pipeline is easier to understand first through ordinary integer instructions and synchronous-memory timing. Adding a trap path later is a controlled extension: it must stop younger instructions, preserve the faulting PC/cause, redirect Fetch to a vector and guarantee precise architectural state.
+Adding a trap path later is a controlled extension: it must stop younger instructions, preserve the faulting PC/cause, redirect Fetch to a vector and guarantee precise architectural state.
 
 ## Implementation Guide for the Simplified Pipeline
 
 Implement the simplified design as small modules with explicit interfaces: `ifu`, `decoder`, `regfile`, `alu`, `hazard`, instruction memory and data memory. Keep the stage registers in the top-level pipeline or in named stage modules so waveforms retain architectural meaning.
 
-For FPGA targets, infer synchronous block RAM deliberately. Initialize instruction memory from a reproducible file and register addresses/read data according to the selected RAM template. Use a single clock-enable policy, and keep LUT logic out of the clock path. The clocking-and-timing chapter explains why register enables are safer and easier to analyze.
+For FPGA targets, infer synchronous block RAM deliberately. Initialize instruction memory from a reproducible file and register addresses/read data according to the selected RAM template. Use a single clock-enable policy, and keep LUT logic out of the clock path (@sec-clocking-timing).
 
 Test in this order:
 
@@ -116,7 +116,7 @@ Record cycle-by-cycle expectations for at least one short program. A correct fin
 
 The simplified pipeline answers how ordinary instructions overlap. A complete SoC must also explain how instructions reach physical storage, how devices produce effects, how events interrupt execution and how firmware establishes an execution environment. The core still has a pipeline, but correctness now spans several independently stateful blocks.
 
-This section is an orientation map rather than another bus or cache tutorial. Its main textbook references are Section 2.8, Figure 2.13 and the privileged, memory and peripheral discussions in Chapters 8–13 and 20 [@harrisRiscvSoc]. The [memory chapter](../04-soc-architecture/memories-caches.qmd), [bus and interrupt chapter](../04-soc-architecture/buses-interrupts.qmd) and [peripheral chapter](../04-soc-architecture/peripherals.qmd) provide the detailed follow-up.
+This section is an orientation map. Its main textbook references are Section 2.8, Figure 2.13 and the privileged, memory and peripheral discussions in Chapters 8–13 and 20 [@harrisRiscvSoc]. The [memory](../04-soc-architecture/memories-caches.qmd), [bus and interrupt](../04-soc-architecture/buses-interrupts.qmd) and [peripheral](../04-soc-architecture/peripherals.qmd) chapters develop the details.
 
 ### Fix one configuration before following signals
 
@@ -142,7 +142,7 @@ The configuration name is a directory label, not a complete manifest of every op
 
 `config/shared/config-shared.vh` derives additional fields, including the physical-address width. RV32 has a 32-bit integer width but this Wally configuration derives a 34-bit physical-address width. Internal addresses keep their full width, even though the program only sees 32-bit registers.
 
-This baseline permits following cache misses, MMIO and interrupts in one configuration. Whether a particular FPGA has enough resources, or whether an operating-system image boots, depends on further platform work. The [FPGA SoC chapter](../05-fpga-implementation/fpga-soc.qmd) selects a different wrapper, memory implementation and configuration for its target.
+Whether a particular FPGA has enough resources for this configuration, or whether an operating-system image boots, depends on further platform work. The [FPGA SoC chapter](../05-fpga-implementation/fpga-soc.qmd) selects a different wrapper, memory implementation and configuration for its target.
 
 ### Read the hierarchy as a functional map {#sec-wally-hierarchy-map}
 
@@ -154,7 +154,7 @@ This baseline permits following cache misses, MMIO and interrupts in one configu
 
 Read @fig-wally-soc-overview from the core through the transport interface to the uncore. Nested frames describe ownership; dashed return paths identify events rather than another processor pipeline.
 
-The repository diagram provides a complementary stage-oriented view [@cvwRepositoryDiagram]. The new SVG reorganizes those functions for system integration. In particular, it separates outward requests from inward events: a peripheral write and an interrupt are not two directions of one bus transaction.
+The repository diagram provides a complementary stage-oriented view [@cvwRepositoryDiagram]. The figure here separates outward requests from inward events: a peripheral write and an interrupt are not two directions of one bus transaction.
 
 | RTL location at the selected revision | Responsibility | First question to ask |
 |---|---|---|
@@ -215,7 +215,7 @@ Record four different milestones: reset release, first valid instruction, first 
 
 Consider a machine-mode `lw x5, 0(x10)` with `x10=0x80002000`, a valid aligned address in RAM. Assume the relevant D-cache line is absent, the memory image contains known data, and no protection policy forbids the access. This address is illustrative; place test data there deliberately.
 
-**Instruction ownership.** Decode reads the base operand and reconstructs the displacement. Execute computes the effective byte address. The load keeps its destination register and instruction context while the memory system works. A request with no saved destination/validity context cannot produce a trustworthy writeback.
+**Instruction ownership.** Decode reads the base operand and reconstructs the displacement. Execute computes the effective byte address. The load keeps its destination register and instruction context while the memory system works.
 
 **Access checking.** LSU determines the effective privilege and applies the applicable translation, protection and physical-attribute rules. In the ordinary machine-mode case with `MPRV` clear, address translation is not invoked merely because `SV32_SUPPORTED=1`. Effective privilege and PMP configuration still need review. For a later supervisor-mode experiment, a TLB miss and page-table walk form another path before the physical request.
 
@@ -225,7 +225,7 @@ Consider a machine-mode `lw x5, 0(x10)` with `x10=0x80002000`, a valid aligned a
 
 **Bus service.** The cache's bus-side request reaches EBU, which arbitrates instruction and load/store traffic. The selected request crosses the AHB interface to uncore address decoding and RAM response selection. Save/restore logic and data-phase ownership prevent an IFU request from receiving an LSU response. The bus chapter develops these details [@cvwEbu; @cvwUncore].
 
-**Completion.** Returned data populate the line under the cache controller's validity rules. The requested word is selected and returned to the load path. Only the associated valid instruction can write `x5`. A dependent instruction waits or uses an eligible forwarding path; it cannot consume a guessed value during refill.
+**Completion.** Returned data populate the line under the cache controller's validity rules. The requested word is selected and returned to the load path. Only the associated valid instruction can write `x5`; a dependent instruction waits or uses an eligible forwarding path.
 
 | Observation | What it establishes | What it does not establish |
 |---|---|---|
@@ -292,7 +292,7 @@ For a UART or GPIO event, the peripheral's interrupt output feeds a PLIC source.
 
 The handler reads the claim register to identify a source, services the device and writes completion. Claiming and clearing the device condition are different steps, and completing without servicing a persistent condition leads to repeated interrupts. Keep the returned claim ID, because not every machine external interrupt comes from the UART.
 
-This contrasts with the timer path: a timer handler reprograms CLINT compare state and does not issue a PLIC claim/complete transaction. The common part is precise trap entry, software context handling and architectural return. The peripheral-specific part is how the pending condition is serviced.
+A timer handler, by contrast, reprograms CLINT compare state and issues no PLIC claim or completion. Precise trap entry, software context handling and architectural return are common to both.
 
 ### Compare the three paths side by side
 
@@ -302,21 +302,19 @@ Compare the instruction-fetch, load-miss and interrupt journeys in @fig-wally-so
 
 A RAM load consumes a returned value. A device write commits a side effect. An interrupt preserves foreground execution while transferring control to service code. All three can stall or require bus activity, but their correctness conditions differ.
 
-When integrating a new peripheral, write both its transaction contract and its event contract. When changing a cache, verify both data correspondence and the impact on instruction/handler service time. When changing privilege logic, verify architectural state as well as request conservation.
-
 ### Reading the source without losing the configuration
 
 Follow one path at a time. First read configuration fields, then the top-level connection, then the instantiated modules. Record instance names at the pinned revision instead of hard-coding an internal waveform path copied from another build.
 
 For the RAM experiment, follow LSU into its cache and bus interfaces, then EBU and the uncore RAM response. For GPIO, follow address selection through the bridge to the APB target. For interrupts, begin with the source and top-level interrupt wire, then follow privileged qualification, trap state and fetch redirect.
 
-A useful trace table contains instruction PC, instruction validity, request acceptance, target selection, completion, side effect and retirement/trap event. Some entries belong to different clock edges. Trying to force them all into one row labelled Memory stage hides the system behavior this section is intended to expose.
+A useful trace table contains instruction PC, instruction validity, request acceptance, target selection, completion, side effect and retirement/trap event. Some entries belong to different clock edges, so do not force them into one row labelled Memory stage.
 
-The repository's declared RTL license is Solderpad Hardware License 2.1, with the stated Apache 2.0 option [@cvwLicense]. That declaration is not a license for the publisher's PDF. The new overview is an original vector layout with its technical sources identified in the caption and SVG metadata; it is not presented as a newly relicensed extraction of a textbook page.
+The repository's declared RTL license is Solderpad Hardware License 2.1, with the stated Apache 2.0 option [@cvwLicense].
 
 ## Verification scope of this teaching core
 
-Use @sec-verification-methodology to separate pipeline control, numerical/ISA behavior and full privileged-SoC claims. For the simplified core here, test hazards, forwarding, synchronous-memory latency, stalled requests, redirects and suppression of wrong-path stores against the implemented ISA subset. Interrupt, trap and privileged machinery is deliberately omitted, so a passing teaching-core test says nothing about those features. The separate executable project's real Wally firmware platform verifies its specific AXI/DMA/interrupt scenarios. Neither experiment qualifies every Wally configuration, architecturally or microarchitecturally. A retirement comparator and broader feature/coverage plan remain explicit integration work.
+Test hazards, forwarding, synchronous-memory latency, stalled requests, redirects and suppression of wrong-path stores against the implemented ISA subset, following @sec-verification-methodology. A passing teaching-core test does not cover the omitted interrupt, trap and privileged machinery. The separate executable project runs firmware on a real Wally platform and verifies its specific AXI/DMA/interrupt scenarios. Neither experiment qualifies every Wally configuration.
 
 ## Where Wally Sits Among Open Cores
 
@@ -366,9 +364,9 @@ The choice has a price that shows for short vectors, where setting up the job ca
 4. [Core option · P3 · C2](../../learning-paths.qmd#sec-path-labels){#act-core-v-wally-08 .learning-activity} — **Timer interrupt and resumption.** Use an established trap-entry wrapper, a foreground signature loop and a handler that advances the deadline. Compare pending-with-enables-clear against enabled service. Record entry cause, return PC and preservation of foreground state; separately measure handler latency.
 5. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-core-v-wally-09 .learning-activity} — **PLIC contrast.** Enable one documented device source, then two. Verify claim IDs, device service and completion rather than identifying sources only from `mcause`. Explain the differences from the CLINT timer exercise.
 
-Each report should include the RTL revision, selected configuration, loader/firmware convention, minimal disassembly, annotated waveforms and pass/fail criteria. These are integration exercises; reading the diagrams alone does not validate a board or operating-system configuration.
+Each report should include the RTL revision, selected configuration, loader/firmware convention, minimal disassembly, annotated waveforms and pass/fail criteria.
 
-The simplified pipeline establishes instruction timing and hazards. The complete-SoC view adds memory ownership, device effects and privileged redirection. Both depend on something this chapter took for granted: that a value can wait for a busy neighbour without being lost or repeated. The next chapter builds that mechanism.
+Both views of Wally depend on something this chapter took for granted: that a value can wait for a busy neighbour without being lost or repeated. The next chapter builds that mechanism.
 
 <!-- chapter-review:core-v-wally -->
 
@@ -376,10 +374,6 @@ The simplified pipeline establishes instruction timing and hazards. The complete
 
 - Pipeline state and hazard control must preserve architectural behavior.
 - The improved teaching pipeline remains simpler than the complete configurable SoC.
-
-## What you should now be able to explain {#review-core-v-wally-explain .unnumbered .unlisted}
-
-Explain a load-use stall and a redirected fetch, including how synchronous-memory latency changes control timing.
 
 ## Common mistakes {#review-core-v-wally-mistakes .unnumbered .unlisted}
 
@@ -396,7 +390,3 @@ Trace a load followed by a dependent add on the chapter diagram. Mark forwarding
 ::: {.callout-note title="Wally Connection" icon=false}
 Locate fetch, integer execution and load/store integration through [src/wally/wallypipelinedcore.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedcore.sv); compare its control boundaries with [src/hazard/hazard.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/hazard/hazard.sv).
 :::
-
-## Further reading {#review-core-v-wally-reading .unnumbered .unlisted}
-
-Continue with @sec-transport-pipelines and @sec-privileged-mmu. Follow the chapter sources [@harrisRiscvSoc; @cvwBridgeConfig].
