@@ -64,7 +64,7 @@ The `mmu` guide uses the complete files in `examples/privileged-mmu/` and the co
 
 The package provides `labs/Dockerfile`. Build it locally as `from-concept-labs:2026.10`; this name is a local tag, not a published image that students should expect to pull.
 
-The image supplies Python, Icarus, standalone Verilator, Yosys, Clang/LLD, Make, a C++ compiler and cocotb 2.0.1. Ubuntu 24.04 is pinned by its base-image digest. Distribution package versions are resolved when building and recorded by the runner; preserve a built image for a cohort if exact environment reuse is required.
+The image supplies Python, Icarus, standalone Verilator, Yosys, Clang/LLD, Make, a C++ compiler and cocotb 2.0.1. Ubuntu 24.04 is pinned by its base-image digest. Its other packages come from one dated Ubuntu snapshot, so a later build installs the same tool versions; only the certificate packages needed to reach the snapshot are current. The runner records the installed tools. Preserve a built image for a cohort that must work without the snapshot service.
 
 The tested Linux x86-64 baseline passed all nine automatic entries with Python 3.12.3, Icarus 12.0, Verilator 5.020, Yosys 0.33 and cocotb 2.0.1. `labs/validated-environment.json` in the package records its image ID and full tool versions. The deliberate FIFO-loss test also confirms that a design defect produces a failing simulation; it is an expected negative test, kept separate from the passing reference report.
 

@@ -119,16 +119,18 @@ A pin without a rule is still maintained in the file that owns it. The manifest
 states which versions the repository uses; it does not promise that newer
 releases work. See [versioning.md](versioning.md) for the change procedure.
 
-The Ubuntu packages of the laboratory images are not version-pinned: only the
-base image is. `labs/tools/check_environment.py` detects a package that has moved
-away from the validated baseline, and that detection is the accepted control for
-now. If drift appears, escalate in this order. First, point APT at a dated
-Ubuntu snapshot (one manifest value; the base image has no CA certificates, so
-install them from the default archive before switching sources). Second, if a
-course edition must rebuild without the snapshot service or with per-package
-guarantees, hash-lock the packages as the publication environment already does.
-Either changes the image identity, so the laboratories are rerun and the
-validated record updated through that rerun.
+The teaching image (`labs/Dockerfile`) and the images derived from it install their
+Ubuntu packages from one dated snapshot, `ubuntu_snapshot` in the manifest. It was
+adopted on 2026-12-24, after a compiler update in the live archive made
+`labs/tools/check_environment.py` fail. The base image has no CA certificates, so
+`ca-certificates` and `openssl` come from the live archive first and are not pinned.
+The check stays as the control that the installed tools equal the validated
+baseline. The separate boot and FPGA images (`labs/12-boot/Dockerfile`,
+`labs/17-complete-case/Dockerfile.fpga`) and those built on them still use the live
+archive. If a course edition must rebuild without the snapshot service or with
+per-package guarantees, hash-lock the packages as the publication environment
+already does. Changing the snapshot changes the image identity, so the laboratories
+are rerun and the validated record updated through that rerun.
 
 ## Editorial identity
 
