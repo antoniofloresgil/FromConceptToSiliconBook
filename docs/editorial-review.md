@@ -357,9 +357,9 @@ A step is finished when:
   citation moved to the chapter of the standard that supports it.
 - [x] Primary sources added: IEEE 1800 and 1149.1, AMBA APB and AHB, Hill,
   gem5, OpenROAD, Yosys with nextpnr, Sail and Spike.
-- [ ] The FPGA chapter describes DDR3 at `3b30ba6` as unresolved, while the
-  current `main` of the fork documents Linux booting from it. Moving the
-  chapter to a newer revision is the author's decision.
+- [x] The FPGA chapter describes DDR3 at `3b30ba6` as unresolved, while later
+  revisions of the fork document Linux booting from it. **Decided:** the
+  chapter stays at `3b30ba6` and a note points to the later result.
 
 ## 10. Decisions for the author
 

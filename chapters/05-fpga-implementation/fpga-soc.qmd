@@ -232,6 +232,10 @@ That is a useful result in itself. The boot memory is inside the FPGA. With a re
 
 ### Next step, not yet working: external DDR3 memory
 
+::: {.callout-note title="Later revisions" icon=false}
+Later revisions of the fork document Linux booting from DDR3 on this board, with Wally at 12.5 MHz [@cvwLiteDramLinux]. This chapter stays at `3b30ba6`, the revision used throughout the book. The diagnosis below shows how to approach a memory that does not start.
+:::
+
 The remaining piece is the external memory. The branch's documented observation is unusually specific: input clock and PLL behavior are present, while `init_done`, `init_error`, service-CPU SRAM activity and its UART activity remain inactive. The boot ROM contents are present in the generated artifacts. That narrows the first investigation to the service CPU's reset sequencing or internal clock/fetch path, before blaming Wally, the AHB bridge or the DDR3 pins.
 
 This diagnosis suggests a disciplined next experiment:
