@@ -189,7 +189,7 @@ For a software lock, identify who participates. CPU harts can share a lock in co
 
 ### Diagnose ordering without inventing a memory model
 
-Use a small message-passing test to name the failure. With atomic payload and token locations, ask whether seeing the new token while seeing old payload is allowed under the selected language/ISA model. Then test the selected release/acquire mapping using an appropriate formal litmus tool. Record the model file and version: an SC interpreter, the Linux kernel memory model and RVWMO answer different questions.
+Use a small message-passing test to name the failure. With atomic payload and token locations, ask whether seeing the new token while seeing old payload is allowed under the selected language/ISA model. Then test the selected release/acquire mapping using an appropriate formal litmus tool. Record the model file and version: an SC interpreter, the Linux kernel memory model and RVWMO answer different questions [@multicoreLkmm; @multicoreRvwmo], and none of their results carries over directly to a device protocol.
 
 Lab 20 includes an intentionally smaller visibility-event enumerator. It shows stale outcomes when the necessary publication edges are missing, and none when its release/acquire edges are present. It is useful for checking the proposed handoff reasoning, but it is a small checker and leaves herd7 and a complete RVWMO validator to the real tools. The live QEMU program supplies a separate execution of the correct C11 synchronization. Absence of a rare forbidden outcome in repeated emulation does not prove the memory model.
 
@@ -249,8 +249,6 @@ The numerical oracle must remain independent of descriptor/control code. Give si
 
 Organize tests by the edge being challenged. A producer/consumer publication test addresses ordering. A CPU-dirty/DMA-read test addresses visibility outside the coherence domain. A shared-line CPU-writeback/DMA-write test addresses ownership granularity. A two-caller descriptor test addresses serialization. Similar symptoms are no reason to merge these into one “coherence test.”
 
-For a formal memory-model experiment, use an identified litmus language and model, retain all allowed/forbidden outcomes and include a positive witness that the test can exercise useful work. Linux's memory-model tooling documents a kernel-specific environment; the architectural RISC-V model has a different scope [@multicoreLkmm; @multicoreRvwmo]. An LKMM result does not carry over directly to arbitrary userspace C or a device protocol.
-
 For RTL, vary response latency, eviction timing and queue pressure independently. A cache bug that requires an eviction can disappear if every test fits in L1. A probe/response dependency can remain invisible if the harness always accepts responses immediately. Add tests that first create the dangerous state, then force the event that exposes it. Record the minimized transaction trace rather than only a random seed and a timeout.
 
 ### Distinguish deadlock, starvation and slow progress
@@ -267,9 +265,7 @@ For starvation, name the arbiter and eligibility conditions. Round-robin selecti
 
 ### Preserve failures as well as passing regressions
 
-The abstract practice supplies deliberately insufficient mechanisms: fence without cleaning dirty input, local-only cleaning by a non-owner, completion without invalidating a cached result, and a dirty shared-line overwrite. Keep these witnesses beside repaired cases. They show that the experiment distinguishes mechanisms and does not accept every configuration.
-
-Do the same in a coherent RTL subsystem. Disable a required probe acknowledgement in a private fault variant, shrink a response resource incorrectly, or drop an identity bit at a bridge. The test must fail for the intended invariant, not because compilation broke. After repair, repeat the shortest witness and the relevant pressure regression. Formal proofs should retain antecedent/traffic witnesses and distinguish bounded safety from a progress argument under fairness assumptions.
+Lab 20 keeps its insufficient mechanisms beside the repaired cases, which shows that the experiment does not accept every configuration. Do the same in a coherent RTL subsystem. Disable a required probe acknowledgement in a private fault variant, shrink a response resource incorrectly, or drop an identity bit at a bridge. The test must fail for the intended invariant, not because compilation broke. After repair, repeat the shortest witness and the relevant pressure regression. Formal proofs should retain antecedent/traffic witnesses and distinguish bounded safety from a progress argument under fairness assumptions.
 
 ### Measure completion and interference
 
@@ -377,7 +373,7 @@ For a study rather than a new implementation, select an identified coherent subs
 
 Submit a topology/address/domain diagram, an agent capability table, a per-buffer ownership lifecycle, the required ordering edges and a source/configuration manifest. Add boot/affinity evidence where executed, independent numerical checks, one minimized failure and its repair, and an explicit statement of safety/progress/performance limits. Keep emulator, abstract-model, RTL and physical results in separate evidence categories.
 
-The design decision should answer whether a second hart helps the intended workload and which integration cost dominates. It can be reasonable to retain a simpler single-hart system, isolate the accelerator's buffers, add a coherent proxy, or redesign the submission queue. Support that choice with matched evidence and a clearly bounded claim. This chapter's outcome is the ability to integrate and evaluate that platform; it is not a new compulsory multicore implementation project.
+The design decision should answer whether a second hart helps the intended workload and which integration cost dominates. It can be reasonable to retain a simpler single-hart system, isolate the accelerator's buffers, add a coherent proxy, or redesign the submission queue. Support that choice with matched evidence and a clearly bounded claim.
 
 <!-- chapter-review:multicore-integration -->
 
@@ -386,10 +382,6 @@ The design decision should answer whether a second hart helps the intended workl
 - Coherence, ordering and software ownership address different integration obligations.
 - DMA participation, finite response capacity and lifecycle behavior belong in the platform contract.
 - Software emulation, finite models, coherent RTL and physical performance require distinct evidence.
-
-## What you should now be able to explain {#review-multicore-integration-explain .unnumbered .unlisted}
-
-Trace a job from a dirty producer line to device-visible operands, accepted completion, CPU-visible result and safe reuse. Identify each responsible agent and mechanism.
 
 ## Common mistakes {#review-multicore-integration-mistakes .unnumbered .unlisted}
 
@@ -406,7 +398,3 @@ Choose one failed model trace and identify the smallest contract change that rep
 ::: {.callout-note title="Wally Connection" icon=false}
 The pinned course platform is a single-hart integration. Inspect the actual [SoC top](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv), cache, external-bus and interrupt boundaries before proposing replication. Lab 18's uncached DMA pool is a stated single-hart profile; Lab 20's two-CPU QEMU result does not qualify a coherent two-hart Wally SoC.
 :::
-
-## Further reading {#review-multicore-integration-reading .unnumbered .unlisted}
-
-Use the selected TileLink/AMBA specifications, RISC-V ordering/CMO/SBI contracts and platform-matched Linux DMA documentation to review a concrete design. Continue to @sec-architecture-exploration for controlled comparison of feasible configurations; keep correctness and progress obligations as constraints on that exploration.

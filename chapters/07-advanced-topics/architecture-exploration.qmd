@@ -117,7 +117,7 @@ Declare cold or warm state. Resetting statistics does not reset caches, predicto
 
 Use stable 64-bit CSR reads as in @sec-pmu. Sequential snapshots add boundary overhead and are not simultaneous sampling. Empty-window tests can characterize fixed instrumentation costs, but subtracting an unrelated loop does not isolate every effect. Short-window CPI needs particular care.
 
-The current Wally FPGA path does not expose the simulation logger as a hardware PMU service. Counter RTL may remain when configured, and software/event semantics and an observation path still have to be established. Record `COUNTERS`, and keep simulation-only hierarchical observations out of the board tables.
+@sec-pmu explains why the current Wally FPGA build does not expose the simulation logger as a hardware service. Record `COUNTERS`, and keep simulation-only hierarchical observations out of the board tables.
 
 ### Factors, interactions and search
 
@@ -255,7 +255,7 @@ A manifest records factors, reference commit, elaborated parameters, target, too
 
 Keep illegal configurations, failures, timeouts, budget overflow and timing failure. Missing frequency is not zero; requested frequency is not achieved; skipped work is not fast work. Reject incomplete rows instead of plotting defaults.
 
-Raw reports remain evidence; derived tables reference them. Hashes establish identity/freshness, not correct choice of top, ROI, event or corner. Carry scoped claims into selection using @sec-verification-methodology.
+Raw reports remain evidence; derived tables reference them. Hashes establish identity/freshness, not correct choice of top, ROI, event or corner.
 
 ### Normalize by workload, then explain aggregation
 
@@ -301,7 +301,7 @@ Geometric-mean speedups are about 1.000, 1.303 and 1.046. Small-cache dominates 
 
 ![Illustrative design trade-offs, calculated from the supplied teaching CSV. These are invented example values, not measured Wally FPGA results. The frontier uses time, LUT, BRAM and DSP; this projection shows time versus LUT.](../../figures/dse-print-pareto.svg){#fig-dse-illustrative-pareto fig-alt="Base and small-cache are nondominated; large-cache is dominated despite its lower workload cycle counts"}
 
-In @fig-dse-illustrative-pareto, circles identify nondominated examples and squares identify dominated examples. The data are illustrative; the plot is not a Wally measurement.
+In @fig-dse-illustrative-pareto, circles identify nondominated examples and squares identify dominated examples.
 
 The SVG is labelled illustrative. Analysis refuses unmatched binary/input/ROI/target/origin and requested-clock substitution, retains rejected cases, and requires positive qualified frequency. Its schema has one aggregate observation per workload/candidate. Raw repeated trials and physical evidence are separate inputs to a real selection.
 
@@ -413,7 +413,7 @@ Without a board, confirm the candidate with an independent workload in real-Wall
 
 ### Submit a decision, not only plots
 
-The dossier contains objectives/constraints, hypothesis, manifests, ROI/workload contract, verification, raw/derived data, rejected cases, uncertainty, frontier and selection. Connect conclusions to @sec-verification-methodology.
+The dossier contains objectives/constraints, hypothesis, manifests, ROI/workload contract, verification, raw/derived data, rejected cases, uncertainty, frontier and selection.
 
 In the supplied study, four bits/cycle reduces measured ROI cycles relative to two with identical retired work and correct results. Physical cost/timing, broader applications and energy remain separate questions. Retaining the simpler baseline after those checks is as valid as choosing the faster one when the decision follows its stated objective and evidence.
 
@@ -423,10 +423,6 @@ In the supplied study, four bits/cycle reduces measured ROI cycles relative to t
 
 - A design-space choice needs matched workloads, validated behavior and measured cost.
 - Functional models, timing models and hardware support different conclusions.
-
-## What you should now be able to explain {#review-architecture-exploration-explain .unnumbered .unlisted}
-
-Explain a controlled comparison, its region of interest and what missing evidence could overturn its apparent winner.
 
 ## Common mistakes {#review-architecture-exploration-mistakes .unnumbered .unlisted}
 
@@ -443,7 +439,3 @@ Review one existing divider-sweep result. Identify the controlled variable, meas
 ::: {.callout-note title="Wally Connection" icon=false}
 Use [config/rv32gc/config.vh](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/config/rv32gc/config.vh) and [src/wally/wallypipelinedcore.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedcore.sv) to anchor a configuration identity. The course sweep reports actual selected builds separately from illustrative analysis.
 :::
-
-## Further reading {#review-architecture-exploration-reading .unnumbered .unlisted}
-
-Review @sec-pmu and @sec-final-review. Follow the chapter sources [@harrisRiscvSoc; @westeCmosVlsi].

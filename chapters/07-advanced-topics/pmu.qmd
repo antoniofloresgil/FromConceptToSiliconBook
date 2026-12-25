@@ -111,7 +111,7 @@ During simulation, the Wally testbench can hierarchically access `HPMCOUNTER_REG
 
 The current open FPGA/Nexys Video flow does **not** provide that simulation instrumentation to a board user. The testbench hierarchy, sample triggers, counter logger and waveform database are not synthesized; the `fpgaOpenSource` board top neither exports a PMU measurement interface nor captures counter samples for retrieval. As a result, the configured bitstream has no equivalent automatic performance report after synthesis. In this practical sense, Wally performance monitoring is available during simulation but is not available as an observable PMU service in the current synthesized FPGA design.
 
-The counter RTL itself is synthesizable. The CSR counter registers themselves are ordinary sequential hardware and can exist when the selected Wally parameters retain them. The missing pieces are a deliberate FPGA configuration, a documented event-selection ABI and an observation path: software access, a memory-mapped snapshot block, UART transport, debug capture or a trace interface. Separating these statements prevents two errors: claiming that a simulator-only logger is hardware, and claiming that useful hardware counters would require redesigning the whole processor.
+The counter RTL itself is synthesizable. The CSR counter registers themselves are ordinary sequential hardware and can exist when the selected Wally parameters retain them. The missing pieces are a deliberate FPGA configuration, a documented event-selection ABI and an observation path: software access, a memory-mapped snapshot block, UART transport, debug capture or a trace interface.
 
 ### Why the distinction matters
 
@@ -259,7 +259,7 @@ Verify semantics before running a benchmark. A concise test matrix is:
 
 : Directed RTL test cases and their expected result {#tbl-pmu-directed-rtl-test-cases}
 
-Add SystemVerilog assertions for invariants such as “an inhibited counter does not change except on its permitted CSR write” and “a generic counter cannot increment when its selector is zero.” Compare event totals with a reference scoreboard driven from the same defined pipeline events, not from ad hoc waveform observations.
+Add SystemVerilog assertions for invariants such as “an inhibited counter does not change except on its permitted CSR write” and “a generic counter cannot increment when its selector is zero.” Compare event totals with a reference scoreboard driven from the same defined pipeline events, not from ad hoc waveform observations. Numerical agreement with Spike or Sail does not validate these counts.
 
 ### Correlate simulation and FPGA
 
@@ -273,10 +273,6 @@ Run the same bare-metal benchmark in Wally simulation and on the synthesized boa
 
 If numbers differ, first check that the two builds use the same cache, branch-predictor, memory and reset configuration. Then inspect firmware placement and external-memory behavior. A single unrepeatable FPGA result is not a basis for tuning RTL.
 
-### Verify events separately from architectural correctness
-
-The performance methodology in @sec-verification-methodology requires defined event semantics, counter width/overflow, inhibition, privilege access and measurement boundaries. Use a short workload with independently predictable events, including stalls/flushes, and check whether speculative work or retired work is counted. Match configuration and start/stop windows when comparing variants. Spike/Sail numerical agreement does not establish Wally cycle/cache/predictor counts, and simulation-only observation does not prove that synthesized hardware exposes the same PMU interface.
-
 ## Hands-on Experiments {#pmu-hands-on-experiments}
 
 1. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-01 .learning-activity} — Use the existing Wally simulation logger to collect `mcycle`, `minstret`, branch-prediction and cache events around a CoreMark or Embench region. Compute CPI and annotate the event definitions.
@@ -289,18 +285,12 @@ The performance methodology in @sec-verification-methodology requires defined ev
 
 Without a physical FPGA, keep experiments 1–4 and 7 in RTL simulation with self-checking counter/event tests. For experiment 5, run device implementation without programming or analyse instructor-provided baseline/PMU reports as in @sec-no-board; your generic synthesis result is separate evidence. Replace experiment 6 with five repeat runs of the same RTL workload/configuration and recorded seeds/reset/ROI conditions. Report cycle/event min/median/max and explain deterministic equality or modelled wait-state variation. This tests the measurement procedure, not board jitter, achieved frequency or power. The checked divider study in [Lab 11](../../labs/11-dse/README.md) supplies a runnable real-Wally CSR/ROI starting point; a five-counter profile and UART transport remain student implementation work. Submit the counter checks, repeated results and missing physical-correlation plan under the same coursework rubric.
 
-The result is a PMU that is useful at both stages: rich internal evidence during Wally simulation and a smaller, architecturally documented measurement service on actual FPGA hardware.
-
 <!-- chapter-review:pmu -->
 
 ## Key ideas {#review-pmu-ideas .unnumbered .unlisted}
 
 - Performance counters need specified events, control policy and validated measurements.
 - Simulation observation and synthesized counter accessibility are separate evidence.
-
-## What you should now be able to explain {#review-pmu-explain .unnumbered .unlisted}
-
-Explain one counted event, its observation/retirement point and the region of interest used for comparison.
 
 ## Common mistakes {#review-pmu-mistakes .unnumbered .unlisted}
 
@@ -317,7 +307,3 @@ Select a short chapter workload and predict its retired-instruction/event count 
 ::: {.callout-note title="Wally Connection" icon=false}
 Inspect counter CSR implementation in [src/privileged/csrc.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/privileged/csrc.sv) and the selected [config/rv32gc/config.vh](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/config/rv32gc/config.vh). Verify the build/selector behavior before claiming FPGA visibility.
 :::
-
-## Further reading {#review-pmu-reading .unnumbered .unlisted}
-
-Continue with @sec-architecture-exploration and @sec-verification-methodology. Follow the chapter sources [@riscvPrivilegedSpec; @riscvSscofpmf].
