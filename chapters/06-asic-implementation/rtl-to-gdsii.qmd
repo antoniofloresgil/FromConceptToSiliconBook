@@ -1,6 +1,6 @@
 # From SystemVerilog RTL to GDSII {#sec-rtl-gdsii}
 
-## Concepts {#rtl-to-gdsii-concepts}
+## What an ASIC flow must decide {#rtl-to-gdsii-concepts}
 
 An ASIC flow translates a verified hardware description into the geometric layers from which a foundry makes masks and wafers. The source is ordinary **SystemVerilog RTL**: modules, parameters, clock/reset contracts, assertions and a top-level interface. Unlike an FPGA implementation, it must be mapped to the transistors and interconnect layers of one specific manufacturing process.
 
@@ -138,7 +138,7 @@ Google also funded an open-source multi-project-wafer (MPW) initiative with SkyW
 
 Fabrication remains accessible through commercial or institutional routes. In an MPW shuttle, several designs share a wafer and mask cost, making prototypes much cheaper than a dedicated run. SkyWater publishes MPW services and asks prospective customers to discuss the project and current schedule before submitting a design [@skywaterMpw]. A designer must obtain the current foundry or shuttle requirements, complete their pre-checks, deliver the requested GDSII and collateral, then plan packaging, board bring-up and silicon test. The public SKY130 PDK supports learning and prototyping; it does not replace a fabrication agreement or the foundry's acceptance review.
 
-## Implementation {#rtl-to-gdsii-implementation}
+## The same stages in a larger flow {#rtl-to-gdsii-implementation}
 
 []{#ref-rtl-to-gdsii-implementation .reference-destination}
 
@@ -167,6 +167,8 @@ At this point, inspect more than a single worst slack number. Review unconstrain
 Besides DRC and LVS, antenna checks find nets that could damage gate oxide during manufacturing; the flow may insert diodes or require a routing change. @sec-physical-validation covers all three.
 
 The handoff package normally contains the final GDSII, netlist, constraints, reports, checksums, PDK and tool versions, pad-ring and package information, and any waivers with their rationale. A foundry may apply additional proprietary checks before accepting a tapeout.
+
+The route from RTL to a layout file is now visible from end to end. The next chapter looks underneath it: why do cells have the area, delay and power that the tools report?
 
 ## Hands-on Experiments {#rtl-to-gdsii-hands-on-experiments}
 

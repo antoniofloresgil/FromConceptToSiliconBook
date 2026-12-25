@@ -8,7 +8,7 @@ Wally's caches are configurable implementations, not requirements of the RISC-V 
 
 The synchronous RAM and the Python cache model developed here are checked by `python labs/run.py run memory` in the [laboratory package](../../appendices/reproducible-labs.qmd): read-first behavior, byte masks, stalls, and dirty eviction, clean and refill.
 
-## Concepts {#memories-caches-concepts}
+## Why memory needs a hierarchy {#memories-caches-concepts}
 
 ### Memory hierarchy and technology
 
@@ -276,7 +276,7 @@ The limit is per-way capacity, not necessarily total cache capacity. A 4 KiB, tw
 
 `sfence.vma` synchronizes translation-related state; it neither replaces instruction synchronization nor cleans dirty data. This chapter introduces the MMU ideas needed to understand the cache path. @sec-privileged-mmu develops M/S/U modes, delegation, Sv32 page tables, protection and precise faults, with a complete executable supervisor example.
 
-## Implementation {#memories-caches-implementation}
+## Memories and caches in practice {#memories-caches-implementation}
 
 ### A synchronous memory with retained responses
 
@@ -550,6 +550,8 @@ two-way 3 2 0
 Addresses 0x100 and 0x140 conflict in the direct-mapped organization. A dirty eviction saves DEADBEEF before the later refill. With two ways they coexist, so no eviction writeback is needed during this trace; the final clean still exports dirty data. The total number of accesses is five in each case.
 
 The model's writeback count includes both eviction and explicit clean operations. A timing estimator would need to distinguish their service, plus dirty versus clean misses.
+
+A cache can now keep recent data close and return it to memory when it must. Nothing yet stops one program from reading the data of another. That protection is the subject of the next chapter.
 
 ## Hands-on Experiments {#memories-caches-hands-on-experiments}
 

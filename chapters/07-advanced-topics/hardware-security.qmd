@@ -6,7 +6,7 @@ This chapter combines protections developed throughout the book: PMP and the MMU
 
 The chapter follows a threat model through implementation decisions and five experiments. Its references inform the discussion; none certifies the teaching platform [@riscvPrivilegedSpec; @securityOtOverview; @securityNistFirmware; @securitySpectre].
 
-## Concepts {#hardware-security-concepts}
+## What to protect, and from whom {#hardware-security-concepts}
 
 ### Security objectives and the assets they protect
 
@@ -148,7 +148,7 @@ Constant-time design means independence from secret data for the chosen observat
 
 Random delays can make observation noisier without removing correlation. Cache partitioning can remove a particular sharing path without addressing power leakage. Restricting timers can change measurement difficulty without preventing an adversary from using another observable completion signal. Connect each countermeasure to a stated channel and capability model.
 
-The PMU chapter is relevant here: counters and cycle timers are valuable for measurement, but their privilege policy can affect what untrusted software observes. Removing PMU access, on its own, does not prove a design secure. Conversely, a simulation-only counter does not mean an FPGA user can perform the same timing measurement.
+The PMU chapter is relevant here: counters and cycle timers are valuable for measurement, but their privilege policy can affect what untrusted software observes. Removing PMU access closes one source of information among several. Conversely, a simulation-only counter does not mean an FPGA user can perform the same timing measurement.
 
 ### Speculative execution and transient effects
 
@@ -182,7 +182,7 @@ OpenTitan's AES and key-manager documentation illustrates hardware responsibilit
 
 An AXI crypto block has the same descriptor, DMA and reset obligations as the arithmetic accelerator, plus confidentiality of keys and intermediate state. Returning diagnostic registers or leaving key shares visible through scan can defeat an otherwise correct cipher. Completion/error timing and fault responses can also become observations. Use established cryptographic implementations and separately qualify their integration; writing an educational cipher does not produce a production cryptographic core.
 
-## Implementation {#hardware-security-implementation}
+## Protecting the Wally platform {#hardware-security-implementation}
 
 ### A security architecture for the Wally platform
 

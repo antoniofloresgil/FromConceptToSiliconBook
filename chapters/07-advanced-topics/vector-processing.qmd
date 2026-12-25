@@ -6,7 +6,7 @@ This chapter introduces the ratified **V extension, version 1.0**, then follows 
 
 The reference is the vector specification [@riscvVectorSpec]. Toolchain and calling-convention details are checked separately: instruction support, C intrinsics and the ABI are related but distinct interfaces [@rvvLlvmUsage; @rvvGccIntrinsics; @rvvCallingConvention].
 
-## Concepts {#vector-processing-concepts}
+## One instruction, many elements {#vector-processing-concepts}
 
 []{#ref-vector-processing-concepts .reference-destination}
 
@@ -54,7 +54,7 @@ For VLEN = 128, SEW = 16 and LMUL = 1, VLMAX is eight. Changing SEW to 32 with t
 
 ### Register file, grouping and effective grouping {#register-file-grouping-and-effective-grouping}
 
-RVV has architectural registers `v0`–`v31`. Their raw payload capacity is `32 × VLEN` bits, before metadata and any implementation-specific organization. At VLEN = 256 this is 1024 bytes of architectural data per hart. It says nothing about the number of read ports, physical banks or execution pipelines.
+RVV has architectural registers `v0`–`v31`. Their raw payload capacity is `32 × VLEN` bits, before metadata and any implementation-specific organization. At VLEN = 256 this is 1024 bytes of architectural data per hart. Read ports, physical banks and execution pipelines are separate design choices.
 
 An integer LMUL groups registers into a larger operand. A group of two beginning at `v8` uses `v8` and `v9`; a group of four beginning at `v8` uses `v8`–`v11`. Group starts must obey alignment restrictions. Increasing LMUL gives more elements per instruction but fewer simultaneously available groups, potentially increasing register pressure and spills.
 
@@ -66,7 +66,7 @@ Mixed-width instructions also have an **effective LMUL**, EMUL. If an operand's 
 
 ![Original separation of RVV architectural register grouping and a possible banked implementation. With VLEN=128, e16/m2 groups v8 and v9 into sixteen element positions. The four banks below are an illustrative implementation choice, not a Wally vector unit or a required RVV organization.](../../figures/architecture-rvv-registers.svg){#fig-rvv-register-organization fig-alt="Registers v8 and v9 group into sixteen 16-bit elements, while a separate conceptual physical view shows four banks feeding operand routing and execution" width=100%}
 
-The two views in @fig-rvv-register-organization answer different questions. LMUL determines which architectural names an operand occupies; banking determines how an implementation supplies and accepts slices. Element positions beyond the selected `vl`, and masked positions, still follow the tail and mask policies discussed below. Group capacity alone says nothing about throughput.
+The two views in @fig-rvv-register-organization answer different questions. LMUL determines which architectural names an operand occupies; banking determines how an implementation supplies and accepts slices. Element positions beyond the selected `vl`, and masked positions, still follow the tail and mask policies discussed below. Throughput depends on the execution pipelines as well as on group capacity.
 
 `vtype` selects SEW, LMUL and inactive-element policies. `vsetvli` takes an AVL from an integer register and writes the chosen `vl` to an integer destination:
 
@@ -152,7 +152,7 @@ Each signed 16-bit product fits in signed 32-bit storage, but the sum need not. 
 
 For floating-point kernels, mathematical equality does not automatically imply identical bits. An unordered reduction may reassociate additions; fused multiply-add also changes rounding relative to separate multiply and add. State whether the application requires bitwise identity, a defined ordered operation, or an error tolerance. Fixed-point saturation and rounding similarly require their own contract. The integer practice avoids those ambiguities and provides an exact oracle.
 
-## Implementation {#vector-processing-implementation}
+## A vector dot product, and what it needs {#vector-processing-implementation}
 
 ### A dot product that preserves vector length
 
@@ -197,7 +197,7 @@ The functions use the standard calling convention: arguments and scalar results 
 
 Vector instructions require permitted architectural vector state. The bare-metal startup enables `mstatus.VS`, clears `vstart` and installs a diagnostic trap handler. Disabling interrupts and using one hart avoids a context-switch exercise; it does not solve general preemption.
 
-A Linux application depends on a vector-capable CPU, kernel support and process policy. The kernel must preserve the applicable vector registers and CSRs across scheduling and signals. The Linux vector documentation describes userspace control of vector use; a firmware banner alone says nothing about a usable process environment [@rvvLinuxState].
+A Linux application depends on a vector-capable CPU, kernel support and process policy. The kernel must preserve the applicable vector registers and CSRs across scheduling and signals. The Linux vector documentation describes userspace control of vector use; a firmware banner appears before any of that has been exercised [@rvvLinuxState].
 
 The raw register payload to save grows with VLEN: 512, 1024 and 2048 bytes for VLEN 128, 256 and 512 respectively. A real scheduler also handles metadata and ownership. Consequently, a short vectorized task may save arithmetic time while increasing scheduling/state-management overhead. Measure the workload at its intended execution boundary, because the tight loop alone does not determine total latency.
 

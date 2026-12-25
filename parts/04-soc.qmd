@@ -1,0 +1,9 @@
+# IV. SoC Architecture
+
+**What does a processor need around it before it can do useful work?**
+
+A core on its own can compute, but it has nowhere to keep a large program, no way to hear from the outside world and no protection between one program and another. This part adds what is missing: caches and memories, privilege levels and address translation, buses, interrupts, peripherals, and the software that starts it all.
+
+Most of the difficulty lies in the agreements between the pieces. Two blocks can each be correct and still disagree about who owns a buffer, when a write has taken effect or which address belongs to whom.
+
+**What the accelerator gains.** Rules for sharing memory with the processor, eight registers through which software controls it, and a program that uses it. For the first time it can be compared with software doing the same work. It wins clearly on long vectors and loses on the shortest one.

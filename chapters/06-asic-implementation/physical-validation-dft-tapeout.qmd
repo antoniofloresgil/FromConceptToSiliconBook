@@ -1,6 +1,6 @@
 # Physical Validation, DFT and Preparation for Fabrication {#sec-physical-validation}
 
-## Concepts {#physical-validation-dft-tapeout-concepts}
+## Four checks that answer different questions {#physical-validation-dft-tapeout-concepts}
 
 The OpenROAD and LibreLane chapters explain how a design acquires placement, clock distribution, routes and layout files. This chapter explains how to decide what those files demonstrate, how to make manufactured devices testable, and how to assemble a fabrication submission. The worked context is the same SystemVerilog accumulator, followed by the additional requirements of a Wally-based SoC.
 
@@ -45,7 +45,7 @@ Global power nets deserve particular attention. A cell's supply rails may exist 
 
 ### Extraction, antenna, density and electrical rules
 
-Parasitic extraction produces the resistance and capacitance used to analyze the routed implementation. LVS extraction and RC extraction serve different purposes: a connectivity match says nothing about whether the timing parasitics were generated correctly. Record extraction corners, layer mappings and the relationship between the SPEF net names and the timing netlist.
+Parasitic extraction produces the resistance and capacitance used to analyze the routed implementation. LVS extraction and RC extraction serve different purposes: a connectivity match can coexist with wrong timing parasitics. Record extraction corners, layer mappings and the relationship between the SPEF net names and the timing netlist.
 
 During fabrication, a conductor can collect charge before its eventual final connections exist. An antenna rule limits the exposure of vulnerable gate structures. Repairs can involve a diode, a route change or a connection through another layer, depending on the PDK. Antenna is a manufacturing issue and has nothing to do with radio-frequency transmission. Recheck timing and connectivity after the repair.
 
@@ -67,7 +67,7 @@ Automation should parse the expected checker products and reject missing, incomp
 
 For every check, preserve the input hash, tool version, deck version, scope, status and report path. Use distinct statuses such as passed, failed, not run and not applicable. A waiver records a reviewed exception with its reason and the required acceptance authority. A waiver applies to the instance and layout it reviewed, and a change reopens it.
 
-## Implementation {#physical-validation-dft-tapeout-implementation}
+## From checked layout to tested silicon {#physical-validation-dft-tapeout-implementation}
 
 ### Build a validation record for the accumulator
 

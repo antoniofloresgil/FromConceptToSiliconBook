@@ -2,7 +2,11 @@
 
 []{#ref-verilator .reference-destination}
 
-## Concepts {#verilator-concepts}
+The first test in this chapter applies 14 cycles to a small accumulator, checks every output and prints `PASS`. It prints the same thing for two broken versions of the circuit. One reports an overflow when no addition took place, and the other ignores a valid addition of zero.
+
+The simulator did nothing wrong: it answered exactly the questions it was asked. This chapter builds that test with Verilator, breaks the circuit on purpose, and finds the three questions that were missing.
+
+## From RTL to a program that runs {#verilator-concepts}
 
 ### What Verilator does
 
@@ -40,7 +44,7 @@ The C++ reference uses a wider integer and explicit modulo arithmetic. It checks
 
 ![An illustrative eight-cycle sequence through the accumulator contract: reset beats enable in cycle 1, clear beats enable in cycle 5, and 60000 + 10000 wraps to 4464 with a one-cycle overflow report in cycle 7. The sequence is derived from the contract and is not the vector list of the harness.](../../figures/verilator-accumulator-sequence.svg){#fig-verilator-accumulator-sequence width=100% fig-alt="A table of reset, clear, enable and operand inputs with sum, valid and overflow outputs over eight cycles"}
 
-## Implementation {#verilator-implementation}
+## Build and run the first test {#verilator-implementation}
 
 **Recipe status:** the supplied one-operand RTL/C++ build and 14-cycle check are a **checked recipe** (Verilator 5.020 baseline), and so are the faulty variants and the 17-vector extension in the sections that follow. Installation/source-build choices are **adaptation templates**; width/random-stimulus changes are **exercises**. Keep the stated example working directory, or use the root-level `verilator` lab entry.
 
@@ -244,6 +248,8 @@ Each cycle has three evaluations. First, drive the inputs with the clock low and
 The test avoids checking old values before clocked updates are evaluated. Its reference calculation is independent of the RTL's carry extraction. A mismatch prints actual and expected values and returns a nonzero exit status. The fixed 14-cycle sequence guarantees termination; the RTL does not need `$finish`.
 
 No HDL delay controls are used, so this harness does not require `--timing`. The five-unit increments label waveform phases; they do not model gate delays or establish timing closure.
+
+The accumulator now has a test that can be repeated and that fails when an output is wrong. The experiments show which faults it still lets through, and the next chapter asks whether random values would have found them.
 
 ## Hands-on Experiments {#verilator-hands-on-experiments}
 

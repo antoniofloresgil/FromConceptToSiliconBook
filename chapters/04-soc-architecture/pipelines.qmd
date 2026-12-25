@@ -8,7 +8,7 @@ The discussion connects synchronous-memory timing in Chapter 7 of *RISC-V System
 
 The queues and the delayed-memory engine below are checked by `python labs/run.py run transport` in the [laboratory package](../../appendices/reproducible-labs.qmd), at queue depths 2, 3 and 8, with 500 memory operations and 5,000 FIFO cycles per configuration and a consumer that stays stopped until both queues fill.
 
-## Concepts {#pipelines-concepts}
+## Moving data that may have to wait {#pipelines-concepts}
 
 ### Latency, initiation interval and throughput
 
@@ -264,7 +264,7 @@ A processor branch flush should not turn into indiscriminate deletion of bus tra
 
 Ready/valid here assumes a shared clock. For different clocks, use an asynchronous FIFO (@sec-async-fifo) or another verified crossing scheme. Synchronizing data bits individually can corrupt an item, and synchronizing `valid` and `ready` separately breaks the handshake.
 
-## Implementation {#pipelines-implementation}
+## Building a pipeline that survives congestion {#pipelines-implementation}
 
 ### A FIFO without a backward readiness chain
 
@@ -481,7 +481,7 @@ The service is ordered. A read following a write observes updated bytes, and wri
 
 ### Walking through congestion
 
-Suppose a depth-two response FIFO already holds two results and the client deasserts readiness. A third result remains in the service register. Space on the request side says nothing about the capacity to execute another operation.
+Suppose a depth-two response FIFO already holds two results and the client deasserts readiness. A third result remains in the service register. Space on the request side is therefore different from capacity to execute another operation.
 
 | Event | Request FIFO | Service | Response FIFO |
 |---|---|---|---|
@@ -693,7 +693,7 @@ Set both depths to two. Stop the consumer longer than the path's capacity while 
 
 The response FIFO fills, the service retains one result, the request FIFO fills and source readiness drops. Maximum external outstanding count is five. The source retains its next unaccepted item throughout the stop.
 
-Resume consumption and drain all work. Responses appear once and in order. Apply a timeout only while the environment permits progress; a timeout during deliberately indefinite backpressure says nothing about an internal deadlock.
+Resume consumption and drain all work. Responses appear once and in order. Apply a timeout only while the environment permits progress; a timeout during deliberately indefinite backpressure is not a sign of internal deadlock.
 
 ### Experiment 4: Measure latency and throughput
 

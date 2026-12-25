@@ -4,7 +4,11 @@
 
 []{#ref-bitstream .reference-destination}
 
-## Concepts {#nextpnr-timing-concepts}
+A synthesized netlist says which elements a design needs. It does not say how far apart they are. Two registers that look adjacent in the RTL can end up on opposite sides of the device, and the signal between them has to make the journey within one clock period.
+
+So the question of the last chapter, *does it fit?*, is followed by a harder one: *is it fast enough?* This chapter places and routes the design, finds its slowest path, and uses that path to decide what to change. The accelerator will need that decision before the chapter ends.
+
+## Distance, delay and the slowest path {#nextpnr-timing-concepts}
 
 []{#ref-nextpnr-timing-concepts .reference-destination}
 
@@ -60,7 +64,7 @@ For a same-clock register-to-register path, the available time is the period aft
 
 Timing closure shows that the paths meet their constraints; functional correctness, CDC safety and DDR calibration are separate questions. Configuration changes, debug instrumentation and routing seeds can all move the result, so repeat the affected checks instead of reusing an old frequency.
 
-## Implementation {#nextpnr-timing-implementation}
+## Place, route and program a design {#nextpnr-timing-implementation}
 
 **Recipe status: adaptation template.** Provide the pinned XC7 tools/database, generated netlist, constraints and firmware described by the selected Wally snapshot. Routing and bitstream commands require those external inputs.
 

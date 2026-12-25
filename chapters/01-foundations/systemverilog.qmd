@@ -4,7 +4,7 @@ Many of the first bugs in SystemVerilog are not syntax errors: a latch where a w
 
 The small modules in it, a word selector, an enabled sample pipeline, a request controller, an elastic slice and an instruction decoder, are exercised by `python labs/run.py run foundations` in the [laboratory package](../../appendices/reproducible-labs.qmd).
 
-## Concepts {#systemverilog-concepts}
+## Describing hardware, not steps {#systemverilog-concepts}
 
 []{#ref-systemverilog-concepts .reference-destination}
 
@@ -192,7 +192,7 @@ Reusable RTL describes hardware with an explicit contract: interface widths, leg
 
 A ready/valid channel transfers an item when both signals are high at the sampling clock edge. The producer owns data and valid; the consumer owns ready. Once valid is asserted, the producer must retain valid and the payload until acceptance. Backpressure changes when a transaction completes, not its contents.
 
-## Implementation {#systemverilog-implementation}
+## Building blocks you will reuse {#systemverilog-implementation}
 
 ### A parameterized combinational block
 

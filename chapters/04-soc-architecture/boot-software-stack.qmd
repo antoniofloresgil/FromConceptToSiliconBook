@@ -6,7 +6,7 @@ This chapter closes the gap between @sec-privileged-mmu and physical implementat
 
 The normative references are the RISC-V privileged and SBI specifications, the Linux boot contract and the Devicetree Specification. QEMU and OpenSBI provide the concrete software platform [@riscvPrivilegedSpec; @bootSbiAbi; @bootLinuxContract; @bootDeviceTree]. The practical baseline deliberately uses QEMU's `virt` platform; it does not assert that the same binaries boot the book's FPGA Wally platform unchanged.
 
-## Concepts {#boot-software-stack-concepts}
+## From reset to a running program {#boot-software-stack-concepts}
 
 ### From bare-metal bring-up to Linux
 
@@ -73,7 +73,7 @@ The practice's entry code preserves `a0` and `a1`, disables supervisor interrupt
 
 That is enough for this one-hart supervisor payload. A reusable startup also defines trap handling, section-copy behavior, TLS if used and a policy for additional harts. Allocating the same stack to multiple harts or clearing BSS while another hart uses it produces failures that can appear only after concurrency starts. The checked practice fixes `-smp 1`.
 
-## Implementation {#boot-software-stack-implementation}
+## From firmware to a running Linux {#boot-software-stack-implementation}
 
 ### Machine firmware and the supervisor handoff {#machine-firmware-and-the-supervisor-handoff}
 
@@ -446,7 +446,7 @@ Its reset ROM at `0x1000` supplies the OpenSBI dynamic-firmware arguments. OpenS
 
 Address-map review exposed a concrete integration defect: the upstream GPIO occupies `0x10060000–0x100600ff`. An earlier accelerator mapping at that address allowed two peripherals to answer one request. The accelerator's DMA result was correct, yet software received stale register values through the combined response. The Linux profile now places the accelerator at `0x10080000–0x1008001f` in both QEMU and Wally, preserving the native GPIO. Preparation checks that the entire 4 KiB page is free against the pinned Wally configuration and declared RAM override, preserving an auditable [address map](../../labs/18-linux-accelerator/reference/wally-address-map.json). A one-hot assertion checks every active AHB transfer. A correct arithmetic unit can still sit behind a wrong SoC connection.
 
-The runner first executes a short CPU/MMIO/DMA ROM regression on the same compiled RTL. It writes and reads the native GPIO output-value register with output enables held at zero, checks both accelerator register lanes, descriptor readback, DONE/error and the signed-extreme DMA result, then verifies that GPIO state is intact. Its `WALLY_MMIO_SMOKE_PASS` marker belongs to that preflight. Linux then starts in a separate reset run with the actual firmware/kernel/rootfs and requires its own completion markers. This catches a broken control connection before paying for a full RTL Linux boot; GPIO register isolation does not qualify a Linux GPIO driver or external pins.
+The runner first executes a short CPU/MMIO/DMA ROM regression on the same compiled RTL. It writes and reads the native GPIO output-value register with output enables held at zero, checks both accelerator register lanes, descriptor readback, DONE/error and the signed-extreme DMA result, then verifies that GPIO state is intact. Its `WALLY_MMIO_SMOKE_PASS` marker belongs to that preflight. Linux then starts in a separate reset run with the actual firmware/kernel/rootfs and requires its own completion markers. This catches a broken control connection before paying for a full RTL Linux boot; a Linux GPIO driver and external pins need their own tests.
 
 The control aperture needs its own device attributes too. The original external-memory region is cacheable; mapping registers there without a PMA override could retain descriptors or status in cache. This profile makes the 32-byte MMIO range uncached and non-idempotent and rejects instruction fetch and atomics there. DMA-buffer attributes and register attributes are separate decisions.
 

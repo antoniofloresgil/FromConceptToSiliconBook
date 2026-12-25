@@ -1,6 +1,10 @@
 # Reference Models: Spike and Sail
 
-## Concepts {#spike-sail-concepts}
+A program runs on your processor and leaves the wrong number in a register. There are three suspects: the program, the processor, and your own reading of the instruction-set manual. Looking at the waveform again will not separate them, because you would judge it with the same reading of the manual.
+
+You need a second opinion from something that did not come from your RTL. This chapter introduces two: Spike, a fast simulator of RISC-V programs, and Sail, a formal description of the instruction set that can itself be executed.
+
+## What a reference model knows {#spike-sail-concepts}
 
 ### Architectural simulation and its purpose
 
@@ -22,7 +26,7 @@ Spike is not a compiler: GCC produces the RISC-V executable, and Spike consumes 
 
 ### Sail: language, specification, and simulator
 
-The name Sail refers to three related things. First, Sail is a language for specifying instruction-set behavior. Second, the RISC-V Sail model describes the ISA in that language. Third, an executable simulator is generated from that description and is commonly called the Sail simulator. The supplied edition names this executable `sail_riscv_sim`, while some older environments provide separate `riscv_sim_RV32` and `riscv_sim_RV64` binaries.
+The name Sail refers to three related things. First, Sail is a language for specifying instruction-set behavior. Second, the RISC-V Sail model describes the ISA in that language. Third, an executable simulator is generated from that description and is commonly called the Sail simulator. This chapter uses the name `sail_riscv_sim` for the executable; some older environments provide separate `riscv_sim_RV32` and `riscv_sim_RV64` binaries.
 
 Running a RISC-V executable through the Sail simulator does not mean writing a program in Sail. The test program remains assembly or C compiled into RISC-V instructions.
 
@@ -60,7 +64,7 @@ Example 3 builds the comparison on a stand-in for the processor and stops short 
 
 ![The same ELF runs on the functional reference models and on the RTL under test, and a comparator reports the first differing signature word or retired instruction. The RTL box stands for the log that a testbench writes at its commit point.](../../figures/reference-model-comparison.svg){#fig-reference-comparison width=100% fig-alt="One ELF feeding Spike, a Sail model and the RTL under test, each feeding a comparator"}
 
-## Implementation {#spike-sail-implementation}
+## Comparing models fairly {#spike-sail-implementation}
 
 ### Configure equivalent environments
 
@@ -85,6 +89,8 @@ Section 3.7 describes the book's RISCOF workflow: select tests compatible with a
 The book distinguishes architectural tests from additional Wally tests for privilege, memory management, and peripherals. In its described setup, not every peripheral behavior is represented by Sail, so some expected outputs are supplied separately. When expected data is written by hand, have someone review it independently, because the reference model cannot catch a wrong prediction that it never computed.
 
 A finite suite that passes shows the tested behavior is right, and complete ISA correctness is a larger claim. A signature may omit important flags, traps or side effects, so combine instruction tests with retirement-state comparison, assertions, and system scenarios.
+
+The processor can now be judged against an opinion that did not come from its own RTL. So far its programs have lived in a memory that answers at once. Part IV looks at what happens when it does not.
 
 ## Hands-on Experiments {#spike-sail-hands-on-experiments}
 

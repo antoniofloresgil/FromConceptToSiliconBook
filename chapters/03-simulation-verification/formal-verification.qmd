@@ -1,6 +1,6 @@
 # Formal Verification of RTL: Properties, Proofs, and Counterexamples {#sec-formal-verification}
 
-## Concepts {#formal-verification-concepts}
+## What a solver can and cannot promise {#formal-verification-concepts}
 
 A ready/valid FIFO can pass thousands of random cycles and still mishandle the one edge on which an item arrives while another leaves. Formal verification lets us ask whether *any* legal sequence can violate a precisely stated rule. The useful result includes the RTL, initial-state model, assumptions, properties, completed solver task and evidence. A green result without those boundaries is difficult to interpret.
 
@@ -60,7 +60,7 @@ Induction adds a different argument. A base case establishes the properties from
 
 Induction may explore states that are unreachable from reset. For example, two FIFOs can have equal occupancies while the ring pointers address unrelated data. Output equality alone may not be inductive. We strengthen the invariant with the relationship between occupancy, pointers and the two representations' occupied slots. These are additional assertions to prove, not assumptions inserted to hide a mismatch.
 
-## Implementation {#formal-verification-implementation}
+## Checking a FIFO with a solver {#formal-verification-implementation}
 
 ### Start with a one-slot channel
 

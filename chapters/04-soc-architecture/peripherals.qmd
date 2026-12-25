@@ -8,7 +8,7 @@ The examples distinguish Wally's actual register interfaces from small teaching 
 
 The teaching GPIO, byte FIFO and PWM modules and the C drivers for them are checked by `python labs/run.py run mmio` in the [laboratory package](../../appendices/reproducible-labs.qmd); the drivers are compiled for RV32 with warnings treated as errors.
 
-## Concepts {#peripherals-concepts}
+## What a device promises to software {#peripherals-concepts}
 
 ![Selected representative platform base addresses, not a complete memory map or a scale drawing. UART and GPIO retain distinct bases; the accelerator platform extension decodes 0x10080000 and forwards register offsets to the unchanged IP. RAM is a separate target.](../../figures/visual-mmio-map.svg){#fig-platform-mmio-map width=100%}
 
@@ -224,7 +224,7 @@ SPI flash and SD cards also need protocol software. A byte-oriented SPI port doe
 
 These boundaries help select an IP block: start from the required external protocol, then list register, interrupt, DMA, clock, reset and physical requirements. License notices and exact revisions belong with any reused implementation.
 
-## Implementation {#peripherals-implementation}
+## Building the devices {#peripherals-implementation}
 
 ### Wally's APB peripheral organization {#wallys-apb-peripheral-organization}
 

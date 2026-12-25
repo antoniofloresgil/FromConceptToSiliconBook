@@ -222,10 +222,10 @@ chapter" wording follow it.
   target. In the metric of the progress note below, security keeps about 6,650 words,
   other architectures 5,830 and multicore 6,350. Going further means dropping topics,
   which is an author decision.
-- [ ] **R6. Finish the Nexys Video chapter.** It ends on unresolved DDR3. Close on
+- [x] **R6. Finish the Nexys Video chapter.** It ends on unresolved DDR3. Close on
   the result that was obtained and make DDR3 a clearly labelled next step.
-- [ ] **R7. Give each part a half-page opening**: the question it answers and what
-  the accelerator will gain. Seven short texts.
+- [x] **R7. Give each part a half-page opening**: the question it answers and what
+  the accelerator will gain. Seven short texts, in `parts/`.
 
 ## 7. Phase 4: chapter craft
 
@@ -243,18 +243,19 @@ Part VI from 23,861 to about 22,150 (7%) and Part VII from 39,615 to about 37,90
 The review block keeps key ideas,
 common mistakes, try it yourself and the Wally connection. No activity or table
 was removed, and the only figure removed is the repeated RTL-to-GDSII flow in the
-OpenROAD and LibreLane chapters; one code excerpt that repeated the clock-enable example was. C1, C2, C3 and
-C6 are not applied yet. C7 still needs its appendix pass. C5 stays open: the chapters
-still hold 21 "says nothing about" and 17 "does not establish/prove/qualify".
+OpenROAD and LibreLane chapters; one code excerpt that repeated the clock-enable example was. C1, C2 and
+C3 are applied. C6 is not applied yet. C7 still needs its appendix pass. C5 stays open: the chapters
+now hold 2 "says nothing about"; about 17 "does not establish/prove/qualify" remain in
+chapters and appendices, some of them in table headings.
 The review blocks now total about 4,600 words, near the C4 target.
 
-- [ ] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
+- [x] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
   Spike/Sail, Yosys, nextpnr, OpenROAD, LibreLane, PMU and debug, which begin with
   a definition. Start with a failure, a number or a decision.
-- [ ] **C2. Replace generic headings.** "Concepts" and "Implementation" become
+- [x] **C2. Replace generic headings.** "Concepts" and "Implementation" become
   headings that say something, for example "Why a passing test can still be
   wrong". Keep identifiers. "Hands-on Experiments" may stay as a landmark.
-- [ ] **C3. End with a bridge.** Close the technical text with two sentences: what
+- [x] **C3. End with a bridge.** Close the technical text with two sentences: what
   is now settled, and the question the next chapter takes up. Move record-keeping
   instructions into the experiments.
 - [x] **C4. Shorten the review block.** Keep three sections everywhere (key ideas,
@@ -294,8 +295,9 @@ The review blocks now total about 4,600 words, near the C4 target.
      `yosys-pass-pipeline`).
 - [ ] **G2. Sail example.** It has not been run with the current command line. Run
   it and keep the evidence, or label it as reading only.
-- [ ] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or
-  implement a small counter and measure it.
+- [x] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or
+  implement a small counter and measure it. Done: the opening says it is a proposal
+  that has not been implemented.
 - [ ] **G4. LibreLane.** Its listings are templates. Run the accumulator through it
   and compare with OpenROAD, or reduce the chapter to a comparison of flows.
 - [x] **G7. A complete small ASIC flow.** Added at the author's request: the section "From 28 lines to a checked layout"

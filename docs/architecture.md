@@ -24,6 +24,12 @@ VII, before architectural exploration, because it depends on caches, buses and
 implementation cost. The order lives in `_quarto.yml`; file paths and section
 identifiers do not follow it, so published links stay valid.
 
+Each part opens with a short page in `parts/`: the question the part answers and
+what the accelerator gains in it. Keep that page in step with the episodes and with
+the thread table in `intro.qmd`. Chapters open with a problem before any definition,
+and their technical text ends by leading into the next chapter; revise both when
+the chapter order changes.
+
 Multicore integration is advanced material in Part VII, after the accelerator
 and security chapters and before architectural exploration. RVV, deeper PMU/security studies, larger Linux/RTL
 campaigns and extended physical closure are selections for the Advanced Reference

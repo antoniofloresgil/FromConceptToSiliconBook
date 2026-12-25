@@ -220,7 +220,7 @@ XiangShan is an open-source, high-performance RISC-V processor project initiated
 
 ### Select a documented generation
 
-XiangShan is an evolving project with generations and revisions. Its user guide describes the Kunminghu V2R2 microarchitecture; mixing descriptions from another revision would describe a core that does not exist [@xiangshanUserGuide]. For this chapter, references to issue queues, rename, reorder buffer and cache organization mean the **documented Kunminghu V2R2 generation**. The examples explain the architecture and say nothing about the performance of a newer branch.
+XiangShan is an evolving project with generations and revisions. Its user guide describes the Kunminghu V2R2 microarchitecture; mixing descriptions from another revision would describe a core that does not exist [@xiangshanUserGuide]. For this chapter, references to issue queues, rename, reorder buffer and cache organization mean the **documented Kunminghu V2R2 generation**. The examples explain that generation; a newer branch may perform differently.
 
 The documented core is wide and out of order. It includes instruction fetch/decode, register renaming, dispatch and issue queues, integer/floating-point/vector execution units, a load/store subsystem, a reorder buffer, MMU and cache hierarchy [@xiangshanUserGuide]. Its goal differs radically from PicoRV32's: exploit parallelism and memory-level concurrency in demanding applications rather than minimize the smallest FPGA footprint.
 
@@ -309,7 +309,7 @@ For reproducibility, store the emitted RTL hash for a Chisel design as well as t
 
 An open repository may contain ISA tests, differential testing, random instruction generation, formal properties and FPGA or silicon demonstrations. Each proves something narrower than “the architecture works.” ISA tests cover architectural outcomes for selected combinations. Differential testing compares retirement against a reference but may miss timing, deadlock or a defect shared by the reference model. Formal properties prove specified invariants under stated assumptions. FPGA bring-up proves a particular SoC and toolchain reached observable milestones. Out-of-order cores also need commit-aligned checking, wrong-path side-effect suppression and ordered memory effects.
 
-A useful comparison report therefore records the **exact tested configuration** and its evidence. A claim belongs to the configuration that earned it: what holds for an Ibex security configuration may not hold for the smallest two-stage build, nor for another XiangShan Kunminghu revision. A full Wally Linux demonstration likewise says nothing about the privileged machinery that the simplified pedagogical pipeline omits.
+A useful comparison report therefore records the **exact tested configuration** and its evidence. A claim belongs to the configuration that earned it: what holds for an Ibex security configuration may not hold for the smallest two-stage build, nor for another XiangShan Kunminghu revision. Likewise, the simplified pedagogical pipeline omits privileged machinery that a full Wally needs to run Linux.
 
 ### Build two comparison groups
 
@@ -428,6 +428,8 @@ For a simple programmable peripheral, PicoRV32 or a compact Ibex configuration m
 Engineering time is a real constraint. A small core with an unusual interrupt scheme may require extra firmware work; a generator can need a large build environment; an out-of-order design demands significantly more verification capacity. Documentation, automated tests, debugging support and maintenance activity influence how quickly a project reaches a working SoC. List these costs explicitly in a selection report, because a single “complexity” label hides them.
 
 License and provenance also matter for reuse. Record the exact repository and license of the selected revision, plus the licenses of generated IP and dependencies. This is especially relevant for a generated SoC that pulls in several libraries. The technical lesson is straightforward: the processor file alone is rarely the whole deliverable.
+
+These cores show how many good answers one instruction set allows. Choosing among them, or among versions of your own design, needs more than a list of features. The next chapter turns the choice into an experiment.
 
 ## Hands-on Experiments {#other-architectures-hands-on-experiments}
 

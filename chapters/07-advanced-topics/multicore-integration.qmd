@@ -141,7 +141,7 @@ The resulting value can depend on eviction timing, so a small test may appear to
 
 Linux distinguishes coherent allocations from streaming mappings. A coherent allocation still needs ordering around descriptor publication. Streaming mappings express transfer direction and ownership transitions; persistent mappings require the matching synchronization calls when ownership changes [@multicoreDmaGuide; @multicoreDmaApi]. Those APIs let the architecture/platform provide the appropriate mapping, cache or translation actions. A driver must not replace them with a userspace fence or an undocumented instruction sequence.
 
-An allocation can satisfy the coherent DMA API through an uncached mapping on a non-coherent platform. Thus, a successful `dma_alloc_coherent()` call says nothing about whether the interconnect snoops. Conversely, using ordinary cacheable RAM on a genuinely coherent DMA path does not remove publication and lifetime rules. Ask what contract the API supplies for this device and mapping, instead of equating one API name with a physical cache architecture.
+An allocation can satisfy the coherent DMA API through an uncached mapping on a non-coherent platform. Thus, a successful `dma_alloc_coherent()` call is possible whether or not the interconnect snoops. Conversely, using ordinary cacheable RAM on a genuinely coherent DMA path does not remove publication and lifetime rules. Ask what contract the API supplies for this device and mapping, instead of equating one API name with a physical cache architecture.
 
 Lab 18's Wally profile explicitly uses an uncached DMA pool in the PMA checker. Its QEMU profile uses the emulator's shared-RAM device model. Both use the kernel coherent-allocation API, but their underlying mechanisms differ. Neither establishes a general two-hart coherent Wally fabric. Extending the CPU side requires a new integration and verification record.
 
@@ -385,7 +385,7 @@ The design decision should answer whether a second hart helps the intended workl
 
 ## Common mistakes {#review-multicore-integration-mistakes .unnumbered .unlisted}
 
-Five shortcuts recur in multicore work. A fence orders accesses and does not write back a cache. Declaring DMA coherent in metadata gives no coherent path unless the hardware has one. Per-hart locks do not protect a singleton engine that every hart shares. A watchdog that fires indicates a hang and does not prove a deadlock. And QEMU timings describe the emulator, not a physical multicore fabric.
+Five shortcuts recur in multicore work. A fence orders accesses and does not write back a cache. Declaring DMA coherent in metadata gives no coherent path unless the hardware has one. Per-hart locks do not protect a singleton engine that every hart shares. A watchdog that fires indicates a hang, which may or may not be a deadlock. And QEMU timings describe the emulator, not a physical multicore fabric.
 
 ## Try it yourself {#review-multicore-integration-try .unnumbered .unlisted}
 
@@ -396,5 +396,5 @@ Choose one failed model trace and identify the smallest contract change that rep
 ## Where this appears in Wally {#review-multicore-integration-wally .unnumbered .unlisted}
 
 ::: {.callout-note title="Wally Connection" icon=false}
-The pinned course platform is a single-hart integration. Inspect the actual [SoC top](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv), cache, external-bus and interrupt boundaries before proposing replication. Lab 18's uncached DMA pool is a stated single-hart profile; Lab 20's two-CPU QEMU result does not qualify a coherent two-hart Wally SoC.
+The pinned course platform is a single-hart integration. Inspect the actual [SoC top](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv), cache, external-bus and interrupt boundaries before proposing replication. Lab 18's uncached DMA pool is a stated single-hart profile; Lab 20's two-CPU result belongs to QEMU, and a coherent two-hart Wally SoC remains to be built.
 :::

@@ -1,0 +1,9 @@
+# V. FPGA Implementation
+
+**Will the design fit in a real device, and will it run fast enough?**
+
+Simulation has no distances: a signal reaches the other side of the circuit at once. An FPGA has a fixed number of resources in fixed places, and signals need time to travel between them. This part turns RTL into a configuration for such a device, first as a list of logic elements and then as a placed and routed circuit with a measured longest path. It ends with a RISC-V system on a real board.
+
+You do not need the board. The reports are where most of the lessons are, and the board experiments have alternatives that need no hardware.
+
+**What the accelerator gains.** An answer to the question that Part I left open: does the longest step fit in 10 ns? The original design and the version with one more register are routed for two different FPGAs. The two devices do not agree.

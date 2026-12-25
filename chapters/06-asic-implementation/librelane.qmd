@@ -1,6 +1,12 @@
 # Integrated ASIC Flow with LibreLane {#sec-librelane}
 
-## Concepts {#librelane-concepts}
+Your OpenROAD script works. A colleague runs it a few months later and gets a different area and a new timing violation. The RTL has not changed. Was it the tool version, the cell library, a default value, or a setting that was typed once by hand and never written down?
+
+The previous chapters controlled each step. This one is about being able to repeat them all. LibreLane runs the flow from a single configuration and records every value it used, including those you did not choose. The price is a layer between you and the tools, and this chapter helps you decide when it is worth paying.
+
+The chapter's listings are templates to adapt. The physical results reported in this book come from the direct flow.
+
+## One configuration, a repeatable flow {#librelane-concepts}
 
 LibreLane is open-source infrastructure for building and running digital ASIC implementation flows. It is the maintained successor to the OpenLane 2 codebase, now under the stewardship of the FOSSi Foundation. Rather than replacing the tools studied in the preceding chapter, it coordinates them: a reference flow named **Classic** runs a design through Yosys, OpenROAD, Magic, KLayout, Netgen and a set of checks to obtain a GDSII for suitable digital designs [@librelaneClassic].
 
@@ -444,6 +450,8 @@ Before declaring the accumulator or a larger SystemVerilog block fabrication-rea
 - DRC, LVS, density, antenna, extraction and timing criteria for the submission.
 - Ownership and licenses for every RTL, macro, memory and standard-cell dependency.
 - Package, board, firmware and silicon-test plans.
+
+The flow can now be repeated from one configuration. Repeating a flow does not make its result fit for manufacture, and the next chapter takes up that question.
 
 ## Hands-on Experiments {#librelane-hands-on-experiments}
 

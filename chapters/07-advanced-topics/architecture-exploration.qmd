@@ -1,6 +1,6 @@
 # Architectural Design Exploration {#sec-architecture-exploration}
 
-## Concepts {#architecture-exploration-concepts}
+## Choosing what to compare {#architecture-exploration-concepts}
 
 Architectural design-space exploration (DSE) selects among implementable processor and SoC alternatives under defined objectives and constraints. A useful result connects a design decision to verified behavior, a workload, measured performance and implementation cost. A configuration table is a starting point; a defensible choice requires a controlled comparison and an explanation of its limits.
 
@@ -239,7 +239,7 @@ These measurements used seed 2026, pinned source and the teaching environment (V
 
 Equal retired counts and one binary support an isolated unit comparison. Reduction agrees with the hypothesis for this operand distribution/ROI. It is not divider-only latency: loads, stores, control and instrumentation remain. Sequential counter reads are not atomic multi-counter capture; this is an instrumented-window CPI.
 
-None is physically implemented by this experiment. The simulation clock says nothing about FPGA frequency, resources, energy or timing closure. Four bits/cycle wins the cycle comparison; the deployable choice remains open until physical costs and application workloads are measured. The finite experiment falls short of complete ISA qualification.
+None is physically implemented by this experiment. FPGA frequency, resources, energy and timing closure need an implementation. Four bits/cycle wins the cycle comparison; the deployable choice remains open until physical costs and application workloads are measured. The finite experiment falls short of complete ISA qualification.
 
 ### Extend without silently changing the question
 
@@ -266,7 +266,7 @@ S_{j,k}=T_{\mathrm{base},k}/T_{j,k},\qquad
 G_j=\exp\left(\frac{1}{K}\sum_{k=1}^{K}\ln S_{j,k}\right).
 $$
 
-The equal-weight geometric mean aggregates ratios without a long workload dominating through raw duration. It says nothing about production prevalence. Use justified weights or direct service-time objectives for a known mix. Show per-workload effects and worst regression too.
+The equal-weight geometric mean aggregates ratios without a long workload dominating through raw duration. It weights the programs equally, whatever their share of real use. Use justified weights or direct service-time objectives for a known mix. Show per-workload effects and worst regression too.
 
 A good mean can hide a deadline violation. Add deadlines as constraints. Latency distributions and worst-case timing need separate treatment; a finite benchmark's worst observation is not a formal worst-case execution-time bound.
 
@@ -379,9 +379,11 @@ The community maintains **XS-GEM5**, the `OpenXiangShan/GEM5` fork. Its document
 
 The architecture guide separates Python configuration, C++ timing mechanisms and observability. It identifies an RTL-aligned Kunminghu configuration and an ideal/performance-oriented configuration [@dseXsGem5Architecture]. An ideal model explores opportunities, and its gain may not be realizable. Keep the exact configuration with each result so that it is not named simply “XiangShan.”
 
-The transferable lesson is a maintained mapping between model choices, RTL mechanisms and calibration. Functional differential checking and performance alignment are complementary: correct answers say nothing about scheduling, prediction or cache timing, and calibrated speed says nothing about the correctness or feasibility of a new RTL change.
+The transferable lesson is a maintained mapping between model choices, RTL mechanisms and calibration. Functional differential checking and performance alignment are complementary: the first checks answers, the second checks scheduling, prediction and cache timing, and a new RTL change needs both.
 
 A master's extension can reproduce a reduced model/RTL comparison, vary a mechanism and confirm one candidate. A complete campaign needs the project's toolchain, compatible checkpoints/workloads and compute. This package contains neither that campaign nor a validated Wally gem5 port.
+
+A design choice can now rest on a controlled comparison, with its limits stated beside the numbers. The experiments ask you to make one. The final summary then returns to the sentence with which the accelerator began.
 
 ## Hands-on Experiments and the Decision
 

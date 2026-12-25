@@ -4,7 +4,11 @@
 
 []{#ref-netlist .reference-destination}
 
-## Concepts {#yosys-concepts}
+Two memories hold the same 1,024 bytes, and their SystemVerilog differs in where one read assignment is written. Synthesized for the same FPGA family, one occupies a single block RAM. The other takes 32 small memories built from lookup tables, with 12 more tables around them.
+
+Neither result is an error, and both memories work. The difference comes from the hardware that the device offers and from how the tool matches your description to it. This chapter follows that matching step by step, so that the size of a design stops being a surprise.
+
+## From RTL to the elements of a device {#yosys-concepts}
 
 An FPGA implementation turns a parameterized RTL design into the configuration bits of a particular device. It is a compilation flow, but the target is not a generic gate library: it has LUTs, flip-flops, block RAMs, DSP blocks, clock networks, IO banks and programmable routing. The device selected for this chapter is the AMD/Xilinx Artix-7 `xc7a200tsbg484-1` on the Digilent Nexys Video board.
 
@@ -48,7 +52,7 @@ The chosen top level is a board wrapper, not the processor core. It instantiates
 
 Yosys uses a pass-based internal representation called RTLIL. A script is more useful than a one-line command because it records every source, include path, top level and technology choice. The important phases are:
 
-1. **Frontend and elaboration.** `read_verilog -sv`, `read_slang`, include directories and parameter overrides parse source files and choose the configured hierarchy. The project uses `read_slang --std 1800-2017` for Wally SystemVerilog. Run a simulator or linter first, because synthesis only checks that the design is synthesizable and says nothing about whether it does what you intended.
+1. **Frontend and elaboration.** `read_verilog -sv`, `read_slang`, include directories and parameter overrides parse source files and choose the configured hierarchy. The project uses `read_slang --std 1800-2017` for Wally SystemVerilog. Run a simulator or linter first, because synthesis checks that the design can be built, and only a test checks that it does what you intended.
 2. **Hierarchy and checks.** `hierarchy -top fpgaOpenSource` resolves modules, parameters and the root. `check` detects disconnected cells, multiply driven nets and other structural errors.
 3. **Process lowering.** `proc` converts `always_comb`, `always_ff`, case statements and conditional assignments into multiplexers, latches where they are genuinely implied, and flip-flop processes. An unintended latch warning is a design defect to resolve at RTL level.
 4. **Coarse-grain optimization.** Constant propagation, width reduction, dead-logic removal, arithmetic sharing, FSM processing and memory analysis make the structure smaller without changing the synchronous behavior. This phase can still identify memories and arithmetic before they become simple gates.
@@ -82,9 +86,9 @@ An FPGA implementation benefits from expressing intent in RTL.
 
 BRAM, DSP and clock resources are limited physical blocks. A design that synthesizes successfully can still fail later because it uses too many of one resource, because an inferred RAM no longer matches the required read behavior, or because a high-fanout reset/control signal has poor routing. Resource reports are therefore a design-review input, not a success badge.
 
-## Implementation {#yosys-implementation}
+## Synthesize a design and read the result {#yosys-implementation}
 
-**Recipe status:** the generic teaching-module synthesis is checked through `python labs/run.py run synthesis`. The pinned XC7 toolchain/platform commands are **adaptation templates** requiring the external repository/databases; this chapter does not qualify a complete board build.
+**Recipe status:** the generic teaching-module synthesis is checked through `python labs/run.py run synthesis`. The pinned XC7 toolchain/platform commands are **adaptation templates** requiring the external repository/databases; the complete board build belongs to the external repository.
 
 
 ### Installing the open toolchain

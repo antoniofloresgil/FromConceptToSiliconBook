@@ -1,0 +1,9 @@
+# VI. ASIC Implementation
+
+**What changes when you choose every cell, and cannot correct a mistake afterwards?**
+
+An FPGA offers a finished chip to configure. An ASIC flow draws the chip: which cells to use, where to place them, how to bring them power and clock, and how to connect them. The part begins with a design of 28 lines that goes all the way to a checked layout, so that you see the whole journey before studying its stages.
+
+Reprogramming is no longer a remedy, so checking takes a larger share of the work. Timing, manufacturing rules and the comparison between layout and circuit each answer a different question, and a design can pass one and fail another.
+
+**What the accelerator gains.** A layout, and two unpleasant surprises. It has plenty of time to spare and is still rejected for its timing, and slowing the clock does not help. Later its layout obeys every drawing rule and turns out not to be connected properly. Both problems are found and repaired without changing the RTL.

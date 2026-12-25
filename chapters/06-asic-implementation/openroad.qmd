@@ -1,6 +1,10 @@
 # Physical Design with OpenROAD {#sec-openroad}
 
-## Concepts {#openroad-concepts}
+Near the end of this chapter, a layout has almost half of its clock period to spare and is still rejected for its timing. Slowing the clock does not improve the failing number by a single digit.
+
+A tool that only prints pass or fail would leave you there. To repair such a layout you must know which step created the problem, and be able to stop, look and change one thing. That is the reason to drive OpenROAD directly, one command at a time, before letting any other program do it for you.
+
+## One database, many small steps {#openroad-concepts}
 
 OpenROAD is an open-source application for the physical implementation of digital integrated circuits. Its purpose is to take a synthesizable hardware design and the views supplied by a technology, then produce a placed and routed layout that can be checked for manufacturing. The project was launched in June 2018 within DARPA's IDEA programme; its name expands to *Foundations and Realization of Open, Accessible Design*. The original objective was ambitious: an autonomous, no-human-in-the-loop RTL-to-GDSII flow with a turnaround close to 24 hours [@openroadProject].
 

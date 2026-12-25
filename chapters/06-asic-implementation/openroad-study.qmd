@@ -98,7 +98,7 @@ In the diagnostic case, the worst setup path starts at `A[1]`, timed relative to
 
 ## A measured setup pass before routing becomes a failure after routing {#a-measured-setup-pass-before-routing-becomes-a-failure-after-routing}
 
-![Actual detailed routing of the 55%, 0.91 ns case. Layer colors show connected signal and supply shapes; geometry alone does not establish timing closure. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-routed.svg){#fig-openroad-study-routing fig-alt="Actual detailed-route layout of the accumulator" width=100%}
+![Actual detailed routing of the 55%, 0.91 ns case. Layer colors show connected signal and supply shapes; timing closure is read from the reports. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-routed.svg){#fig-openroad-study-routing fig-alt="Actual detailed-route layout of the accumulator" width=100%}
 
 @fig-openroad-study-routing also has an [original full-resolution capture](../../figures/openroad-study-routed.png).
 
@@ -187,7 +187,7 @@ For the physical repair, follow the resizer's documented order: estimate parasit
 
 ### Keep the acceptance decision checkable
 
-Physical buffering and resizing should preserve the digital function, and that still needs a check: a zero-delay equivalence between the original mapped netlist and the repaired routed netlist, using the same Liberty functional models. It says nothing about timing, layout connectivity or analog behavior, which have their own reports.
+Physical buffering and resizing should preserve the digital function, and that still needs a check: a zero-delay equivalence between the original mapped netlist and the repaired routed netlist, using the same Liberty functional models. Timing, layout connectivity and analog behavior have their own reports.
 
 Close with an acceptance sentence that another engineer can check, for example: “This block meets the specified 100 MHz setup/hold and reported electrical checks at Nangate45 typical with the supplied interface budgets, and its repaired netlist passed functional equivalence.” Then list the open manufacturing and integration obligations. The executed candidates, their numbers and the continuation to actual GDS DRC/LVS checks are in @sec-complete-closure and @sec-layout-verification.
 
