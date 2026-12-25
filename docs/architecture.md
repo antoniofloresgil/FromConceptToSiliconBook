@@ -216,6 +216,11 @@ accumulator unrepaired. Keep the two results distinct. A power figure states the
 switching activity behind it, and a recorded activity counts only when the tool
 reports that it annotated the netlist.
 
+Lab 27 takes that accumulator through LibreLane on SKY130. Its lesson is that an exit
+code of zero depends on which checks the configuration turns into errors, so keep the
+permissive, strict and repaired runs together. Its library, period and constraints
+differ from Labs 16 and 26; do not present the results as a comparison of tools.
+
 Report area, frequency and power with units, technology, boundary, constraints
 and measurement/estimation method. Preserve `null` or an explicit unestimated
 status where a characterized FPGA power model or measurement is unavailable.

@@ -1,0 +1,112 @@
+{
+  "cases": {
+    "baseline": {
+      "exit_code": 0,
+      "cells": 340,
+      "cell_area_um2": 3130.5,
+      "core_area_um2": 3971.3,
+      "hold_buffers": 15,
+      "setup_typical_ns": 4.653,
+      "setup_worst_ns": 1.216,
+      "hold_worst_ns": 0.137,
+      "slow_edges": 11,
+      "overloads": 0,
+      "wire_um": 6914,
+      "power_uw": 443.4,
+      "drc": [
+        0,
+        0,
+        0
+      ],
+      "lvs_errors": 0,
+      "layout_differences": 0,
+      "antenna": 0
+    },
+    "strict": {
+      "exit_code": 2,
+      "cells": 340,
+      "cell_area_um2": 3130.5,
+      "core_area_um2": 3971.3,
+      "hold_buffers": 15,
+      "setup_typical_ns": 4.653,
+      "setup_worst_ns": 1.216,
+      "hold_worst_ns": 0.137,
+      "slow_edges": 11,
+      "overloads": 0,
+      "wire_um": 6914,
+      "power_uw": 443.4,
+      "drc": [
+        0,
+        0,
+        0
+      ],
+      "lvs_errors": 0,
+      "layout_differences": 0,
+      "antenna": 0
+    },
+    "repaired": {
+      "exit_code": 0,
+      "cells": 350,
+      "cell_area_um2": 3258.1,
+      "core_area_um2": 3971.3,
+      "hold_buffers": 15,
+      "setup_typical_ns": 4.578,
+      "setup_worst_ns": 1.058,
+      "hold_worst_ns": 0.143,
+      "slow_edges": 0,
+      "overloads": 0,
+      "wire_um": 7880,
+      "power_uw": 510.0,
+      "drc": [
+        0,
+        0,
+        0
+      ],
+      "lvs_errors": 0,
+      "layout_differences": 0,
+      "antenna": 0
+    },
+    "faster": {
+      "exit_code": 0,
+      "cells": 339,
+      "cell_area_um2": 3133,
+      "core_area_um2": 3971.3,
+      "hold_buffers": 14,
+      "setup_typical_ns": 3.058,
+      "setup_worst_ns": -0.216,
+      "hold_worst_ns": 0.136,
+      "slow_edges": 22,
+      "overloads": 0,
+      "wire_um": 7001,
+      "power_uw": 555.9,
+      "drc": [
+        0,
+        0,
+        0
+      ],
+      "lvs_errors": 0,
+      "layout_differences": 0,
+      "antenna": 0
+    }
+  },
+  "equivalence_proven_unproven": {
+    "equivalence": [
+      18,
+      0
+    ],
+    "altered-equivalence": [
+      1,
+      17
+    ]
+  },
+  "checks": {
+    "every case ends with the reported exit code": true,
+    "baseline exits with 0 and still has slow edges": true,
+    "strict finds the same layout and rejects it": true,
+    "faster exits with 0 and misses setup": true,
+    "repaired meets timing and electrical limits": true,
+    "geometry and connections clean in every case": true,
+    "repaired gates equivalent to the RTL": true,
+    "altered gates rejected": true
+  }
+}

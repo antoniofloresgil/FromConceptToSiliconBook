@@ -301,8 +301,10 @@ The review blocks now total about 4,600 words, near the C4 target.
 - [x] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or
   implement a small counter and measure it. Done: the opening says it is a proposal
   that has not been implemented.
-- [ ] **G4. LibreLane.** Its listings are templates. Run the accumulator through it
-  and compare with OpenROAD, or reduce the chapter to a comparison of flows.
+- [x] **G4. LibreLane.** Its listings are templates. Run the accumulator through it
+  and compare with OpenROAD, or reduce the chapter to a comparison of flows. Done as
+  Lab 27: four runs on SKY130 with LibreLane 3.0.20. A direct comparison with the OpenROAD
+  results is not made, because those use another library.
 - [x] **G7. A complete small ASIC flow.** Added at the author's request: the section "From 28 lines to a checked layout"
   and Lab 26 take the accumulator from 28 lines of SystemVerilog to a layout that
   passes DRC and LVS, with area, longest path, hold repair and power.

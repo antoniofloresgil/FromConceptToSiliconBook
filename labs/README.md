@@ -61,6 +61,7 @@ Windows mounts use Windows access controls; do not paste POSIX `id` expressions 
 | `async-fifo` | Independent write/read clocks and a Gray-pointer FIFO | 48 simulated schedules/seeds, reset epochs, six synthesized pointer-chain reviews and four rejected defects; outside `run all` | [24](24-async-fifo/README.md) |
 | `hardware-ci` | Integrated accelerator regression gate | Six stages, interface/default contract, bounded proof/witness, generic-cell budget and four rejected RTL mutations; outside `run all` | [25](25-hardware-ci/README.md) |
 | `rtl-to-layout` | Accumulator, complete small ASIC flow | Area, longest path, repaired hold, power from recorded activity, RTL/gates equivalence, DRC, LVS and three rejected defects on Nangate45; separate image, outside `run all` | [26](26-rtl-to-layout/README.md) |
+| `librelane` | Accumulator through LibreLane Classic | Four SKY130 runs: exit codes, nine timing conditions, slow edges, a repair, DRC, LVS and an added RTL/gates proof; separate image and process files, outside `run all` | [27](27-librelane/README.md) |
 
 ## Commands
 

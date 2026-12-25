@@ -15,6 +15,7 @@ The [measured OpenROAD study](../16-openroad-study/README.md) supplies an execut
 Install OpenROAD/ORFS or LibreLane and the chosen PDK using the book's chapters. With a configured LibreLane environment, run from this directory:
 
 ```sh
+# Lab 27 runs this configuration in a pinned image and keeps the reports.
 python -m librelane --pdk-root "$PDK_ROOT" config.yaml
 ```
 

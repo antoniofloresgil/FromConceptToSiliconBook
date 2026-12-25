@@ -1,0 +1,141 @@
+{
+  "status": "completed",
+  "image": "ghcr.io/librelane/librelane@sha256:071e8621cccdeffaa00dcc51b36f1e37b1f03aa38bb8d16884e5619fe2243868",
+  "pdk": {
+    "sky130": "8afc8346a57fe1ab7934ba5a6056ea8b43078e71"
+  },
+  "tools": {
+    "librelane": "LibreLane v3.0.20",
+    "openroad": "dcf36133a369abc8f3c5e5738cd4d82e4903c0e0",
+    "yosys": "Yosys 0.62 (git sha1 7326bb7d6641500ecb285c291a54a662cb1e76cf, clang++ 21.1.2 -fPIC -O3)",
+    "klayout": "KLayout 0.30.7",
+    "magic": "8.3.623",
+    "verilator": "Verilator 5.044 2026-01-01 rev v5.040"
+  },
+  "recipes": {
+    "labs/07-implementation/rtl/accumulator.sv": "3bfa6fb5409eb74d972e9ea6a4c0ddd35aecdb372a03dcf6bee23e0a8951d0a6",
+    "labs/07-implementation/config.yaml": "a4e1dada08657101c6899a8a472f06b5cb14104d68389e19e39d7181b0bdcf47",
+    "labs/07-implementation/pin_order.cfg": "cbc499b158e9448e2fb5462a58290c84f8fd739dc2d504e115ee95a26cc9e132",
+    "labs/27-librelane/strict.yaml": "e18f2c9d3c928fcc1aa66cdf247ebe62a0414b9d5fa2e314cf7ef51f3da82097",
+    "labs/27-librelane/fanout.yaml": "c9d7b5da849462e7d33083ca677742dc73e1b0d1a86b2394821b2ab711cd5b08",
+    "labs/27-librelane/clock-8ns.yaml": "542872b97064cda444f7f6b9873124196efb4e1cea6bf1018cb79b2f7dd671b5",
+    "labs/27-librelane/run.py": "a9e050808f738a05dc95d0d1eead1bc91c6ecc43d90ac7129270222198110f40"
+  },
+  "cases": {
+    "baseline": {
+      "argv": [
+        "librelane",
+        "--log-level",
+        "WARNING",
+        "--hide-progress-bar",
+        "-j",
+        "4",
+        "--run-tag",
+        "baseline",
+        "config.yaml"
+      ],
+      "exit_code": 0,
+      "expected": 0,
+      "seconds": 52.8,
+      "steps": 76,
+      "gds_sha256": "75d1a6140e9a879e9c5d51d4ea37bec9d17a891d6f87e1d80ba1ac79deb94f77"
+    },
+    "strict": {
+      "argv": [
+        "librelane",
+        "--log-level",
+        "WARNING",
+        "--hide-progress-bar",
+        "-j",
+        "4",
+        "--run-tag",
+        "strict",
+        "config.yaml",
+        "strict.yaml"
+      ],
+      "exit_code": 2,
+      "expected": 2,
+      "seconds": 53.3,
+      "steps": 76,
+      "gds_sha256": "75d1a6140e9a879e9c5d51d4ea37bec9d17a891d6f87e1d80ba1ac79deb94f77"
+    },
+    "repaired": {
+      "argv": [
+        "librelane",
+        "--log-level",
+        "WARNING",
+        "--hide-progress-bar",
+        "-j",
+        "4",
+        "--run-tag",
+        "repaired",
+        "config.yaml",
+        "strict.yaml",
+        "fanout.yaml"
+      ],
+      "exit_code": 0,
+      "expected": 0,
+      "seconds": 54.3,
+      "steps": 76,
+      "gds_sha256": "a2417442a6caaa3ce90e108b1cc08efabb23758e7bce513af2cde0e017ae978e"
+    },
+    "faster": {
+      "argv": [
+        "librelane",
+        "--log-level",
+        "WARNING",
+        "--hide-progress-bar",
+        "-j",
+        "4",
+        "--run-tag",
+        "faster",
+        "config.yaml",
+        "clock-8ns.yaml"
+      ],
+      "exit_code": 0,
+      "expected": 0,
+      "seconds": 52.4,
+      "steps": 76,
+      "gds_sha256": "c2f081ae9f78f31ea83d4117702b61bb15fc51d17fc6f5b8160a0907e0a4caa0"
+    }
+  },
+  "artifacts": {
+    "altered-equivalence.txt": "0718ff30319c783e0ca7602e6c188d0ba6ef06d2c6d4cf762378908b642c5dab",
+    "altered.v": "a673b452e73297f19f51e20b94ae1cb4621f43e6dab59931ab3bac995a2515d7",
+    "baseline/console.txt": "dd9a8e53dd520cf9a22c37b1f73a146297b1a51c9f65a20fcaf31d74bf392807",
+    "baseline/manufacturability.rpt": "038bd8e28c459644f9838180d7a82ccd04cac768605e2348af10b43fa259cf29",
+    "baseline/metrics.json": "9adc47179442769ba490654699443941590099edd956ab3cddf41e114bbc8769",
+    "baseline/resolved.json": "2c95ba182cd76137f97afb80d583305c61e39971f43d80d3d6078f4d5ce497ac",
+    "baseline/slow-corner-checks.rpt": "8454e7d4883f78c6759dbdc4535e26e4e9055b88e611d7dd8f4bf4891e2203b1",
+    "baseline/slow-corner-setup.rpt": "40dcdf93b1e3b313ec06d1348f6702ecb561169d920850d2f234ef0e84fa15a1",
+    "baseline/timing-summary.rpt": "f5ca84cb7db8c7ae6b20db7acf74d1e1143aeb8eaf497dc696bc2e8ba3edd5f5",
+    "baseline/warnings.txt": "94d775673e81a15654e5105340b9b02993ffa6725d9755b6ef255cc8e72634d0",
+    "equivalence.txt": "0e5d1afe8137d4489cefaa401af87b485414d8ebc6206aa4ad180cd0e3d45487",
+    "faster/console.txt": "c31c5a6d3fa8cc4cb73c9e8bef1b047558025ac31bfc3a436ab59d3818ac7445",
+    "faster/manufacturability.rpt": "038bd8e28c459644f9838180d7a82ccd04cac768605e2348af10b43fa259cf29",
+    "faster/metrics.json": "a4bcdcdf36977a6f09c13213e0d5dd3e96cbe017dbc8db7fdfafce197f00503e",
+    "faster/resolved.json": "afde725ee4daa355bcdabfd503bd0efb9ec71b9cb44d3ccfb59b7e96ecbf0a22",
+    "faster/slow-corner-checks.rpt": "88f84bf72dd065ff3848d1b9490115f6f382c6974691ba65775ac7338f89d2dd",
+    "faster/slow-corner-setup.rpt": "473045dd212377a8fe219411c46e4f981bb0e783075ad47c062b464a33bc104c",
+    "faster/timing-summary.rpt": "9131c2d4fceaf189f435973f098e15fdfa7a6fd2d1be5485dc31ddae81ab53de",
+    "faster/warnings.txt": "023b7bdc49f65a7d16f11250b961e6e24de262f0b95e5713cb6de2f8b28bcb29",
+    "final.v": "ab86fe2c215263cde5954491ff75d931ed4b57574695e5a184785e1da4029bf0",
+    "layout.png": "452edac32b656fa8ae737ae6a1c79e9c99bf1539cb0049d6bcee56c785a07a2c",
+    "repaired/console.txt": "2ab1df3b9412bad374cbdd8b33d1ac2637c44e0b4ef250df950b59b7b86ec823",
+    "repaired/manufacturability.rpt": "038bd8e28c459644f9838180d7a82ccd04cac768605e2348af10b43fa259cf29",
+    "repaired/metrics.json": "2614263e3ffc48d4fa1ed9e415be44959ceeb6499e7f77974925c56fd4e6388f",
+    "repaired/resolved.json": "7730da7ab8d04311e710e725b0bc34a62ce3c4fc461805211f7578bc740a7678",
+    "repaired/slow-corner-checks.rpt": "30bd9fee7423696945a2ee9320797bf5d81b7c542692dbba719ae08582e6437d",
+    "repaired/slow-corner-setup.rpt": "c406339a9f6516f0526a95e8dd43d9b69b529f73b92a68a34e0cc77ba8beb1c9",
+    "repaired/timing-summary.rpt": "a6296d86a932825eec78623ad3b5ca9c8df950ff0a0005413f4afb3de1bdc259",
+    "repaired/warnings.txt": "a32c043af8baa9cf51e423dedb2253a7b76fa4279823ec7ce472cb4e1089473a",
+    "strict/console.txt": "6deb96ef40d56a6490b1840c823a2b03984e162922e2b2ff02a12845a630e84f",
+    "strict/manufacturability.rpt": "038bd8e28c459644f9838180d7a82ccd04cac768605e2348af10b43fa259cf29",
+    "strict/metrics.json": "9adc47179442769ba490654699443941590099edd956ab3cddf41e114bbc8769",
+    "strict/resolved.json": "e058c76996888c921f15c20e570a7a11f50756fd9b38109b27716b7bea5bd520",
+    "strict/slow-corner-checks.rpt": "8454e7d4883f78c6759dbdc4535e26e4e9055b88e611d7dd8f4bf4891e2203b1",
+    "strict/slow-corner-setup.rpt": "40dcdf93b1e3b313ec06d1348f6702ecb561169d920850d2f234ef0e84fa15a1",
+    "strict/timing-summary.rpt": "f5ca84cb7db8c7ae6b20db7acf74d1e1143aeb8eaf497dc696bc2e8ba3edd5f5",
+    "strict/warnings.txt": "a32c043af8baa9cf51e423dedb2253a7b76fa4279823ec7ce472cb4e1089473a"
+  }
+}
