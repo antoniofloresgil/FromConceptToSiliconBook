@@ -25,7 +25,7 @@ Passing one row cannot substitute for the others. A booting RISC-V program prove
 
 ![Evidence needed between implementation and fabricated silicon. Original diagram for this chapter, organized using the verification and test distinctions in Weste and Harris, Chapters 14 and 15.](../../figures/asic-validation-evidence.svg){#fig-asic-validation-evidence fig-alt="A release layout is checked for geometry, connectivity, timing and power, then reviewed with DFT, package and test information before fabrication and silicon bring-up"}
 
-Read @fig-asic-validation-evidence as separate evidence obligations: connectivity, geometry, timing, supply and manufacturing tests each cover something the others cannot.
+@fig-asic-validation-evidence places these obligations between the layout and the working chip.
 
 ### DRC: manufacturing legality {#drc-manufacturing-legality}
 
@@ -66,11 +66,6 @@ Power integrity adds an independent question: do cells receive adequate supply u
 Automation should parse the expected checker products and reject missing, incomplete or stale reports. Confirm that the selected top cell contains the expected instances and that checkers actually ran on the release files. An empty layout, a wrong top, an excluded macro or a stopped process can produce misleadingly small violation counts.
 
 For every check, preserve the input hash, tool version, deck version, scope, status and report path. Use distinct statuses such as passed, failed, not run and not applicable. A waiver records a reviewed exception with its reason and the required acceptance authority. A waiver applies to the instance and layout it reviewed, and a change reopens it.
-
-### Link physical acceptance to the complete verification plan
-
-The common hierarchy in @sec-verification-methodology makes this chapter's reports downstream evidence for identified requirements. Preserve the upstream functional/equivalence claims and explicitly mark any missing technology checks. Keep functional coverage, structural coverage and manufacturing fault coverage separate, with their models and denominators. Scan ordering alone is not ATPG effectiveness, first-silicon boot is not production screening, and router DRC is not the entire qualified layout rule set. Release review combines the applicable results and scoped waivers rather than replacing them with a single flow exit code.
-
 
 ## Implementation {#physical-validation-dft-tapeout-implementation}
 
@@ -213,11 +208,9 @@ For a small educational SoC, start with an external clock and accessible reset, 
 
 ### Tapeout manifest and review
 
-Tapeout freezes the files accepted for mask preparation. The provider defines the exact requirements, process option, decks, integration harness and deliverable formats. An open PDK and an MPW announcement are a good start, and current eligibility and fabrication acceptance come from the provider. Obtain the applicable submission rules for the selected programme [@skywaterPdkDocs].
+Tapeout freezes the files accepted for mask preparation. The provider defines the exact requirements, process option, decks, integration harness and deliverable formats. Obtain the applicable submission rules for the selected programme [@skywaterPdkDocs].
 
-The following is a suggested evidence layout, not a universal foundry specification.
-
-@fig-physical-release-candidate-layout shows the suggested evidence layout.
+@fig-physical-release-candidate-layout suggests an evidence layout; the provider's own specification takes precedence.
 
 ![A suggested layout for the tapeout evidence: manifest, design, constraints, reports, integration, test and checksums. It is not a universal foundry specification, because the provider defines its own deliverables.](../../figures/physical-release-candidate-layout.svg){#fig-physical-release-candidate-layout width=100% fig-alt="Seven entries of a release directory with what each contains"}
 
@@ -303,10 +296,6 @@ Choose a single-hart, internal-memory Wally configuration. Draft a pad/clock/res
 - Physical, structural-test and manufacturing evidence answer different questions.
 - Release quality depends on consistent views, checked reports and explicit waivers.
 
-## What you should now be able to explain {#review-physical-validation-dft-tapeout-explain .unnumbered .unlisted}
-
-Explain the distinction between DRC/LVS, timing closure, test coverage and production screening.
-
 ## Common mistakes {#review-physical-validation-dft-tapeout-mistakes .unnumbered .unlisted}
 
 Scan insertion is a structure, and ATPG effectiveness is a measured result, so the two are easy to conflate. A routed layout or a first boot is a milestone on the way to manufacturing qualification, which has many more steps.
@@ -322,7 +311,3 @@ Use the existing release checklist to classify one missing view/report. State wh
 ::: {.callout-note title="Wally Connection" icon=false}
 The logical core boundary in [src/wally/wallypipelinedcore.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedcore.sv) is only a starting point. Wally-specific DFT, macro views and qualified physical signoff are separate integration deliverables.
 :::
-
-## Further reading {#review-physical-validation-dft-tapeout-reading .unnumbered .unlisted}
-
-Revisit @sec-hardware-security and @sec-final-review. Follow the chapter sources [@westeCmosVlsi; @klayoutDrcGuide].

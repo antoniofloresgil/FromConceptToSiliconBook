@@ -2,11 +2,9 @@
 
 ## Concepts {#vlsi-design-concepts}
 
-The previous chapter mapped the route from RTL to GDSII; this one explains the physics that makes each step necessary. An RTL description specifies state and transformations. A silicon implementation must realize them using transistors, wires, supplies and clocks that have finite resistance, capacitance and manufacturing variation. This chapter connects the microarchitectural choices made earlier in the book to those physical costs. It prepares the reader to interpret the OpenROAD and LibreLane experiments and not just execute their commands.
+The previous chapter mapped the route from RTL to GDSII; this one explains the physics that makes each step necessary. An RTL description specifies state and transformations. A silicon implementation must realize them using transistors, wires, supplies and clocks that have finite resistance, capacitance and manufacturing variation. This chapter connects the microarchitectural choices made earlier in the book to those physical costs.
 
 The circuit background follows Weste and Harris, *CMOS VLSI Design: A Circuits and Systems Perspective*, fourth edition: Chapters 1–7 for CMOS, fabrication, delay, power, interconnect and robustness; Chapters 10–12 for sequential circuits, datapaths and memories; and Chapter 13 for power distribution and clocks [@westeCmosVlsi]. The examples and diagrams here are original teaching material. Technology-specific numbers must come from the selected PDK and characterized libraries, not from a historical process example in a textbook.
-
-After studying the chapter, a student should be able to explain why a larger cell can make a path faster or slower, estimate simple RC and switching costs, read a cell's logical and physical views, distinguish cell area from die area, and propose a physical experiment with credible timing and power assumptions.
 
 ### From a transistor to a standard-cell design
 
@@ -22,7 +20,7 @@ Compare the logical, electrical and physical views in @fig-vlsi-cell-abstraction
 
 Static complementary gates generalize this arrangement. A two-input NAND has series nMOS devices in its pull-down network and parallel pMOS devices in its pull-up network. A NOR exchanges the series and parallel roles. Series devices increase effective resistance and introduce internal nodes. Therefore, two functions with similar Boolean complexity need not have identical rise/fall delays or cell sizes. Compound AOI/OAI gates can implement a useful logic expression with fewer stages than a decomposition into elementary gates, but their input arcs can have different delays.
 
-For a standard-cell ASIC, the RTL designer normally does not choose individual transistor dimensions. Library designers characterize legal cells, and synthesis chooses among their functions and sizes. Full-custom design is appropriate for structures requiring specific electrical optimization, such as SRAM bit cells, sense amplifiers or analog circuits. The open digital flow in this book primarily uses standard cells and predesigned macros.
+For a standard-cell ASIC, the RTL designer normally does not choose individual transistor dimensions. Library designers characterize legal cells, and synthesis chooses among their functions and sizes. Full-custom design is appropriate for structures requiring specific electrical optimization, such as SRAM bit cells, sense amplifiers or analog circuits, and needs its own transient and PVT simulation with the technology models. The open digital flow in this book primarily uses standard cells and predesigned macros.
 
 ### Fabrication layers and layout rules
 
@@ -136,7 +134,7 @@ For an illustrative aggregate capacitance of $20\,\mathrm{pF}$, $\alpha=0.15$, $
 
 Energy for a task is the integral of power over its execution. Halving frequency can halve switching power while doubling execution time, leaving capacitive switching energy approximately unchanged and increasing leakage energy. Extra parallel units can finish sooner but increase active capacitance. A pipeline can increase frequency while making the clock tree more expensive. Compare energy per useful result under the same workload, including idle and transfer periods.
 
-Activity-based power estimation uses representative stimulus or switching records such as VCD/SAIF, where supported. RTL activity may miss gate-level glitches and physical clock-tree loads. Gate-level activity is more informative but needs cell models and appropriate timing. A report based on assumed activity must state that assumption. A vectorless estimate stays an estimate and should never be presented as a measured board or chip power result.
+Activity-based power estimation uses representative stimulus or switching records such as VCD/SAIF, where supported. RTL activity may miss gate-level glitches and physical clock-tree loads. Gate-level activity is more informative but needs cell models and appropriate timing. A report based on assumed activity must state that assumption.
 
 ### Clock gating, power gating and voltage domains
 
@@ -154,7 +152,7 @@ Electromigration concerns material transport under sustained current stress. Cur
 
 Temperature affects both timing and reliability. As a rough steady-state system estimate, junction temperature rise is $P\theta$, where the thermal resistance depends on package, board and cooling conditions. Local hot spots and transient heating require more detailed analysis. Raising voltage to meet timing can increase power and heat, which in turn affects the operating assumptions.
 
-OpenROAD provides static PDN analysis with IR-drop and current reporting [@openroadPowerIntegrity]. It is useful for the laboratory, but does not by itself establish dynamic package-aware power integrity or lifetime reliability. The final validation chapter explains how to record these boundaries.
+OpenROAD provides static PDN analysis with IR-drop and current reporting [@openroadPowerIntegrity]. It is useful for the laboratory, but does not by itself establish dynamic package-aware power integrity or lifetime reliability.
 
 ### SRAM macros and hierarchical implementation
 
@@ -165,11 +163,6 @@ The integration package needs a simulation model, matching Liberty, LEF, GDSII a
 Macro placement is a floorplan decision. Leave routing access around pins, reserve channels, plan power connections and avoid incompatible orientations. A cache can have many banks whose interfaces compete for nearby tracks. Placing macros close to their controllers reduces some wire costs, but packing them too tightly can prevent routing or PDN access.
 
 Hierarchical design hardens blocks independently and integrates their abstracts at a higher level. A hardened block needs a timing model and an interface budget, not just a rectangle and GDS. Constraints assumed when hardening the block must agree with the surrounding implementation. This is the next step beyond the accumulator: a Wally core plus SRAMs, buses and peripherals needs budgets between blocks and validation at the assembled level.
-
-### Verification across circuit and digital representations
-
-Use @sec-verification-methodology to connect cell/circuit characterization to the digital hierarchy. Check that cell Boolean behavior, pin polarity, timing arcs, reset and power views agree with the intended circuit. Custom circuits require appropriate transient/DC and PVT scenarios with the technology models; standard-cell integration relies on identified characterized views and their permitted use. RTL arithmetic tests say nothing about transistor noise margins or lifetime reliability. Record model/corner identity and carry the resulting interface assumptions into STA and physical review.
-
 
 ## Implementation {#vlsi-design-implementation}
 
@@ -185,7 +178,7 @@ Choose the same PDK and standard-cell library used by the OpenROAD example. Reco
 
 : Properties to read from a technology cell {#tbl-vlsi-design-properties-read-technology-cell}
 
-The nominal numbers in this chapter are illustrations, and @tbl-vlsi-design-properties-read-technology-cell should be filled from the technology files: the exercise is to recover the technology facts and connect representations. Verify units in every file: capacitance units, timing units and LEF dimensions can differ from the units used in a report.
+Fill @tbl-vlsi-design-properties-read-technology-cell from the technology files; the numbers in this chapter are illustrations. Verify units in every file: capacitance units, timing units and LEF dimensions can differ from the units used in a report.
 
 ### Follow the accumulator's feedback path
 
@@ -257,7 +250,7 @@ Create stimulus representing active arithmetic, disabled accumulation and repeat
 
 Select a documented Wally cache geometry and compute the required storage bits and ports. Propose compatible SRAM banks, or explicitly identify the missing macro collateral. Sketch controller placement, power access and routing channels. Explain how memory latency affects the pipeline described in @sec-core-v-wally. The deliverable is an integration plan, and a hardened Wally implementation would need its own physical evidence.
 
-The final report should connect each physical result to a design choice, name its verification boundary, and identify the next measurement needed. These practices prepare the reader for the implementation engines in @sec-openroad and the release evidence in @sec-physical-validation.
+The final report should connect each physical result to a design choice, name its verification boundary, and identify the next measurement needed.
 
 <!-- chapter-review:vlsi-design -->
 
@@ -265,10 +258,6 @@ The final report should connect each physical result to a design choice, name it
 
 - Circuit and interconnect properties connect RTL choices to delay, energy and robustness.
 - Characterized technology views determine the physical interpretation.
-
-## What you should now be able to explain {#review-vlsi-design-explain .unnumbered .unlisted}
-
-Explain a cell-size/load tradeoff and why an RTL memory array needs an explicit ASIC memory implementation.
 
 ## Common mistakes {#review-vlsi-design-mistakes .unnumbered .unlisted}
 
@@ -285,7 +274,3 @@ Use the existing library exercise to compare two drive strengths at the same sle
 ::: {.callout-note title="Wally Connection" icon=false}
 The arrays and controls in [src/cache/cacheway.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/cache/cacheway.sv) and [src/cache/cache.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/cache/cache.sv) motivate the macro-aware exercise. Mapping them into a chosen ASIC technology remains physical integration work.
 :::
-
-## Further reading {#review-vlsi-design-reading .unnumbered .unlisted}
-
-Continue with @sec-openroad and @sec-physical-validation. Follow the chapter sources [@westeCmosVlsi; @skywaterPdkDocs].

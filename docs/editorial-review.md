@@ -213,8 +213,9 @@ chapter" wording follow it.
 - [x] **R3. Move the asynchronous FIFO** to the buffering chapter, with its
   identifiers. Clocking keeps the synchronizer and points forward.
 - [x] **R4a. Open Part VI with the map.**
-- [ ] **R4b.** Extend the map from 1,584 words by absorbing the flow overview that
-  OpenROAD and LibreLane repeat (with C7).
+- [x] **R4b.** Extend the map from 1,584 words by absorbing the flow overview that
+  OpenROAD and LibreLane repeat (with C7). The map keeps the only copy of the flow
+  figure, and Lab 26 gives it a complete worked example.
 - [ ] **R5. Trim the long chapters.** Read each in full first. Targets: security
   5,000 words, boot 5,000, other architectures 4,500, multicore 4,800, clocking
   4,000 after R3.
@@ -227,16 +228,18 @@ chapter" wording follow it.
 
 Apply while editing each chapter, not as separate passes.
 
-**Progress.** Parts I to V are trimmed for R5, C4, C5, C7 and C8. Counts are
+**Progress.** Parts I to VI are trimmed for R5, C4, C5, C7 and C8. Counts are
 prose words, without code, tables or link targets: Part I from 15,905 to about 14,000
 (12%), with clocking below its 4,000-word target; Part II from 12,285 to about 11,450
 (7%); Part III from 16,228 to about 14,750 (9%); Part IV, whose pipelines chapter counts in
 Part II, from 29,193 to about 27,650 (5%). The boot chapter falls from 6,952 to about
 6,480 and stays above its 5,000-word target: what remains is not repeated, so the
 length is accepted. The Wally Linux port stays in the chapter by the author's decision;
-do not move it to an appendix. Part V falls from 8,777 to about 8,000 (9%). The review block keeps key ideas,
-common mistakes, try it yourself and the Wally connection. No activity, table or figure
-was removed; one code excerpt that repeated the clock-enable example was. C1, C2, C3 and
+do not move it to an appendix. Part V falls from 8,777 to about 8,000 (9%) and
+Part VI from 23,861 to about 22,150 (7%). The review block keeps key ideas,
+common mistakes, try it yourself and the Wally connection. No activity or table
+was removed, and the only figure removed is the repeated RTL-to-GDSII flow in the
+OpenROAD and LibreLane chapters; one code excerpt that repeated the clock-enable example was. C1, C2, C3 and
 C6 are not applied yet in these parts, and no item is closed until every part is done.
 
 - [ ] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
