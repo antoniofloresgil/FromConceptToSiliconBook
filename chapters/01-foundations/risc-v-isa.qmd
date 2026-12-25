@@ -2,7 +2,7 @@
 
 An instruction-set architecture (ISA) specifies what a program can observe when instructions execute. A microarchitecture specifies how a circuit produces that behavior. A compiler needs the former; an RTL designer chooses the latter. Keeping the distinction explicit makes it possible to compare a functional simulator, Wally RTL and an implemented FPGA without confusing identical results with identical timing.
 
-This chapter develops the integer programming model and the encodings needed to read a RISC-V datapath. It draws on Chapters 2 and 3 and the immediate-extension discussion in Chapter 7 of *RISC-V System-on-Chip Design* [@harrisRiscvSoc]. The ratified instruction-set manuals remain the normative reference [@riscvUnprivilegedSpec]. The examples start with RV32I and explicitly identify extensions and platform services instead of assuming that every RISC-V implementation includes them.
+This chapter develops the integer programming model and the encodings needed to read a RISC-V datapath. It starts from RV32I and names each extension or platform service when it is needed. It draws on Chapters 2, 3 and 7 of *RISC-V System-on-Chip Design* [@harrisRiscvSoc]; the ratified instruction-set manuals remain the normative reference [@riscvUnprivilegedSpec].
 
 To check what you read here, `python labs/run.py run isa` in the [laboratory package](../../appendices/reproducible-labs.qmd) assembles a short RV32I program and compares its signature with the expected one. `python labs/run.py run foundations` tests the immediate decoder against every I and S immediate, every branch offset and the jump and upper-immediate boundaries.
 
@@ -22,7 +22,7 @@ Three contracts cooperate to run a program:
 
 An ISA instruction that stores a word does not specify which address is a UART. The platform defines that address and the peripheral's register behavior. The ABI can specify which registers carry function arguments without making those register roles mandatory for every assembly program.
 
-An ELF binary also depends on its loading environment. A freestanding program linked for a simulation RAM is not automatically a Linux executable or a board boot image. Later simulation and FPGA chapters add those environments; here we make every address assumption visible.
+An ELF binary also depends on its loading environment. A program linked for a simulation RAM is not automatically a Linux executable or a board boot image, so this chapter makes every address assumption visible.
 
 ### A hart and its architectural state
 
@@ -77,7 +77,7 @@ For the standard integer calling convention, a callee preserves callee-saved reg
 
 ### RV32I instruction families
 
-Organize the base instructions by their effects before studying encodings. @tbl-risc-v-isa-rv32i-instruction-families-main is a reading guide, not an exhaustive decoder specification.
+@tbl-risc-v-isa-rv32i-instruction-families-main groups the base instructions by their effects. It is a reading guide, not an exhaustive decoder specification.
 
 | Family | Examples | Main effect |
 |---|---|---|
@@ -94,7 +94,7 @@ Organize the base instructions by their effects before studying encodings. @tbl-
 
 : RV32I instruction families and their main effects {#tbl-risc-v-isa-rv32i-instruction-families-main}
 
-Only loads and stores in this basic programming model access ordinary data memory. An `add` does not implicitly read a memory operand. A store has no integer destination register; a branch compares operands but ordinarily does not write an integer result. These distinctions become control enables in the next foundation chapter.
+Only loads and stores access ordinary data memory. A store has no integer destination register, and a branch ordinarily writes no integer result. These distinctions become control enables in @sec-microarchitecture.
 
 ### Instruction formats and immediate reconstruction
 
@@ -176,7 +176,7 @@ Disassemble the linked ELF, not just the object file, when checking actual contr
 
 Base names describe integer width and an instruction base, not a complete board. `M` adds multiplication/division; `A` adds atomic operations; `F` and `D` add floating-point facilities; `C` adds compressed encodings. `Zicsr`, `Zifencei`, `Zicntr` and `Zihpm` name separate facilities relevant to control, instruction visibility and counters. An advertised extension needs its defined behavior, not one convenient instruction from it.
 
-RV64 requires more than widening every RV32 register declaration. It adds instructions and operand-width rules, including word operations whose 32-bit results are sign-extended to 64 bits. Decode, arithmetic, loads, address handling, ABI and verification all need deliberate review. The book uses RV32 examples for a compact first design and studies configurable Wally instances later.
+RV64 requires more than widening every RV32 register declaration. It adds instructions and operand-width rules, including word operations whose 32-bit results are sign-extended to 64 bits. The book uses RV32 examples for a compact first design and studies configurable Wally instances later.
 
 The compiler's `-march` selects available instructions; `-mabi` selects the binary calling/data convention. An RV32I ELF is not compatible with an arbitrary program compiled using multiplication, compressed instructions or floating-point register arguments. Inspect attributes and disassembly before blaming hardware for an unsupported instruction.
 
@@ -188,11 +188,11 @@ CSRs form a separate register address space. `Zicsr` specifies read/write, set a
 
 A trap transfers control for an exception or interrupt. `ECALL` requests execution-environment handling; it is not a universal exit instruction. `EBREAK` is a breakpoint instruction; its routing depends on debug and trap configuration. A simulator-specific stop convention belongs to the harness, not to an invented base-ISA rule.
 
-The simplified processor in the Wally chapter intentionally omits these mechanisms. It is a teaching path through ordinary instruction execution, not evidence that a complete platform can ignore traps or instruction legality. Interrupt integration, debug and performance counters are developed in later chapters.
+The simplified processor in the Wally chapter intentionally omits these mechanisms, which a complete platform cannot. Interrupts, debug and performance counters are developed in later chapters.
 
 ### Memory ordering is not just execution order
 
-The architectural order seen by software is not necessarily the same as every internal request timestamp. Store buffers, caches and other observers complicate visibility. RISC-V's memory model and ordering instructions constrain allowed observations; the memory and bus chapters apply those constraints to concrete systems [@riscvRvWmo].
+Software does not necessarily see memory accesses in the order of the internal requests: store buffers, caches and other observers complicate visibility. RISC-V's memory model and ordering instructions constrain what may be observed, and the memory and bus chapters apply those constraints to concrete systems [@riscvRvWmo].
 
 C `volatile` only constrains what the compiler may do with an access. It does not synchronize harts or guarantee device ordering, which still require hardware fences and the platform's rules. `FENCE.I` is similarly narrow: it belongs to `Zifencei` and makes writes visible to the local instruction fetch, but it neither flushes the data cache in general nor notifies other harts [@riscvZifenceiFoundation].
 
@@ -233,7 +233,7 @@ The replicated sign bits express a wiring operation, not a cycle-by-cycle algori
 
 ### A freestanding program with an observable signature
 
-This original example sums four words, checks signed versus unsigned byte loads and writes three signature words. Save it as `isa_demo.S`. No stack or C runtime is needed.
+This example sums four words, checks signed versus unsigned byte loads and writes three signature words. Save it as `isa_demo.S`. No stack or C runtime is needed.
 
 ```asm
 .option norvc
@@ -295,7 +295,7 @@ riscv64-unknown-elf-objdump -d -M no-aliases isa_demo.elf
 riscv64-unknown-elf-readelf -h -A -l isa_demo.elf
 ```
 
-The `riscv64` tool prefix can belong to a toolchain supporting RV32 through target options; check that the installed distribution supports them. The expected ELF is 32-bit. GNU tools are used here for inspection, while the reference-model chapter explains how to load programs into Spike and Sail. A raw binary alone loses ELF addresses and does not supply a universal end-of-test convention.
+The `riscv64` prefix can belong to a toolchain that also supports RV32; check that yours does. The expected ELF is 32-bit. Keep the ELF, because a raw binary loses its addresses. The reference-model chapter explains how to load programs into Spike and Sail.
 
 An LLVM installation with RISC-V target support and the LLD linker can build the same example:
 
@@ -306,7 +306,7 @@ ld.lld -m elf32lriscv --no-relax -T isa_demo.ld \
   isa_demo.o -o isa_demo.elf
 ```
 
-The assembler/compiler and linker are separate dependencies. Whichever flow is chosen, verify section addresses and use the same signature contract.
+Whichever flow you choose, verify the section addresses and use the same signature contract.
 
 | Signature byte address | Expected word | Reason |
 |---|---|---|
@@ -323,8 +323,6 @@ Configure the harness to stop when execution reaches symbol `stop`, then read th
 For `addi x5, x0, -3`, first reconstruct the immediate as `0xfffffffd`, read zero from `x0`, perform 32-bit addition and commit the result to `x5`. Sequential PC advances by four. Other register values remain unchanged.
 
 For `sw x5, 4(x10)`, read the base and store operand, compute the byte address, validate its access, and modify memory. There is no integer destination. For a taken branch, select the target PC but do not apply an unrelated register write. This effect-oriented description is the input to a microarchitectural control table.
-
-Once the state transition is clear, the implementation is free to take one cycle or several. Compare against the reference at the level of architectural effects; a functional simulator has no pipeline stages to reproduce.
 
 ## The accelerator at this stage: twelve instructions per pair {#sec-accelerator-scalar-loop}
 
@@ -402,7 +400,7 @@ Enable compressed instructions in a supported configuration and inspect changed 
 
 Use the reference-model chapter's harness to run the demonstration. Compare final signature words and a trace of PC, destination register and committed value. Then use the same executable on a matching RTL configuration. Record whether each comparison includes memory side effects, traps and devices.
 
-Matching one signature is useful evidence, not exhaustive ISA verification. Add tests for operand aliasing, `rd=x0`, sign boundaries, taken/untaken branches and instruction legality. Carry the resulting instruction/effect table into the microarchitecture chapter and the later Wally study.
+Matching one signature is useful evidence, not exhaustive ISA verification. Add tests for operand aliasing, `rd=x0`, sign boundaries, taken/untaken branches and instruction legality.
 
 <!-- chapter-review:risc-v-isa -->
 
@@ -410,10 +408,6 @@ Matching one signature is useful evidence, not exhaustive ISA verification. Add 
 
 - The ISA specifies observable behavior; the microarchitecture chooses how to deliver it.
 - Operand interpretation, immediate encoding and the ABI are three distinct contracts, and bugs often hide at their boundaries.
-
-## What you should now be able to explain {#review-risc-v-isa-explain .unnumbered .unlisted}
-
-Explain one instruction from encoding to architectural result, and distinguish an ISA requirement from a calling-convention rule.
 
 ## Common mistakes {#review-risc-v-isa-mistakes .unnumbered .unlisted}
 
@@ -430,7 +424,3 @@ Decode one load and one branch from the chapter. Check their immediates with the
 ::: {.callout-note title="Wally Connection" icon=false}
 Follow decoded controls in [src/ieu/controller.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/ieu/controller.sv) and their use in [src/ieu/ieu.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/ieu/ieu.sv). Compare the selected extension configuration with the instruction you traced.
 :::
-
-## Further reading {#review-risc-v-isa-reading .unnumbered .unlisted}
-
-Continue with @sec-microarchitecture and @sec-privileged-mmu. Follow the chapter sources [@harrisRiscvSoc; @riscvUnprivilegedSpec].

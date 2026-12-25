@@ -14,11 +14,11 @@ Verilator is an open-source compiler for Verilog and SystemVerilog models. It ch
 
 In a C++ flow, the test harness supplies inputs, clock transitions, and checks. The generated model exposes top-level ports, and `eval()` evaluates its behavior. Tracing can record waveforms for debugging. See the official [overview](https://verilator.org/guide/latest/overview.html) and [model API guide](https://verilator.org/guide/latest/connecting.html).
 
-This chapter develops an original clocked accumulator example. It follows the create–compile–run progression of the official [C++ example](https://verilator.org/guide/latest/example_cc.html), adding reset, enable, overflow checks, and a reference model. Consult the [user guide](https://verilator.org/guide/latest/index.html) for the installed version's supported constructs.
+The example in this chapter is a clocked accumulator. It follows the create–compile–run progression of the official [C++ example](https://verilator.org/guide/latest/example_cc.html), adding reset, enable, overflow checks, and a reference model. Consult the [user guide](https://verilator.org/guide/latest/index.html) for the installed version's supported constructs.
 
 ### What Verilator does not model
 
-Verilator simulates a two-state, cycle-oriented model of your RTL, which is what makes it fast. A signal is 0 or 1 at every evaluation, so an uninitialized register shows a value instead of an `X`, and how it is initialized is an option you choose; the [user guide](https://verilator.org/guide/latest/index.html) documents the choices [@verificationVerilator]. HDL delay controls need `--timing`, and even then they schedule simulation events and are not gate or wire delays. The model also shows only settled values at each evaluation, so glitches and races that a gate-level simulation could expose stay invisible. None of this is a defect. It means Verilator answers "is the cycle-level behavior right?" very well, and questions about unknown values, reset release or timing need another tool, such as the four-state Icarus runs in the [cocotb chapter](cocotb.qmd) or static timing analysis.
+Verilator simulates a two-state, cycle-oriented model of your RTL, which is what makes it fast. A signal is 0 or 1 at every evaluation, so an uninitialized register shows a value instead of an `X`, and how it is initialized is an option you choose; the [user guide](https://verilator.org/guide/latest/index.html) documents the choices [@verificationVerilator]. HDL delay controls need `--timing`, and even then they schedule simulation events and are not gate or wire delays. The model also shows only settled values at each evaluation, so glitches and races that a gate-level simulation could expose stay invisible. Questions about unknown values, reset release or timing therefore need another tool, such as the four-state Icarus runs in the [cocotb chapter](cocotb.qmd) or static timing analysis. Record the initialization and assertion options you used, since they change what a PASS means.
 
 ### The experiment's hardware contract
 
@@ -40,15 +40,9 @@ The C++ reference uses a wider integer and explicit modulo arithmetic. It checks
 
 ![An illustrative eight-cycle sequence through the accumulator contract: reset beats enable in cycle 1, clear beats enable in cycle 5, and 60000 + 10000 wraps to 4464 with a one-cycle overflow report in cycle 7. The sequence is derived from the contract and is not the vector list of the harness.](../../figures/verilator-accumulator-sequence.svg){#fig-verilator-accumulator-sequence width=100% fig-alt="A table of reset, clear, enable and operand inputs with sum, valid and overflow outputs over eight cycles"}
 
-### The simulator's place in the verification plan
-
-The C++ scoreboard below checks numerical and control behavior at unit level, under the contract in @sec-verification-methodology. Waveforms are the quickest way to understand the first failure, but a PASS vouches only for the scenarios that ran. Keep the automatic comparisons, the timeout and the failing exit status when you add traces or random traffic, so a broken run cannot look like a quiet one. Look at each warning on its merits: a build that tolerates warnings is not a clean lint result. Record the initialization/X-handling and assertion options you used, since they change what a PASS means. Code coverage is a good pointer to logic your tests never reached, but functional bins from the contract and an independent oracle still decide whether the behavior is right [@verificationVerilator].
-
-
 ## Implementation {#verilator-implementation}
 
 **Recipe status:** the supplied one-operand RTL/C++ build and 14-cycle check are a **checked recipe** (Verilator 5.020 baseline), and so are the faulty variants and the 17-vector extension in the sections that follow. Installation/source-build choices are **adaptation templates**; width/random-stimulus changes are **exercises**. Keep the stated example working directory, or use the root-level `verilator` lab entry.
-
 
 ### Download the example files {#verilator-download-the-example-files}
 
@@ -249,7 +243,7 @@ Each cycle has three evaluations. First, drive the inputs with the clock low and
 
 The test avoids checking old values before clocked updates are evaluated. Its reference calculation is independent of the RTL's carry extraction. A mismatch prints actual and expected values and returns a nonzero exit status. The fixed 14-cycle sequence guarantees termination; the RTL does not need `$finish`.
 
-No HDL delay controls are used, so this harness does not require `--timing`. Advancing context time alone does not toggle the clock: the assignments and `eval()` calls do that. The five-unit increments label waveform phases; they do not model gate delays or establish timing closure.
+No HDL delay controls are used, so this harness does not require `--timing`. The five-unit increments label waveform phases; they do not model gate delays or establish timing closure.
 
 ## Hands-on Experiments {#verilator-hands-on-experiments}
 
@@ -278,7 +272,7 @@ verilator --cc --exe --build -j 2 -Wall --trace \
 
 : Verilator options and their role in the build {#tbl-verilator-verilator-options-role-build}
 
-The translation/build flow follows the official [C++ walkthrough](https://verilator.org/guide/latest/example_cc.html). Inspect warnings rather than disabling them indiscriminately. Generated sources and the executable are placed in `obj_dir/`.
+Generated sources and the executable are placed in `obj_dir/`.
 
 ### Reading the generated model
 
@@ -305,7 +299,7 @@ The run creates `accumulator.vcd` in the current working directory. Open it with
 gtkwave accumulator.vcd
 ```
 
-Inspect `clk`, `reset`, `Clear`, `Enable`, `Operand`, `Sum`, `Valid`, and `Overflow`. Use the waveform to explain a failed check, while retaining the automatic reference comparison as the pass criterion. Generated files are excluded by the example's local `.gitignore`.
+Inspect `clk`, `reset`, `Clear`, `Enable`, `Operand`, `Sum`, `Valid`, and `Overflow`. Use the waveform to explain a failed check; the automatic comparison remains the pass criterion.
 
 ### Break the design on purpose {#verilator-break-the-design-on-purpose}
 
@@ -356,7 +350,7 @@ FAIL cycle 14: sum=40000 expected=40000, valid=0 expected=0, overflow=1 expected
 FAIL cycle 15: sum=40000 expected=40000, valid=0 expected=1, overflow=0 expected=0
 ```
 
-The lesson is about the vectors and not about these two faults. A hand-written list covers the cases its author thought of, and the survivors were cases nobody had thought of. A seeded pseudo-random sequence (Exercise 3) finds gaps like these without being told where to look, and the functional bins in @sec-verification-methodology state in advance what must be exercised. A green run, therefore, reports only on the scenarios that ran.
+The lesson is about the vectors and not about these two faults. A hand-written list covers the cases its author thought of, and the survivors were cases nobody had thought of. A seeded pseudo-random sequence (Exercise 3) finds gaps like these without being told where to look, and the functional bins in @sec-verification-methodology state in advance what must be exercised.
 
 | Fault introduced | 14 vectors | 17 vectors |
 | --- | --- | --- |
@@ -385,7 +379,7 @@ The build stops, because `-Wall` enables this warning and Verilator treats warni
 %Error: Exiting due to 1 warning(s)
 ```
 
-Verilator found a real bug at build time, before any waveform or vector. That is the reason to read each warning on its merits and not to silence the tool. If a warning is a deliberate choice, waive it narrowly with a comment that says why, at the exact line, so the next reader sees the decision; the policy in @sec-verification-methodology explains why a global `-Wno-fatal` hides new defects.
+Verilator found a real bug at build time, before any waveform or vector. If a warning is a deliberate choice, waive it narrowly with a comment that says why, at the exact line, so the next reader sees the decision; @sec-verification-methodology explains why a global `-Wno-fatal` hides new defects.
 
 ### Extend the checks
 
@@ -395,7 +389,7 @@ Verilator found a real bug at build time, before any waveform or vector. That is
 4. [Core option · P2 · C1](../../learning-paths.qmd#sec-path-labels){#act-verilator-04 .learning-activity} — Add a test that changes inputs while the clock remains low. Verify that the sum register changes only on a rising edge.
 5. [Core option · P2 · C1](../../learning-paths.qmd#sec-path-labels){#act-verilator-05 .learning-activity} — Parameterize the width and update the C++ interface/reference arithmetic accordingly. Do not assume wide ports have the same generated C++ representation as this 16-bit example.
 
-Record tool versions, source revision, command, exit status, and any failing cycle. This exercise checks a small synchronous block; processor simulation adds memory models, software loading, and architectural-state checks.
+Record tool versions, source revision, command, exit status, and any failing cycle.
 
 <!-- chapter-review:verilator -->
 
@@ -404,10 +398,6 @@ Record tool versions, source revision, command, exit status, and any failing cyc
 - Verilator turns supported RTL into an executable simulation model, so every RTL edit needs a rebuild.
 - The C++ harness supplies stimulus, clock progression and checking.
 - A passing run covers only the vectors it ran; breaking the design on purpose shows what the test can and cannot detect.
-
-## What you should now be able to explain {#review-verilator-explain .unnumbered .unlisted}
-
-Explain one simulation iteration, including signal updates, evaluation, sampling and the scoreboard decision, and name one fault the 14-vector test misses and the vector that exposes it.
 
 ## Common mistakes {#review-verilator-mistakes .unnumbered .unlisted}
 
@@ -424,7 +414,3 @@ Run the supplied accumulator example, inspect one accepted update in its trace, 
 ::: {.callout-note title="Wally Connection" icon=false}
 Compare the chapter harness with [sim/verilator/Makefile](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/sim/verilator/Makefile) and [sim/verilator/wrapper.c](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/sim/verilator/wrapper.c). Wally requires its selected configuration and full-system inputs, not just the accumulator harness.
 :::
-
-## Further reading {#review-verilator-reading .unnumbered .unlisted}
-
-Continue with the [cocotb chapter](cocotb.qmd) and @sec-verification-methodology. Follow the chapter sources [@verificationVerilator].

@@ -95,4 +95,45 @@ def trap_delegation():
     d.save()
 
 
-FIGURES = [two_loads_and_add, workload_bottlenecks, pte_bits, trap_delegation]
+def stall_and_bubble():
+    d = Drawing('core-v-wally-load-use-stall', 'A load, a stall and the bubble it leaves behind',
+                'Teaching pipeline, memory answers in one cycle • each column is one clock cycle', 440)
+    x0, step, y0, row = 262, 84, 128, 62
+    for c in range(8):
+        d.text(x0 + c * step + 39, 108, str(c + 1), size=19, bold=True, anchor='middle')
+    d.text(28, 108, 'Clock cycle →', size=18)
+    names = {'F': 'Fetch', 'D': 'Decode', 'E': 'Execute', 'M': 'Memory', 'W': 'Write'}
+    rows = [('lw  x5, 0(x1)', 'load', {0: 'F', 1: 'D', 2: 'E', 3: 'M', 4: 'W'}, ()),
+            ('sub x6, x5, x2', 'needs x5', {1: 'F', 2: 'D', 3: 'D', 4: 'E', 5: 'M', 6: 'W'}, (3,)),
+            ('or  x7, x3, x4', 'independent', {2: 'F', 3: 'F', 4: 'D', 5: 'E', 6: 'M', 7: 'W'}, (3,))]
+    order = [0, 1, 2, None]
+    for r, k in enumerate(order):
+        y = y0 + r * row
+        if k is None:
+            d.text(28, y + 25, 'bubble', size=20, bold=True, color=INK)
+            d.text(28, y + 46, 'an empty slot', size=18)
+            for c, s in ((3, 'E'), (4, 'M'), (5, 'W')):
+                d.rect(x0 + c * step, y, 78, 48, INK, fill='white', dash=True)
+                d.text(x0 + c * step + 39, y + 31, names[s], size=18, anchor='middle')
+            continue
+        code, why, cells, held = rows[k]
+        d.text(28, y + 25, code, size=20, bold=True)
+        d.text(28, y + 46, why, size=18)
+        for c, s in cells.items():
+            hold = c in held
+            d.rect(x0 + c * step, y, 78, 48, ORANGE if hold else BLUE)
+            d.text(x0 + c * step + 39, y + (21 if hold else 31), names[s], size=18, anchor='middle')
+            if hold:
+                d.text(x0 + c * step + 39, y + 42, 'held', size=18, anchor='middle', color=ORANGE)
+    # forwarding from Write (lw) to Execute (sub), both in cycle 5
+    xw = x0 + 4 * step
+    d.path(f'M{xw + 39} {y0 + 48}V{y0 + row}', GREEN)
+    d.text(xw + 94, y0 + 22, 'x5 is ready: it goes', size=18, color=GREEN)
+    d.text(xw + 94, y0 + 44, 'straight to Execute', size=18, color=GREEN)
+    d.note(392, 'In cycle 3 the hazard unit sees that sub needs a value that lw has not read yet.',
+           'In cycle 4 it holds Fetch and Decode, and sends a bubble into Execute.',
+           'One cycle is lost. No instruction is lost and none is repeated.')
+    d.save()
+
+
+FIGURES = [two_loads_and_add, workload_bottlenecks, pte_bits, trap_delegation, stall_and_bubble]

@@ -4,11 +4,9 @@ A peripheral connects software-visible state to activity outside the processor. 
 
 This chapter builds on Chapter 20 of *RISC-V System-on-Chip Design*, particularly GPIO, UART and SPI. CLINT and PLIC connect these devices to the interrupt mechanisms developed in the preceding buses chapter. PWM is also studied using the inspected Wally repository, where it is an additional configurable peripheral [@harrisRiscvSoc; @cvwRepository].
 
-The examples distinguish Wally's actual register interfaces from small teaching modules. A generic byte FIFO is only the buffer inside a UART, a GPIO synchronizer is not yet a debounce circuit, and an SPI controller still needs a driver before it becomes a sensor interface or a native SD host. Each module provides one part of the system contract, and the rest comes from its neighbors.
+The examples distinguish Wally's actual register interfaces from small teaching modules. A generic byte FIFO is only the buffer inside a UART, a GPIO synchronizer is not yet a debounce circuit, and an SPI controller still needs a driver before it becomes a sensor interface or a native SD host.
 
 The teaching GPIO, byte FIFO and PWM modules and the C drivers for them are checked by `python labs/run.py run mmio` in the [laboratory package](../../appendices/reproducible-labs.qmd); the drivers are compiled for RV32 with warnings treated as errors.
-
-The subsequent chapter, @sec-boot-stack, connects these device contracts to reset firmware, OpenSBI, the device tree, OS drivers and Linux userspace.
 
 ## Concepts {#peripherals-concepts}
 
@@ -83,7 +81,7 @@ Drive strength and pull-up configuration belong to the pad or FPGA I/O implement
 
 ### Synchronization, event capture and debounce
 
-External digital inputs are usually asynchronous to PCLK. A synchronizer reduces the probability that metastability propagates into ordinary control logic; it does not eliminate it. Add a delayed synchronized sample to detect edges. A pulse shorter than the sampling opportunity may still be missed.
+External digital inputs are usually asynchronous to PCLK and need the synchronizer of @sec-clocking-timing. Add a delayed synchronized sample to detect edges. A pulse shorter than the sampling opportunity may still be missed.
 
 ```text
 external input -> first sampling stage -> second stage -> history / edge detector
@@ -109,7 +107,7 @@ For byte `0x53`, the transmitted data-bit order is `1, 1, 0, 0, 1, 0, 1, 0`.
 
 ![An 8N1 UART frame for 0x53. The line idles high, a low start bit begins the frame, eight data bits follow least-significant first and one high stop bit ends it; the receiver samples near the middle of each interval. Ten baud intervals carry eight payload bits. The drawing is conceptual and does not show oversampling.](../../figures/peripherals-uart-frame.svg){#fig-peripherals-uart-frame width=100% fig-alt="A waveform with idle, start, eight data bits and stop, with a sampling dot in each bit interval"}
 
-The receiver detects a start transition, validates it and samples near each bit's center. Oversampling supplies finer timing and can support noise filtering. A synchronizer protects the input path, while the baud rate and the stop bit still need their own checks.
+The receiver detects a start transition, validates it and samples near each bit's center. Oversampling supplies finer timing and can support noise filtering.
 
 For binary UART signaling, one baud interval carries one serial bit. An 8N1 frame spends ten intervals carrying eight payload bits. At 115,200 baud the theoretical continuous payload rate is 11,520 bytes/s. Software formatting, idle gaps and flow control reduce practical throughput.
 
@@ -224,12 +222,7 @@ I2C uses addressed transactions, acknowledgements and open-drain SDA/SCL with pu
 
 SPI flash and SD cards also need protocol software. A byte-oriented SPI port does not automatically provide memory-mapped execute-in-place or a native four-bit SD host. Boot support requires command sequencing, device readiness, data transfer and error recovery. Likewise, attaching an Ethernet PHY requires a MAC and buffering, not only GPIO directions.
 
-These boundaries help select an IP block: start from the required external protocol, then list register, interrupt, DMA, clock, reset and physical requirements. License notices and exact revisions belong with any reused implementation. The teaching modules below are separate examples; inspect Wally's own source headers when reusing its RTL.
-
-### Peripheral verification includes the driver and external interface
-
-Following @sec-verification-methodology, test register semantics, side effects and protocol behavior separately. Check W1C/event coincidence, masks, FIFO overflow/underflow, response errors and interrupt clearing. Drive meaningful external serial/timer stimuli; a loopback can conceal two mutually compensating protocol defects. Firmware adds volatile accesses, ordering and timeout/recovery obligations. Compare at defined transfer/sample events and retain a minimized boundary-case regression. Real pin electrical behavior and board clock accuracy remain physical-platform checks.
-
+These boundaries help select an IP block: start from the required external protocol, then list register, interrupt, DMA, clock, reset and physical requirements. License notices and exact revisions belong with any reused implementation.
 
 ## Implementation {#peripherals-implementation}
 
@@ -374,7 +367,7 @@ The two sampling stages are followed by history for edge detection. InputEnable 
 
 Pending has one owner and one update expression. A simultaneous clear/rise preserves the new event, including on the bit being cleared. SET/CLEAR aliases affect only selected output bits, avoiding software read-modify-write races for those operations.
 
-The ASYNC_REG attribute can help a supported FPGA flow recognize synchronizers, but physical constraints and placement still need review. Digital simulation cannot demonstrate analog metastability behavior. This module also cannot capture every arbitrarily short external pulse.
+The ASYNC_REG attribute can help a supported FPGA flow recognize synchronizers, but physical constraints and placement still need review. Digital simulation cannot demonstrate analog metastability behavior.
 
 ### A reusable synchronous byte FIFO
 
@@ -678,7 +671,7 @@ Use a device model that samples and shifts on distinct protocol edges. Test mode
 
 Start with single-frame loopback, then simulate a command/address/dummy/response transaction under continuous select. Verify that every transmitted frame produces one expected receive frame and that the driver consumes it once. Test a full TX FIFO, delayed RX draining and watermark interrupts.
 
-A passing SPI loopback tests the controller, and an SD card or flash driver additionally needs a model of the device's command and recovery protocol. Add that model before claiming more. For board tests, begin at a low SCK rate and increase it only with timing evidence.
+A passing SPI loopback tests the controller, and an SD card or flash driver additionally needs a model of the device's command and recovery protocol. For board tests, begin at a low SCK rate and increase it only with timing evidence.
 
 ### Experiment 5: PWM and coherent updates
 
@@ -702,9 +695,9 @@ Exercise simultaneous button/timer/UART requests, long interrupt-masked interval
 
 ### Deliverables {#peripherals-deliverables}
 
-@sec-reusable-ip continues this integration work with an autonomous IP release: generated register views, a supported configuration matrix, dependency locks and unchanged accelerator RTL used in AXI and Wally environments. It turns the peripheral contract into a third-party handoff, which is a step beyond another device example.
+@sec-reusable-ip continues this work with a packaged IP release: generated register views, a supported configuration matrix, dependency locks and unchanged accelerator RTL used in AXI and Wally environments.
 
-Preserve the register map, clock/divisor calculations, pin ownership, exact Wally configuration and revision, driver assumptions, device models, traces and expected results. Separate RTL simulation, whole-SoC execution and physical board evidence. The resulting peripheral is reviewable when register semantics, external timing and software service agree under normal operation and the declared failure cases.
+Preserve the register map, clock/divisor calculations, pin ownership, exact Wally configuration and revision, driver assumptions, device models, traces and expected results. Separate RTL simulation, whole-SoC execution and physical board evidence.
 
 <!-- chapter-review:peripherals -->
 
@@ -712,10 +705,6 @@ Preserve the register map, clock/divisor calculations, pin ownership, exact Wall
 
 - Register side effects and external protocols belong in the device contract.
 - Drivers, interrupts and clocks must agree with the implemented peripheral.
-
-## What you should now be able to explain {#review-peripherals-explain .unnumbered .unlisted}
-
-Explain why reading a status/data register can change state and why a transmitted-byte acceptance is not physical transmission completion.
 
 ## Common mistakes {#review-peripherals-mistakes .unnumbered .unlisted}
 
@@ -732,7 +721,3 @@ Select a chapter peripheral and annotate one register operation, external event 
 ::: {.callout-note title="Wally Connection" icon=false}
 Compare register-facing UART logic in [src/uncore/uart_apb.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/uncore/uart_apb.sv) with timer/event routing in [src/uncore/clint_apb.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/uncore/clint_apb.sv). Match addresses and clock assumptions to the selected SoC.
 :::
-
-## Further reading {#review-peripherals-reading .unnumbered .unlisted}
-
-Continue with @sec-boot-stack and @sec-buses-interrupts. Follow the chapter sources [@harrisRiscvSoc; @cvwRepository].

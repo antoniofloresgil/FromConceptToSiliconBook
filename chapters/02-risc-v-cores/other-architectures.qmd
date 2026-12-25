@@ -45,7 +45,7 @@ These axes are connected. A two-stage core can have a high clock frequency yet e
 $$
 T = \frac{N_{\mathrm{inst}}\times \mathrm{CPI}}{f_{\mathrm{clock}}},
 $$
-where the instruction count, CPI and achievable clock frequency all depend on configuration, compiler, workload and platform. An FPGA resource comparison adds constraints: the same design may map differently to LUTs, BRAM and DSP blocks on different families.
+where the instruction count, CPI and achievable clock frequency all depend on configuration, compiler, workload and platform. An FPGA resource comparison adds constraints: the same design may map differently to LUTs, BRAM and DSP blocks on different families. @sec-architecture-exploration works an example in which the design with fewer cycles is the slower one.
 
 ### A map of the examples
 
@@ -251,21 +251,11 @@ Out-of-order execution is most valuable when the memory system can sustain concu
 
 The load/store subsystem must also obey dependencies. A younger load may execute before an older store's address is known; if the addresses later conflict, the machine must recover. Stores usually become externally visible only when safe to commit. These rules make memory verification substantially harder than the single-outstanding-request examples in the earlier SoC chapters.
 
-### Chisel workflow and generated RTL
-
-For XiangShan, the source of truth is its generator and documented configuration. An investigator typically selects a generation/revision, obtains submodules, elaborates Chisel and then uses generated Verilog for simulation, synthesis or physical implementation. The build includes Scala/Chisel and often additional verification infrastructure. Reading a generated `always` block without tracing its generator parameter can be misleading: the generator may produce a different structure for another configuration.
-
-Chisel does not exempt the design from hardware constraints. After elaboration, the emitted RTL still needs lint, simulation, logic synthesis, timing constraints, place-and-route and physical verification. The FPGA/ASIC flow chapters apply to generated RTL as well, though a large XiangShan configuration may exceed the resources or tool coverage of the book's Nexys Video example.
-
 ### Verification at scale
 
 A wide speculative core has many corner cases: branch recovery, exceptions among in-flight instructions, replay after memory conflicts, TLB/page-walk faults, vector state and interrupt boundaries. XiangShan's project ecosystem uses differential testing and related simulation tools to compare architectural outcomes with a reference model [@xiangshanRepository]. A reference ISA model checks *what* retires; specialized assertions and microarchitecture tests check *how* the machine reaches that state safely.
 
 The most useful lesson for a student project is a method, not “build XiangShan on a small board.” Choose one mechanism, such as an issue queue or branch recovery, inspect its contract and write a reduced test that demonstrates it. Save full-core integration for an environment with sufficient compute, memory, verification tooling and target technology.
-
-### Where gem5 fits
-
-The architecture-exploration chapter discusses gem5 as a way to search a larger configuration space before committing to slow RTL/FPGA iterations. A gem5 model inspired by XiangShan is useful only to the extent that its pipeline, predictor and memory parameters correspond to a specified XiangShan revision and are validated against RTL or measured results. It is an architectural model, not the Chisel design compiled into a faster form.
 
 ## Comparing the Designs Without Misleading Numbers
 
@@ -317,7 +307,7 @@ For reproducibility, store the emitted RTL hash for a Chisel design as well as t
 
 ### Verification evidence is configuration-specific
 
-An open repository may contain ISA tests, differential testing, random instruction generation, formal properties and FPGA or silicon demonstrations. Each proves something narrower than “the architecture works.” ISA tests cover architectural outcomes for selected combinations. Differential testing compares retirement against a reference but may miss timing, deadlock or a defect shared by the reference model. Formal properties prove specified invariants under stated assumptions. FPGA bring-up proves a particular SoC and toolchain reached observable milestones.
+An open repository may contain ISA tests, differential testing, random instruction generation, formal properties and FPGA or silicon demonstrations. Each proves something narrower than “the architecture works.” ISA tests cover architectural outcomes for selected combinations. Differential testing compares retirement against a reference but may miss timing, deadlock or a defect shared by the reference model. Formal properties prove specified invariants under stated assumptions. FPGA bring-up proves a particular SoC and toolchain reached observable milestones. Out-of-order cores also need commit-aligned checking, wrong-path side-effect suppression and ordered memory effects.
 
 A useful comparison report therefore records the **exact tested configuration** and its evidence. A claim belongs to the configuration that earned it: what holds for an Ibex security configuration may not hold for the smallest two-stage build, nor for another XiangShan Kunminghu revision. A full Wally Linux demonstration likewise says nothing about the privileged machinery that the simplified pedagogical pipeline omits.
 
@@ -344,12 +334,6 @@ Define a tiny software suite with no system-call dependency: an integer reductio
 For every core, log: source revision, parameter set, compiler, linker script, memory latency, reset vector, program hash, cycles, retired instructions (if available), reported terminal result and halt reason. If a core lacks a standard architectural counter, use a wrapper cycle timer with a common start/stop signal; identify this different method in the report. Verify that all runs compute the same result before comparing performance.
 
 Then synthesize **core plus the minimum required memory interface wrapper** to a common FPGA family with identical synthesis and timing constraints. Report achieved frequency, LUTs, flip-flops, BRAM and any failed place-and-route. This measures an implementation under one toolchain, not a universal property of the core. A design that does not close the chosen clock target remains a failed point in the comparison.
-
-### A worked interpretation
-
-Suppose a compact core needs 3,000 cycles for a kernel but reaches 100 MHz, while a pipelined core needs 1,400 cycles but reaches only 40 MHz on the selected board. Their times are 30 and 35 microseconds respectively. The compact core wins this particular measured case despite its higher CPI. Change memory latency or workload and the conclusion may reverse.
-
-The numbers are illustrative, not measurements of any named core. They show why the report must contain both cycles and achieved clock frequency. The same example also explains why core-only LUT counts cannot answer a system question: adding cache, bus bridges and peripheral control may change the resource ranking.
 
 ### Four workloads expose different bottlenecks
 
@@ -445,10 +429,6 @@ Engineering time is a real constraint. A small core with an unusual interrupt sc
 
 License and provenance also matter for reuse. Record the exact repository and license of the selected revision, plus the licenses of generated IP and dependencies. This is especially relevant for a generated SoC that pulls in several libraries. The technical lesson is straightforward: the processor file alone is rarely the whole deliverable.
 
-## Comparing verification maturity across cores
-
-Use @sec-verification-methodology to compare evidence as well as architecture. Identify the exact generated/elaborated configuration, available unit/ISA/system regressions, retirement comparison, coverage and physical validation. An open source tree or a booting operating system is not, by itself, the same qualification on every core. Chisel generation adds a representation boundary: preserve generator inputs and emitted RTL identity, then check the resulting hardware contract. Out-of-order cores require commit-aligned checking, wrong-path side-effect suppression, dependency recovery and ordered memory effects; the reduced Wally project's single-outstanding DMA tests never exercise those mechanisms.
-
 ## Hands-on Experiments {#other-architectures-hands-on-experiments}
 
 ### Experiment 1: compact versus pipelined
@@ -481,18 +461,12 @@ Construct a paper model of a four-instruction window for BOOM or XiangShan. Assi
 
 Select a real objective—UART controller, DSP-oriented embedded SoC or Linux-capable prototype. Build a one-page requirements table and a two-page evidence summary for two plausible cores. Include a valid software test, achieved implementation metrics if available, integration effort and unresolved risks. Conclude with a justified selection and name the measurement that could most readily overturn it.
 
-Across all experiments, preserve the exact configuration, tool versions, commands, input images, expected outputs and observed results. This turns a survey of architectures into a repeatable engineering comparison.
-
 <!-- chapter-review:other-architectures -->
 
 ## Key ideas {#review-other-architectures-ideas .unnumbered .unlisted}
 
 - Core comparisons require matched configurations, workloads and evidence.
 - Issue, completion and retirement describe different ordering decisions.
-
-## What you should now be able to explain {#review-other-architectures-explain .unnumbered .unlisted}
-
-Explain why an independent result completing early does not alone establish out-of-order issue, and justify a core choice for a stated objective.
 
 ## Common mistakes {#review-other-architectures-mistakes .unnumbered .unlisted}
 
@@ -509,7 +483,3 @@ Use the chapter comparison template for Wally and one alternative. Identify the 
 ::: {.callout-note title="Wally Connection" icon=false}
 Use [config/rv32gc/config.vh](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/config/rv32gc/config.vh) and [src/wally/wallypipelinedcore.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedcore.sv) to define the Wally side of the comparison. Other cores need their own pinned evidence.
 :::
-
-## Further reading {#review-other-architectures-reading .unnumbered .unlisted}
-
-Review @sec-architecture-exploration and @sec-verification-methodology. Follow the chapter sources [@cvwRepository; @picoRv32].

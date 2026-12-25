@@ -213,11 +213,15 @@ chapter" wording follow it.
 - [x] **R3. Move the asynchronous FIFO** to the buffering chapter, with its
   identifiers. Clocking keeps the synchronizer and points forward.
 - [x] **R4a. Open Part VI with the map.**
-- [ ] **R4b.** Extend the map from 1,584 words by absorbing the flow overview that
-  OpenROAD and LibreLane repeat (with C7).
+- [x] **R4b.** Extend the map from 1,584 words by absorbing the flow overview that
+  OpenROAD and LibreLane repeat (with C7). The map keeps the only copy of the flow
+  figure, and Lab 26 gives it a complete worked example.
 - [ ] **R5. Trim the long chapters.** Read each in full first. Targets: security
   5,000 words, boot 5,000, other architectures 4,500, multicore 4,800, clocking
-  4,000 after R3.
+  4,000 after R3. All were read and their repetition removed; only clocking meets its
+  target. In the metric of the progress note below, security keeps about 6,650 words,
+  other architectures 5,830 and multicore 6,350. Going further means dropping topics,
+  which is an author decision.
 - [ ] **R6. Finish the Nexys Video chapter.** It ends on unresolved DDR3. Close on
   the result that was obtained and make DDR3 a clearly labelled next step.
 - [ ] **R7. Give each part a half-page opening**: the question it answers and what
@@ -226,6 +230,23 @@ chapter" wording follow it.
 ## 7. Phase 4: chapter craft
 
 Apply while editing each chapter, not as separate passes.
+
+**Progress.** All seven parts are trimmed for R5, C4, C5, C7 and C8. Counts are
+prose words, without code, tables or link targets: Part I from 15,905 to about 14,000
+(12%), with clocking below its 4,000-word target; Part II from 12,285 to about 11,450
+(7%); Part III from 16,228 to about 14,750 (9%); Part IV, whose pipelines chapter counts in
+Part II, from 29,193 to about 27,650 (5%). The boot chapter falls from 6,952 to about
+6,480 and stays above its 5,000-word target: what remains is not repeated, so the
+length is accepted. The Wally Linux port stays in the chapter by the author's decision;
+do not move it to an appendix. Part V falls from 8,777 to about 8,000 (9%),
+Part VI from 23,861 to about 22,150 (7%) and Part VII from 39,615 to about 37,900 (4%).
+The review block keeps key ideas,
+common mistakes, try it yourself and the Wally connection. No activity or table
+was removed, and the only figure removed is the repeated RTL-to-GDSII flow in the
+OpenROAD and LibreLane chapters; one code excerpt that repeated the clock-enable example was. C1, C2, C3 and
+C6 are not applied yet. C7 still needs its appendix pass. C5 stays open: the chapters
+still hold 21 "says nothing about" and 17 "does not establish/prove/qualify".
+The review blocks now total about 4,600 words, near the C4 target.
 
 - [ ] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
   Spike/Sail, Yosys, nextpnr, OpenROAD, LibreLane, PMU and debug, which begin with
@@ -236,7 +257,7 @@ Apply while editing each chapter, not as separate passes.
 - [ ] **C3. End with a bridge.** Close the technical text with two sentences: what
   is now settled, and the question the next chapter takes up. Move record-keeping
   instructions into the experiments.
-- [ ] **C4. Shorten the review block.** Keep three sections everywhere (key ideas,
+- [x] **C4. Shorten the review block.** Keep three sections everywhere (key ideas,
   common mistakes, try it yourself). Keep the others only where they add something.
   Target: from 6,623 words to about 4,000. Update any generator or test that
   expects seven.
@@ -252,20 +273,25 @@ Apply while editing each chapter, not as separate passes.
   three chapters; keep one. Executable project and reproduction appendix share 73
   twelve-word passages; keep commands in one. Do the same for the case study and
   the OpenROAD study.
-- [ ] **C8. Fold in the "Verification…" sections** added to nearly every chapter.
+- [x] **C8. Fold in the "Verification…" sections** added to nearly every chapter.
   Keep those with a specific check; cut those that restate the methodology chapter.
 
 ## 8. Phase 5: content gaps
 
-- [ ] **G1. Figures**, in the existing diagram style, by priority:
-  1. Accelerator datapath, reused and annotated in T4, T9 and T13.
-  2. A stall and a bubble moving through a pipeline.
-  3. Address translation, from virtual address to permission check.
-  4. ISA: register use and memory layout of the scalar loop.
-  5. SystemVerilog: blocking against nonblocking assignment on a time axis.
-  6. Setup and hold at one register, used by nextpnr and OpenROAD.
+- [x] **G1. Figures**, in the existing diagram style, by priority:
+  1. Accelerator datapath, reused and annotated in T4, T9 and T13: done
+     (`accelerator-datapath`, `accelerator-datapath-registered`).
+  2. A stall and a bubble moving through a pipeline: done
+     (`core-v-wally-load-use-stall`).
+  3. Address translation: done (`mmu-sv32-two-level-walk`, `mmu-pte-bits`).
+  4. ISA register use and memory layout: done (`isa-register-map`,
+     `isa-load-store-bytes`).
+  5. SystemVerilog: blocking against nonblocking assignment on a time axis:
+     done (`systemverilog-blocking-nonblocking`).
+  6. Setup and hold: done (`clocking-setup-hold-timing`).
   7. Debug connection: done in O10.
-  8. PMU event path, and the Yosys mapping stages.
+  8. PMU event path and Yosys stages: done (`pmu-counter-path`,
+     `yosys-pass-pipeline`).
 - [ ] **G2. Sail example.** It has not been run with the current command line. Run
   it and keep the evidence, or label it as reading only.
 - [ ] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or

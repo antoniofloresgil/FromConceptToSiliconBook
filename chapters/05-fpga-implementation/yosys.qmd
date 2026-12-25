@@ -82,14 +82,9 @@ An FPGA implementation benefits from expressing intent in RTL.
 
 BRAM, DSP and clock resources are limited physical blocks. A design that synthesizes successfully can still fail later because it uses too many of one resource, because an inferred RAM no longer matches the required read behavior, or because a high-fanout reset/control signal has poor routing. Resource reports are therefore a design-review input, not a success badge.
 
-### Logical implementation acceptance
-
-The synthesis boundary in @sec-verification-methodology distinguishes clean elaboration, inferred storage, resource mapping and equivalence. Compile legal parameter/wrapper variants and review technology primitive/memory inference. Keep the reference RTL and mapped netlist identities with the synthesis configuration. A netlist and a resource report are good checkpoints, and an RTL-equivalence claim needs an explicit comparison flow with correct cell and memory models and a reset/state correspondence. Changed arithmetic mapping or retiming also needs the appropriate numerical/latency contract.
-
-
 ## Implementation {#yosys-implementation}
 
-**Recipe status:** the generic teaching-module synthesis is checked through `python labs/run.py run synthesis`. The pinned XC7 toolchain/platform commands are **adaptation templates** requiring the external repository/databases; this chapter does not qualify a complete board build. Standalone designs that are not supplied are **exercises**.
+**Recipe status:** the generic teaching-module synthesis is checked through `python labs/run.py run synthesis`. The pinned XC7 toolchain/platform commands are **adaptation templates** requiring the external repository/databases; this chapter does not qualify a complete board build.
 
 
 ### Installing the open toolchain
@@ -189,7 +184,7 @@ Keep the following artifacts with every bitstream:
 
 : Synthesis artifacts to keep with every bitstream {#tbl-yosys-synthesis-artifacts-keep-every}
 
-A zero exit code means the tools finished, and the processor may still be wrong. Compare the resource trend with the previous build, because unexpected changes in LUT, BRAM or flip-flop count frequently expose a missing source file, different parameter override or an accidentally optimized-away peripheral. Run simulation and ISA/software tests before FPGA compilation, then use the board to validate integration and physical interfaces.
+A zero exit code means the tools finished, and the processor may still be wrong. Compare the resource trend with the previous build, because unexpected changes in LUT, BRAM or flip-flop count frequently expose a missing source file, different parameter override or an accidentally optimized-away peripheral.
 
 ### SystemVerilog boundary and reproducible source sets
 
@@ -197,15 +192,12 @@ Yosys does not accept every construct permitted by the SystemVerilog language, b
 
 The CVW command uses `read_slang`, so files are not silently treated as Verilog-2005. It also records the include roots and the selected `fpgaOpenSource` top. This matters for a large parameterized processor: a source list that omits a configuration header can synthesize a different, apparently valid SoC. A generated, sorted source manifest is safer than shell globbing, and keeping it in the build output makes the build reproducible.
 
-Some portable RTL rules are especially useful:
+The coding rules of @sec-systemverilog apply unchanged: `always_ff` and `always_comb`, one driver per signal, explicit widths and signedness. An FPGA adds two:
 
-- Use `logic` and one clear driver per signal. Multiple drivers that happen to resolve in simulation are poor synthesis intent.
-- Use `always_ff` for sequential state and `always_comb` for combinational logic; give every combinational output a value on every path.
-- Specify widths and signedness on arithmetic boundaries. A 32-bit unsigned comparison can change when one operand becomes signed.
 - Use `initial` blocks for architectural reset only when the target and coding style explicitly rely on FPGA memory/flip-flop initialization.
 - Isolate device primitives in a small wrapper. That keeps a generic core free of Artix-7 `BUFG`, `MMCME2_BASE` and IO buffer instances.
 
-`read_slang` accepts the IEEE language syntax; it does not turn non-synthesizable behavior into gates. `--ignore-assertions` in the example prevents synthesis from handling assertion constructs, but assertions still belong in the simulation/formal verification flow. A useful policy is: testbench-only code sits outside the source manifest, synthesizable assertions are either supported intentionally or excluded explicitly, and every exclusion is visible in the script.
+Keep testbench-only code outside the source manifest, either support or exclude synthesizable assertions explicitly, and make every exclusion visible in the script.
 
 ### Optimization is a hypothesis to test
 
@@ -394,8 +386,6 @@ These synthesis experiments do not require a connected FPGA. The complete Nexys 
 4. [Core option · P5 · C1 local / C3 system](../../learning-paths.qmd#sec-path-labels){#act-yosys-04 .learning-activity} — Replace a small register array with a synchronous memory coding pattern. Determine whether it maps to LUT RAM or BRAM, then confirm the intended read latency in simulation.
 5. [Core · P5 · C1](../../learning-paths.qmd#sec-path-labels){#act-yosys-05 .learning-activity} — Deliberately introduce an incomplete combinational assignment in an isolated exercise. Observe the latch warning, fix the RTL and record the corrected report.
 
-The next chapter takes the JSON netlist and constraints through packing, placement, routing, timing analysis, FASM/bitstream generation and physical programming.
-
 <!-- chapter-review:yosys -->
 
 ## Key ideas {#review-yosys-ideas .unnumbered .unlisted}
@@ -403,10 +393,6 @@ The next chapter takes the JSON netlist and constraints through packing, placeme
 - Synthesis maps an elaborated RTL configuration into technology-specific structures.
 - A mapped netlist is an implementation checkpoint, not a timing or board result.
 - A resource report is evidence: logic that disappears, a RAM that changes style or a latch that appears each has a signature that a small module reproduces.
-
-## What you should now be able to explain {#review-yosys-explain .unnumbered .unlisted}
-
-Explain how parameters and inferred memories affect the netlist, and why behavioral correctness must survive mapping.
 
 ## Common mistakes {#review-yosys-mistakes .unnumbered .unlisted}
 
@@ -423,7 +409,3 @@ Inspect the existing synthesis report for the accumulator. Account for storage, 
 ::: {.callout-note title="Wally Connection" icon=false}
 The open Wally build starts from [fpga/generator/build-opensource.sh](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/generator/build-opensource.sh) and the selected [fpga/src/fpgaOpenSource.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/src/fpgaOpenSource.sv) wrapper. Preserve generated memory/controller inputs with the synthesis configuration.
 :::
-
-## Further reading {#review-yosys-reading .unnumbered .unlisted}
-
-Continue with the [place-and-route chapter](nextpnr-timing.qmd) and @sec-clocking-timing. Follow the chapter sources [@yosysDocumentation; @yosysSynthXilinx].

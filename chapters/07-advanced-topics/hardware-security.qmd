@@ -2,9 +2,9 @@
 
 Security is a property of the complete system and its operating conditions. A processor can correctly enforce privilege rules while a DMA master reads the same protected memory through a different path. A signed boot image can be replaced after verification. A locked debug register can coexist with an unrestricted system-bus debug port. Designing each mechanism correctly is necessary, but the security argument must connect them.
 
-This chapter synthesizes the protections developed throughout the book. Keep the detailed PMP/MMU discussion in @sec-privileged-mmu, memory behavior in @sec-memories-caches, debug mechanisms in @sec-riscv-debug, boot interfaces in @sec-boot-stack and DMA integration in @sec-accelerators. Here the question is how to combine those mechanisms into a stated security architecture and demonstrate that its boundaries work. The resulting design is a **proposal for a Wally-based SoC**, not a claim that the inspected Wally core constitutes a complete secure platform.
+This chapter combines protections developed throughout the book: PMP and the MMU in @sec-privileged-mmu, memory behavior in @sec-memories-caches, debug in @sec-riscv-debug, boot in @sec-boot-stack and DMA in @sec-accelerators. The question here is how to turn those mechanisms into a stated security architecture and demonstrate that its boundaries work. The resulting design is a **proposal for a Wally-based SoC**, not a claim that the inspected Wally core constitutes a complete secure platform.
 
-The chapter follows a threat model through implementation decisions and five experiments: architectural PMP denial, unauthorized DMA requests, debug admission, a cache-observation demonstration and a bounded formal security property. References include the RISC-V privileged architecture, OpenTitan's public architecture/design documents, firmware-resiliency guidance and primary side-channel/speculation research [@riscvPrivilegedSpec; @securityOtOverview; @securityNistFirmware; @securitySpectre]. These references inform the discussion; none certifies the teaching platform.
+The chapter follows a threat model through implementation decisions and five experiments. Its references inform the discussion; none certifies the teaching platform [@riscvPrivilegedSpec; @securityOtOverview; @securityNistFirmware; @securitySpectre].
 
 ## Concepts {#hardware-security-concepts}
 
@@ -44,8 +44,6 @@ Record what is excluded and why. A digital RTL simulation cannot measure laser-f
 
 : Threat profiles, controlled inputs, observations and consequence for verification {#tbl-hardware-security-threat-profiles-controlled-inputs}
 
-OpenTitan's security material is useful because it treats roots of trust, provisioning, ownership and lifecycle as one architecture, instead of equating security with a cipher block [@securityOtOverview]. The course proposal borrows that discipline without copying OpenTitan's complete feature set or implying equivalent assurance.
-
 ### Attack surfaces and trust boundaries
 
 List every path through which authority or information crosses a boundary. Software-visible MMIO registers are one path. DMA channels, debug bus access, boot media, reset controls, scan chains and provisioning interfaces are others. A “disabled” feature remains an attack surface if its enable is writable by the adversary or a reset silently re-enables it.
@@ -64,7 +62,7 @@ For each boundary, state the decision inputs, their owner, the point of enforcem
 
 ![Original attack-surface map for the proposed security architecture. The dashed enclosure is an integration boundary, not a claim that everything inside is trusted. Dashed orange arrows identify external entry paths and physical influences; blue and green identify internal access and policy paths.](../../figures/architecture-security-surfaces.svg){#fig-security-attack-surfaces fig-alt="External images and inputs, debug pins and physical access meet separate boot-policy, CPU PMP and DMA-debug enforcement points before reaching shared targets" width=100%}
 
-For each entry in @fig-security-attack-surfaces, name the enforcing block and a negative test. For example, a rejected CPU access tests PMP, while a rejected DMA descriptor tests a different guard. Neither test establishes resistance to the physical fault and observation path on the right. The additions are a design proposal, consistent with the implemented-versus-proposed distinction later in this chapter.
+For each entry in @fig-security-attack-surfaces, name the enforcing block and a negative test. For example, a rejected CPU access tests PMP, while a rejected DMA descriptor tests a different guard. Neither test establishes resistance to the physical fault and observation path on the right.
 
 Functional verification often checks that the allowed result is correct. Security additionally asks whether a forbidden effect can occur, whether an unauthorized observer learns something, and whether the policy remains active during exceptional conditions. A denied transaction should not modify memory, and an error response alone cannot show that no earlier write occurred.
 
@@ -94,7 +92,7 @@ Secure boot authenticates an approved next stage before allowing it to execute. 
 
 The boot chapter supplies the functional reset-to-Linux chain. A security layer adds ownership and policy to each handoff: who approves the firmware, which bytes are authenticated, what the stage may modify, and how the next stage is protected between checking and executing it. OpenSBI provides an SBI implementation; using OpenSBI is not itself a secure-boot mechanism.
 
-OpenTitan's secure-boot overview gives a concrete ROM-to-authenticated-stage example, including lifecycle-dependent signing authority [@securityOtBoot]. For a Wally proposal, the important lesson is the anchored handoff. The chosen cryptographic algorithm, key storage and image format require an explicit implementation contract and independently reviewed library/IP.
+OpenTitan's secure-boot overview gives a concrete ROM-to-authenticated-stage example, including lifecycle-dependent signing authority [@securityOtBoot]. The chosen cryptographic algorithm, key storage and image format require an explicit implementation contract and independently reviewed library/IP.
 
 A checksum detects a change relative to a trusted expected value. If an adversary can replace both an image and its expected checksum, the checksum does not authenticate the image. The practice ZIP's SHA-256 index and the kernel archive checksum identify supplied files; they are not a device's authenticated boot chain.
 
@@ -118,7 +116,7 @@ A DMA-capable IP is a bus master. Its descriptors are requests to exercise autho
 
 An allowed start address is not enough. Validate the end of every source and destination span using arithmetic wide enough to reveal overflow. Account for element stride, result size, alignment, descriptor chaining and burst length. An overlapping output can also modify data that will be read later, violating the accepted computation even if all bytes lie in a permitted aperture.
 
-The reference accelerator validates a descriptor before launch and latches its accepted fields. This defeats changes to its own descriptor registers during a job. A linked descriptor in ordinary RAM would need another ownership strategy: validation followed by a later reread introduces a time-of-check/time-of-use race.
+The reference accelerator latches the fields it accepts, so its own registers cannot change a job in flight. A linked descriptor in ordinary RAM would need another ownership strategy: validation followed by a later reread introduces a time-of-check/time-of-use race.
 
 Address choices must also compose across mechanisms. The isolated PMP demonstration below denies a word at `0x80008000`, which happens to lie inside the separate accelerator example's allowed DMA window. They are different experiments, not one integrated protected layout. Combining those settings unchanged would leave the word accessible to authorized DMA despite the CPU denial. A real platform must place private assets outside device windows or add a trusted device policy that also excludes them.
 
@@ -126,7 +124,7 @@ An address window prevents some unauthorized accesses, but does not authenticate
 
 Linux's DMA API distinguishes CPU addresses and device addresses and supplies synchronization/mapping rules [@bootLinuxDma]. Permission and coherency remain separate. A permitted DMA write can still be invisible to a CPU reading a stale cache line; a coherent write can still be unauthorized. Completion, cleanup and reset must preserve both contracts.
 
-The executable Linux continuation in @sec-linux-accelerator makes this boundary concrete: a reserved pool, returned DMA-address validation, a root-only ioctl interface and quarantine after an unconfirmed timeout. Its QEMU negative controls test software error handling; the advanced Wally route adds the real accelerator/PLIC integration. Neither replaces the independent RTL aperture proof or establishes a secure-boot chain.
+@sec-linux-accelerator makes this boundary concrete with a reserved pool, validation of the returned DMA address, a root-only ioctl interface and quarantine after an unconfirmed timeout. Its QEMU negative controls test software error handling, not the RTL aperture.
 
 ### Debug lifecycle and service access
 
@@ -134,7 +132,7 @@ Debug authority can stop software, examine state or issue system-bus transaction
 
 A lifecycle commonly distinguishes manufacturing/test, development, production and service/return states. Their permitted operations differ. An authenticated development session may allow broad inspection, while production allows only a restricted health/status interface. Service access may require erasure of customer secrets before invasive test paths become available.
 
-OpenTitan's lifecycle and debug-control descriptions show why these controls extend beyond a single software lock [@securityOtLifecycle; @securityOtDebug]. The teaching guard later in this chapter models only admission to halt and bus requests. It consumes trusted lifecycle/authentication inputs; it does not implement authentication, OTP lifecycle storage or a full Debug Module.
+OpenTitan's lifecycle and debug-control descriptions show why these controls extend beyond a single software lock [@securityOtLifecycle; @securityOtDebug].
 
 Reset is especially important. A runtime sticky bit that clears on reset is not a permanent production lock. Cold reset, warm reset, debug reset and reset of one clock domain can have different policy consequences. If the authentication controller retains a session while the admission guard resets, access can reopen unexpectedly. Define reset ownership and session invalidation as interface contracts.
 
@@ -180,7 +178,7 @@ A cryptographic accelerator can reduce CPU work and keep some intermediate state
 
 For an AES engine, distinguish data confidentiality from authenticity; the selected protocol/mode determines whether modified ciphertext is detected. For a hash engine, distinguish an unkeyed digest from a MAC or signature. A fast SHA block alone cannot decide whether a boot image came from an approved signer.
 
-OpenTitan's AES and key-manager documentation illustrates hardware responsibilities such as key use, operation control and protection of internal state [@securityOtAes; @securityOtKeymgr]. A course extension should state which features it actually implements, since it cannot inherit the security claims of a referenced IP.
+OpenTitan's AES and key-manager documentation illustrates hardware responsibilities such as key use, operation control and protection of internal state [@securityOtAes; @securityOtKeymgr].
 
 An AXI crypto block has the same descriptor, DMA and reset obligations as the arithmetic accelerator, plus confidentiality of keys and intermediate state. Returning diagnostic registers or leaving key shares visible through scan can defeat an otherwise correct cipher. Completion/error timing and fault responses can also become observations. Use established cryptographic implementations and separately qualify their integration; writing an educational cipher does not produce a production cryptographic core.
 
@@ -202,8 +200,6 @@ The trust hierarchy for this proposal is: immutable/protected boot policy establ
 | Secret-dependent execution → observer | Defined leakage policy and qualified countermeasures | Synthetic cache observation only; no physical/leakage qualification |
 
 : Trust boundaries, proposed owner and enforcement, and existing evidence {#tbl-hardware-security-trust-boundaries-proposed-owner}
-
-This matrix avoids an aggregate “secure” label. A module can pass its tests while an unimplemented system boundary remains open. Release documentation should carry the missing obligation instead of converting it into a successful status by omission.
 
 ### PMP isolation as one layer
 
@@ -281,7 +277,7 @@ enter the authorized stage; otherwise use authenticated recovery
 
 ![The minimal secure boot chain proposed here, in three phases: check the manifest and the images, protect and install them, then enter the authorized stage or recover. The manifest binds the execution inputs and not only the bytes. This is a proposal and not an existing feature of the Wally repository.](../../figures/security-secure-boot-chain.svg){#fig-security-secure-boot-chain width=100% fig-alt="Three phases of a boot chain with their steps and a strip describing the manifest contents"}
 
-This is an implementation template, not executable secure-boot firmware. The practical Linux chain currently checks reproducibility/functional behavior; it does not implement this trust anchor, signature validation or rollback storage. Retain that distinction in a project release.
+This is an implementation template, not executable secure-boot firmware. The practical Linux chain does not implement this trust anchor, signature validation or rollback storage.
 
 Prevent modification between validation and execution. Keep DMA inactive, reject debug writes, protect storage/RAM permissions and account for caches and instruction synchronization. A verified image in a shared writable buffer is still mutable. If a later privileged stage can alter the policy, that stage is part of the TCB.
 
@@ -373,7 +369,7 @@ PMP_PASS: U load/store faults, precise PC/address, secret unchanged, M bypass
 
 The assembly checks load access fault 5, store/AMO access fault 7, their expected instruction addresses and `mtval`. It disables compressed instructions so that advancing the known test PC by four is correct. It is not a general handler that may blindly skip any instruction after any fault.
 
-After both denied accesses, the final U-mode `ecall` reaches the M-mode observer, which confirms the protected value. The signature also states M-mode bypass: that read is intentionally legal under the unlocked baseline. Preserve compiler/emulator versions, ELF/source hashes and `uart.log` in the report.
+The signature also states M-mode bypass: that read is intentionally legal under the unlocked baseline. Preserve compiler/emulator versions, ELF/source hashes and `uart.log` in the report.
 
 Create a variant that replaces the first denial with an allow rule. The reference's expected fault sequence must fail; success would indicate a weak checker. A separate extension can test locked entries, execute permission and a Wally RTL port with bus-side evidence. The architectural QEMU pass is not a proof of Wally's PMP implementation or a DMA firewall.
 
@@ -403,8 +399,6 @@ PASS debug admission: auth, immediate/sticky lock, production reset and invalid 
 
 Observe both halt and bus grants. If only hart halt were checked, a defect in SBA admission could remain invisible. Next, write an integration plan connecting those gates to the actual DM/DTM or debug master, including queued transactions and returned data.
 
-The source is intentionally small enough to audit. It does not demonstrate a production authentication exchange, fault-hardened lifecycle state, scan locking or permanent fuse behavior. State those remaining requirements in the final project; keep the unit test's name honest instead of calling it “secure JTAG qualification.”
-
 ### Experiment 4: timing side-channel demonstration
 
 [Advanced · C1](../../learning-paths.qmd#sec-path-labels){#act-hardware-security-04 .learning-activity}
@@ -428,7 +422,7 @@ This result is a useful multi-execution observation, not a physical constant-tim
 
 [Core · P4 · C1](../../learning-paths.qmd#sec-path-labels){#act-hardware-security-05 .learning-activity}
 
-Use @sec-formal-verification for the complete assertion/assumption/cover, BMC/induction and counterexample/repair workflow before interpreting this security-specific bounded result. Its FIFO proof and witnesses are separate evidence; they do not upgrade the debug guard's bound or establish a full secure-processor proof.
+Use @sec-formal-verification for the complete assertion/assumption/cover, BMC/induction and counterexample/repair workflow before interpreting this security-specific bounded result.
 
 The digital script invokes Yosys SAT on the teaching debug guard with symbolic request, lifecycle and authentication inputs. Reset is asserted in the first step; initialized state and the bounded time horizon are recorded. The checked requirement is that unauthorized or locked operation never produces halt/bus grants within the modelled trace.
 
@@ -455,8 +449,6 @@ Deliver an asset/threat matrix, the trust-boundary diagram, policy ownership/res
 
 : Release evidence requirements for the final security review {#tbl-hardware-security-release-evidence-requirements-final}
 
-The methodology in @sec-verification-methodology applies to the whole dossier. Separate safety properties, information-flow observations, bounded formal evidence, integration tests and physical evaluation. A successful build or synthesis run does not make an unmeasured channel secure.
-
 For defence, answer these questions with the actual implementation: Which master can still reach the secret when CPU PMP denies it? Who owns the debug authorization signal? What changes after cold reset? Which exact bytes and policy inputs are authenticated? Can an accepted descriptor be changed before use? Which observer was excluded from the side-channel model? What would the system do after a detected security fault?
 
 Close with a residual-risk statement; an absolute label such as “secure” overreaches. The course references establish several concrete protection mechanisms and intentionally leave a complete secure Wally platform, authenticated boot firmware and physical attack resistance as integration/research work. That boundary is part of a defensible hardware system design.
@@ -467,10 +459,6 @@ Close with a residual-risk statement; an absolute label such as “secure” ove
 
 - Security claims depend on assets, attacker capabilities and every access path.
 - Protection mechanisms compose only when policy and reset assumptions agree.
-
-## What you should now be able to explain {#review-hardware-security-explain .unnumbered .unlisted}
-
-Explain why CPU PMP does not protect against every DMA/debug master, and distinguish functional denial from a confidentiality argument.
 
 ## Common mistakes {#review-hardware-security-mistakes .unnumbered .unlisted}
 
@@ -487,7 +475,3 @@ Use the chapter evidence matrix to follow one protected asset across CPU, DMA an
 ::: {.callout-note title="Wally Connection" icon=false}
 Compare CPU protection in [src/mmu/pmpchecker.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/mmu/pmpchecker.sv) with the course accelerator and debug-guard examples. These components do not constitute an integrated secure Wally platform by themselves.
 :::
-
-## Further reading {#review-hardware-security-reading .unnumbered .unlisted}
-
-Revisit @sec-boot-stack and @sec-physical-validation. Follow the chapter sources [@riscvPrivilegedSpec; @securityOtOverview].

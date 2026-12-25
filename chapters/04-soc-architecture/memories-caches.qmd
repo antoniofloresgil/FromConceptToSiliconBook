@@ -4,11 +4,9 @@ A processor can execute an arithmetic operation quickly and still spend most of 
 
 This chapter develops a synchronous memory contract, explains cache organization and then follows instruction and data accesses through CORE-V Wally. It builds mainly on Chapter 10 of *RISC-V System-on-Chip Design*, with pipeline memory timing from Chapter 7, memory management from Chapter 11, LSU integration from Chapter 12 and instruction-cache integration from Section 13.3.1 [@harrisRiscvSoc].
 
-Wally's caches are configurable implementations, not requirements of the RISC-V ISA. A small configuration can use tightly integrated memories without a cache; an application-oriented configuration can include instruction/data caches and virtual memory. The examples below use three different things: a physical memory, a functional cache model and full Wally RTL. Each one is verified on its own terms.
+Wally's caches are configurable implementations, not requirements of the RISC-V ISA. A small configuration can use tightly integrated memories without a cache; an application-oriented configuration can include instruction/data caches and virtual memory. The examples below use a physical memory, a functional cache model and full Wally RTL, and verify each on its own terms.
 
 The synchronous RAM and the Python cache model developed here are checked by `python labs/run.py run memory` in the [laboratory package](../../appendices/reproducible-labs.qmd): read-first behavior, byte masks, stalls, and dirty eviction, clean and refill.
-
-The Linux integration in @sec-linux-accelerator makes DMA ownership concrete: a reserved pool, DMA addresses, coherent allocation, ordering barriers and timeout quarantine. Its advanced Wally profile starts with D-cache disabled; enabling it requires a new verified cache/DMA contract.
 
 ## Concepts {#memories-caches-concepts}
 
@@ -20,7 +18,7 @@ Large memories are economical per bit but are not necessarily fast enough to sup
 
 ![Instruction, load/store and device access paths from the core. A tightly integrated memory (IROM or DTIM) is directly addressed storage with predictable timing, a cache holds automatically selected copies, and device registers use an uncached path. The paths are alternatives, not a mandatory sequence, and the selected Wally configuration decides which levels exist.](../../figures/memories-hierarchy-paths.svg){#fig-memories-hierarchy-paths width=100% fig-alt="A CPU reaching an instruction memory or cache, a data memory or cache and an uncached path, all connecting through a bus to main memory and peripheral registers"}
 
-This diagram presents alternatives, not a mandatory sequence. A tightly integrated memory is directly addressed storage with predictable access timing, whereas a cache holds automatically selected copies of other memory. Main memory may be on-chip RAM, external DRAM or a simulation model. Other systems can have additional cache levels, so check the chosen Wally configuration to see which ones it has.
+Main memory may be on-chip RAM, external DRAM or a simulation model. Other systems can have additional cache levels, so check the chosen Wally configuration to see which ones it has.
 
 | Storage | Useful role | Integration issue |
 |---|---|---|
@@ -76,9 +74,7 @@ A registered address followed by a combinational array output can behave differe
 
 Where the required behavior differs from a primitive, the wrapper may insert bypass logic, a read-modify-write sequence or an extra cycle. That adaptation changes latency or resource cost. Memory semantics are only portable if they do not depend on an undocumented collision result.
 
-Byte masks must also be explicit. In a little-endian 32-bit word `0x11223344`, increasing byte addresses contain `44`, `33`, `22`, `11`. A masked write of `0xAABBCCDD` with mask `0101` changes the word to `0x11BB33DD`. The mask is a lane enable, not the data value to be stored.
-
-@fig-memories-byte-lane-mask works through the masked write of the previous paragraph.
+Byte masks must also be explicit. In a little-endian 32-bit word `0x11223344`, increasing byte addresses contain `44`, `33`, `22`, `11`. A masked write of `0xAABBCCDD` with mask `0101` changes the word to `0x11BB33DD`. The mask is a lane enable, not the data value to be stored, as @fig-memories-byte-lane-mask shows.
 
 ![A masked write into a little-endian 32-bit word. The mask 0101 enables byte lanes 0 and 2, so 0xAABBCCDD changes 0x11223344 into 0x11BB33DD; the mask selects lanes and is not data.](../../figures/memories-byte-lane-mask.svg){#fig-memories-byte-lane-mask width=100% fig-alt="Four byte lanes of the stored word, the write data, the mask and the resulting word"}
 
@@ -130,7 +126,7 @@ For a teaching 4 KiB, two-way cache with 64-byte lines, $S=32$, the offset is si
 
 : Address bit fields of the teaching cache {#tbl-memories-caches-address-bit-fields-teaching}
 
-Addresses `0x80000000`, `0x80000800` and `0x80001000` map to the same set but different tags. Two can coexist in this two-way cache; repeatedly cycling through all three can cause conflict misses. The formula describes the teaching geometry, not an assertion that every Wally configuration has these dimensions.
+Addresses `0x80000000`, `0x80000800` and `0x80001000` map to the same set but different tags. Two can coexist in this two-way cache; repeatedly cycling through all three can cause conflict misses.
 
 Wally can use physical-address widths different from XLEN. A 34-bit physical address with the same geometry needs a 23-bit tag. Calculate tags from the implemented physical address, not from a guessed C pointer width.
 
@@ -150,7 +146,7 @@ A direct-mapped cache has one way per set: each line has exactly one possible ho
 
 For a set-associative hit, exactly one valid way should match. A duplicate-tag bug can make two ways return different copies of the same physical line. A hit vector should be one-hot or zero, and the read-data mux must select the corresponding way.
 
-Increasing associativity at fixed capacity reduces the number of sets. It changes mapping as well as comparator count. A fair comparison records capacity, line size, ways and sets, then checks achieved frequency and resources. It cannot attribute every improvement to an isolated extra comparator.
+Increasing associativity at fixed capacity reduces the number of sets. It changes mapping as well as comparator count. A fair comparison records capacity, line size, ways and sets, then checks achieved frequency and resources.
 
 ### Miss classification and replacement
 
@@ -246,7 +242,7 @@ $$
 
 where $a_D$ is data accesses per instruction. For a hit-only CPI of 1.1, instruction miss rate 1%, data access fraction 30%, data miss rate 4% and 25-cycle penalties, the estimate is 1.65. It assumes the counted stalls add without overlap; shared-bus contention, dirty evictions and page walks may require a more detailed model.
 
-Execution time is $N_{\mathrm{instructions}}\mathrm{CPI}/f$. Reducing misses is helpful only in context: a larger cache that reduces CPI but greatly lowers frequency may lose overall. Distinguish model predictions from cycle measurements and post-implementation frequency.
+Execution time is $N_{\mathrm{instructions}}\mathrm{CPI}/f$. Reducing misses is helpful only in context: a larger cache that reduces CPI but greatly lowers frequency may lose overall.
 
 @fig-memories-amat-breakdown stacks the terms of the three worked estimates above.
 
@@ -262,7 +258,7 @@ Instruction/data coherence is another issue. Stores can update code through the 
 
 Zicbom supplies block-management instructions such as `cbo.clean`, `cbo.inval` and `cbo.flush`; Zicboz includes `cbo.zero`. Their availability, privilege controls and platform visibility requirements must be checked. An RTL input that supports an operation does not mean every configured program may execute the corresponding instruction [@riscvCacheManagement].
 
-For noncoherent DMA, software gives a buffer to the device only after input data is visible under the platform's rules, and obtains output only after stale CPU copies are handled. Share ownership at cache-line granularity or avoid unrelated data in the same line. Otherwise a later dirty CPU writeback can overwrite device-produced bytes. An interrupt reports completion; it does not solve cache visibility.
+For noncoherent DMA, software gives a buffer to the device only after input data is visible under the platform's rules, and obtains output only after stale CPU copies are handled. Share ownership at cache-line granularity or avoid unrelated data in the same line. Otherwise a later dirty CPU writeback can overwrite device-produced bytes. An interrupt reports completion; it does not solve cache visibility. @sec-linux-accelerator puts such an agreement into practice.
 
 ### Address translation, PMA and PMP
 
@@ -279,11 +275,6 @@ $$
 The limit is per-way capacity, not necessarily total cache capacity. A 4 KiB, two-way cache has 2 KiB per way and fits a 4 KiB page-offset budget. Exceeding that geometry needs additional handling for aliasing/indexing; changing cache parameters beyond the implemented address slices is not a safe exploration point.
 
 `sfence.vma` synchronizes translation-related state; it neither replaces instruction synchronization nor cleans dirty data. This chapter introduces the MMU ideas needed to understand the cache path. @sec-privileged-mmu develops M/S/U modes, delegation, Sv32 page tables, protection and precise faults, with a complete executable supervisor example.
-
-### Memory and cache verification obligations
-
-Use @sec-verification-methodology to separate architectural data correctness from internal cache policy and performance. A byte-addressed independent memory oracle tracks committed writes and expected loads. Exercise line/set boundaries, masks, dirty eviction, refill errors, invalidation and backpressure; check writeback contents, not just hit/miss counts. Model uninitialized contents and reset persistence explicitly. For DMA integration, specify ownership/coherence or uncached buffers, then test visibility after completion. A functional cache model does not verify synchronous SRAM timing, CDC or a physical memory controller.
-
 
 ## Implementation {#memories-caches-implementation}
 
@@ -348,7 +339,7 @@ The nonblocking assignments evaluate the pre-edge word for RespData, while selec
 
 Changing ReqAddress after edge 1 cannot change the captured result. Reset during a waiting write response does not undo the already applied write; system-level reset policy must account for that distinction. RespData is irrelevant when RespValid is zero, including immediately after reset.
 
-This RTL is an inference candidate, not a guarantee of a physical RAM mapping. Synthesize it and inspect the resulting cells. A backend that cannot implement the specified collision mode needs an adaptation or a revised contract; passing functional simulation alone is insufficient.
+This RTL is an inference candidate, not a guarantee of a physical RAM mapping. Synthesize it and inspect the resulting cells. A backend that cannot implement the specified collision mode needs an adaptation or a revised contract.
 
 ### FPGA inference and ASIC macro integration
 
@@ -370,7 +361,7 @@ A simulation model is only one view, and the others have to exist and agree with
 
 Tag and data arrays need different widths. Padding a narrow tag into a wider macro wastes bits; splitting a line across banks increases instance count and mask logic. Valid/dirty metadata may be implemented in flip-flops rather than the same SRAM. Estimate the whole organization before counting on a memory area saving.
 
-Parity and ECC add another contract. Partial writes can require updating protection bits through a read-modify-write sequence. Correction latency and uncorrectable-error behavior affect the cache/controller interface. The examples here do not implement ECC, and a parity bit added to a declaration gives no error handling by itself.
+Parity and ECC add another contract. Partial writes can require updating protection bits through a read-modify-write sequence. Correction latency and uncorrectable-error behavior affect the cache/controller interface. The examples here do not implement ECC.
 
 ### Reading Wally's memory-system RTL
 
@@ -395,7 +386,7 @@ Each cacheway contains tag/data storage and validity. Its hit qualifies the phys
 
 The inspected controller sequences ACCESS, WRITEBACK, FETCH, WRITE_LINE and ADDRESS_SETUP states, with additional maintenance states. The address-setup state handles array timing after operations rather than treating a refill as a combinational hit. CacheCommitted marks work that cannot be casually interrupted [@cvwCacheFsm].
 
-Although named cacheLRU, the replacement unit implements tree pseudo-LRU and prefers invalid ways before a tree-selected victim when needed. Its forwarding path supplies recently updated replacement state to a following lookup. The filename suggests exact LRU, and the implementation is a tree approximation [@cvwCacheLru].
+Although named cacheLRU, the replacement unit implements tree pseudo-LRU and prefers invalid ways before a tree-selected victim when needed. Its forwarding path supplies recently updated replacement state to a following lookup. [@cvwCacheLru].
 
 ### Geometry and configuration units in Wally
 
@@ -424,7 +415,7 @@ On a data load, the LSU selects the current physical address, access width and p
 
 On a store hit, the way update uses a mask positioned inside the full line and marks the line dirty. A store's immediate architectural width can be smaller than the line or bus width. A following load may face an array-port conflict even when both addresses are cached.
 
-On a dirty miss, the controller retains the requesting operation and selects a victim. Bus logic sends the old line to its reconstructed address. It then fetches the new line into a buffer, merges a pending store if needed, installs tag/data/state and completes the operation. The sequence must retain request and victim identities independently.
+On a dirty miss, bus logic writes back the old line, fetches the new one into a buffer, merges a pending store if needed and installs tag, data and state.
 
 | Phase | Identity that must be preserved | Key correctness condition |
 |---|---|---|
@@ -558,7 +549,7 @@ two-way 3 2 0
 
 Addresses 0x100 and 0x140 conflict in the direct-mapped organization. A dirty eviction saves DEADBEEF before the later refill. With two ways they coexist, so no eviction writeback is needed during this trace; the final clean still exports dirty data. The total number of accesses is five in each case.
 
-The model's writeback count includes both eviction and explicit clean operations. A timing estimator would need to distinguish their service, plus dirty versus clean misses. Returning a value directly from this Python function models neither a synchronous hit cycle nor FPGA frequency.
+The model's writeback count includes both eviction and explicit clean operations. A timing estimator would need to distinguish their service, plus dirty versus clean misses.
 
 ## Hands-on Experiments {#memories-caches-hands-on-experiments}
 
@@ -581,7 +572,7 @@ Save `sync_memory` as `sync_memory.sv` and create a testbench with an independen
 
 Randomize addresses, masks and response waits. A scoreboard should update its reference once per accepted write and compare responses using their accepted request identity. Testing only final memory contents can miss an extra acknowledgement or a response belonging to another address.
 
-Simulate with a four-state tool when investigating unwritten values, and compare with the two-state simulator used elsewhere. Document the differences, since a zero returned by one environment says nothing about initialization in hardware.
+Simulate with a four-state tool when investigating unwritten values, and compare with the two-state simulator used elsewhere. Document any difference.
 
 ### Experiment 2: check physical memory inference
 
@@ -675,7 +666,7 @@ The volatile qualifier preserves the intended compiler-visible loads; cacheabili
 
 Initialization itself touches the cache. Establish a documented starting condition using supported maintenance, a controlled reset/reload or a declared warm-state procedure. If repeating a timed run, distinguish warmup, measured loop and result reporting. Keep UART printing out of the timed kernel.
 
-Change the pattern to two same-set blocks, then compare associativity at fixed capacity. Recalculate mappings for each point. Record cycles, correct checksum, miss events, writebacks, bus traffic, hit latency and achieved implementation frequency. A functional cache model can predict placement effects; RTL simulation and implementation supply timing/resource evidence.
+Change the pattern to two same-set blocks, then compare associativity at fixed capacity. Recalculate mappings for each point. Record cycles, correct checksum, miss events, writebacks, bus traffic, hit latency and achieved implementation frequency.
 
 ### Experiment 6: instruction visibility and precise side effects
 
@@ -687,7 +678,7 @@ Separately inject interrupts or pipeline stalls around a pending cache/bus store
 
 ### Deliverables and interpretation
 
-Provide the memory contract, initialization procedure, geometry calculation, effective configuration, reference traces, waveform checks and synthesis reports. State whether results are functional, cycle-level or physically implemented, and keep correctness failures alongside performance data. This connects the physical storage contract to the processor behavior that depends on it.
+Provide the memory contract, initialization procedure, geometry calculation, effective configuration, reference traces, waveform checks and synthesis reports. State whether results are functional, cycle-level or physically implemented, and keep correctness failures alongside performance data.
 
 <!-- chapter-review:memories-caches -->
 
@@ -695,10 +686,6 @@ Provide the memory contract, initialization procedure, geometry calculation, eff
 
 - Latency, placement and write policy determine memory-system behavior.
 - Coherency, permissions and correct data are separate obligations.
-
-## What you should now be able to explain {#review-memories-caches-explain .unnumbered .unlisted}
-
-Explain a dirty eviction/refill and why DMA completion does not by itself guarantee a CPU sees fresh cached data.
 
 ## Common mistakes {#review-memories-caches-mistakes .unnumbered .unlisted}
 
@@ -715,7 +702,3 @@ Trace one dirty replacement in the existing cache model. Account for writeback d
 ::: {.callout-note title="Wally Connection" icon=false}
 Start with [src/cache/cache.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/cache/cache.sv) and [src/cache/cachefsm.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/cache/cachefsm.sv); identify data/control ownership before following the LSU connection.
 :::
-
-## Further reading {#review-memories-caches-reading .unnumbered .unlisted}
-
-Revisit @sec-privileged-mmu and @sec-transport-pipelines. Follow the chapter sources [@harrisRiscvSoc; @riscvZifencei].

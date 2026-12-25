@@ -6,7 +6,7 @@ OpenROAD is an open-source application for the physical implementation of digita
 
 That goal explains an important design choice. OpenROAD is not simply a collection of shell commands. Its physical-design engines share one process and one OpenDB database, and users control them mainly with Tcl commands. A command modifies the same in-memory design that subsequent commands analyze. This avoids repeatedly exporting and importing incomplete representations of the design, and makes it possible to stop at any stage, inspect the database in the GUI, change one constraint, and continue [@openroadApplication].
 
-This chapter uses OpenROAD **directly**. It does not use LibreLane, OpenLane, or another flow controller. That is valuable pedagogically: each Tcl command corresponds to a physical-design decision. It is also useful when a project needs a custom sequence, a research experiment, or integration into its own build system. For a production team, a higher-level flow can still be useful for configuration management and regression infrastructure; direct use does not remove the need for reproducibility or sign-off.
+This chapter uses OpenROAD **directly**. It does not use LibreLane, OpenLane, or another flow controller. That is valuable pedagogically: each Tcl command corresponds to a physical-design decision. It is also useful when a project needs a custom sequence, a research experiment, or integration into its own build system.
 
 ### Two ways to use the same implementation engines
 
@@ -22,11 +22,7 @@ There are two practical ways to harden a SystemVerilog block with this ecosystem
 
 : Direct OpenROAD compared with the LibreLane-managed flow {#tbl-openroad-direct-openroad-compared-librelane}
 
-For a small block, direct OpenROAD is the best way to learn why a floorplan, PDN or clock tree is needed. For a larger design, the LibreLane option reduces accidental variation. A robust project can use both: develop and debug a Tcl experiment directly, then transfer the justified parameters into the managed configuration. The LibreLane chapter describes its project structure and commands. With either approach, you still read the timing, routing and physical-verification reports.
-
-![Conceptual RTL-to-GDSII flow with synthesis, placement, clock-tree synthesis, routing and separate verification feedback paths. Tool names identify responsibilities; the drawing does not assert that a particular implementation passed its gates.](../../figures/rtl-to-gdsii-flow.svg){#fig-openroad-rtl-to-gdsii-flow fig-alt="SystemVerilog RTL and a PDK enter a direct OpenROAD physical implementation flow and produce GDSII"}
-
-Follow @fig-openroad-rtl-to-gdsii-flow from the RTL contract to each produced artifact. Feedback arrows mean another analysis or iteration; the physical result is accepted only after review.
+Start with the direct path to learn why a floorplan, PDN or clock tree is needed. A mature project often uses both: it investigates in Tcl, then transfers the justified parameters into the managed configuration. The stages are those of @fig-rtl-to-gdsii-rtl-to-gdsii-flow.
 
 ### What OpenROAD does and does not provide
 
@@ -45,7 +41,7 @@ OpenROAD contains engines for the central digital back-end tasks:
 
 : OpenROAD activities and the engines that provide them {#tbl-openroad-openroad-activities-engines-provide}
 
-Turning RTL into a tapeout takes more than running the application. It needs a PDK, characterized cell libraries, realistic timing and I/O constraints, a power intent, and decisions about the die, pins, macros and packaging. In particular, a foundry's final DRC/LVS deck, pad-ring requirements, ESD rules, package co-design and acceptance review remain separate steps. OpenROAD is an implementation engine, and its output is validated in the context of the target technology.
+Turning RTL into a tapeout takes more than running the application. It needs a PDK, characterized cell libraries, realistic timing and I/O constraints, a power intent, and decisions about the die, pins, macros and packaging. In particular, a foundry's final DRC/LVS deck, pad-ring requirements, ESD rules, package co-design and acceptance review remain separate steps.
 
 ### The views that join RTL to geometry
 
@@ -86,11 +82,9 @@ SDC constraints ─────────────────────�
                               reports + DEF + SPEF + GDSII for sign-off
 ```
 
-This is no one-way conveyor belt. A failed endpoint after routing may call for a new RTL pipeline stage, a better constraint, a larger die, more whitespace, different cells, or a different pin location. The discipline is to modify one controlled input, retain the reports, and compare the result with the baseline.
-
 ## Installing OpenROAD
 
-**Recipe status:** the technology-neutral installation and hardening listings below are adaptation templates. The separate measured Nangate45 study in @sec-openroad-study supplies an executed direct flow through placement, CTS, detailed routing and OpenRCX/SPEF timing. It is an educational implementation experiment with explicit timing/electrical failures, not a qualified manufacturing flow.
+**Recipe status:** the technology-neutral installation and hardening listings below are adaptation templates. The measured Nangate45 study in @sec-openroad-study supplies an executed direct flow, with explicit timing and electrical failures.
 
 The project currently recommends, in order, prebuilt binaries, Docker images, source builds using Bazel, and only then the legacy CMake build. CMake is deprecated for new installations. The following choices separate a quick learning environment from a development environment [@openroadInstall].
 
@@ -152,7 +146,7 @@ openroad -no_init
 % exit
 ```
 
-The percent signs are interactive Tcl prompts, not characters to copy into a shell. The built-in `man` command is one advantage of the unified application: it documents the exact options supported by the installed version.
+The percent signs are interactive Tcl prompts, not characters to copy into a shell. The built-in `man` command is one advantage of the unified application: it documents the exact options supported by the installed version. Prefer it and the current online module pages to old blog posts and command snippets.
 
 ### The PDK is a separate installation
 
@@ -220,11 +214,11 @@ examples/openroad/
 └── harden.tcl
 ```
 
-The listing below uses `Clk` and `Reset`; the earlier simulation example uses `clk` and `reset`. The laboratory package exports this exact implementation listing as `labs/07-implementation/rtl/accumulator.sv` and tests its behavior before synthesis. Keep the RTL port spelling consistent with the constraints and flow configuration, so an uppercase-clock configuration is never pointed at the earlier lowercase-clock file.
+The laboratory package exports the listing below as `labs/07-implementation/rtl/accumulator.sv` and tests its behavior before synthesis. Keep the RTL port spelling consistent with the constraints and flow configuration.
 
 ### Step 0: verify the RTL before implementation
 
-From the book/package root, run the **checked** `python labs/run.py run synthesis` recipe in the teaching environment. It uses `labs/07-implementation/tb_implementation.sv` against the two-operand RTL and checks elaboration before generic synthesis. The earlier cocotb Makefile tests the one-operand simulation variant; it needs adaptation before it can test this physical-flow source. Physical implementation comes after that functional check and does not replace it.
+From the book/package root, run the **checked** `python labs/run.py run synthesis` recipe in the teaching environment. It uses `labs/07-implementation/tb_implementation.sv` against the two-operand RTL and checks elaboration before generic synthesis. The earlier cocotb Makefile tests the one-operand simulation variant; it needs adaptation before it can test this physical-flow source.
 
 The following RTL is a compact version of the example:
 
@@ -501,7 +495,7 @@ Use a square aspect ratio only as a starting point. A memory macro or a wide str
 
 Global placement minimizes a mathematical cost involving wire length and density. It can make a path shorter while creating a local density peak that later prevents routing. Detailed placement legalizes the result on the standard-cell rows and placement grid. Check utilization, overflow, row legality, pin density and estimated wire length after each stage.
 
-High fanout control signals deserve special attention. An enable or reset that reaches many flops may need buffering, but its semantics must remain valid. Asynchronous resets and cross-domain signals require architecture and verification treatment; placement tools cannot make an unsafe CDC safe.
+High fanout control signals deserve special attention. An enable or reset that reaches many flops may need buffering, but its semantics must remain valid.
 
 ### Clock-tree synthesis
 
@@ -515,7 +509,7 @@ After CTS, verify that the intended clocks are propagated, that no unexpected cl
 
 Global routing selects broad paths through routing resources; detailed routing chooses exact tracks and vias. It must honor spacing, width, enclosure, via and pin-access rules. Long or crowded nets accrue resistance and capacitance, which slow signals and consume routing resources.
 
-An antenna violation arises when a conductive region connected to a gate can accumulate charge during manufacturing. Repair may insert an antenna diode, change a route layer or alter the topology. Treat it as a physical-manufacturing issue, separate from a functional simulation failure.
+Repairing an antenna violation, explained in @sec-physical-validation, may insert a diode, change a route layer or alter the topology.
 
 ### What to compare between experiments
 
@@ -565,7 +559,7 @@ A setup failure asks for less work per cycle or more time. A hold failure asks f
 
 ## Hands-on Experiments {#openroad-hands-on-experiments}
 
-After the accumulator study, follow @sec-complete-case to implement the same dot-product IP used by the book's verification and Wally firmware activities. It has its own locked maximum-256 configuration, Nangate45 placement/CTS/routing, extracted timing/vectorless power and KLayout GDSII stream-out/readback. Use those actual block results to distinguish an implemented layout from timing/foundry qualification.
+After the accumulator study, follow @sec-complete-case to implement the same dot-product IP used by the book's verification and Wally firmware activities. It has its own locked maximum-256 configuration, Nangate45 placement/CTS/routing, extracted timing/vectorless power and KLayout GDSII stream-out/readback.
 
 ### Experiment 1: run and inspect the baseline
 
@@ -593,24 +587,12 @@ Return to the baseline floorplan and reduce the clock period in 1 ns steps. Iden
 
 Make a `README` for the run containing the OpenROAD version, host/container identity, PDK commit, library/corner, RTL commit, complete SDC, command line, configuration variables and a report summary. A peer should be able to reproduce the same `DEF` and explain any remaining differences caused by tool nondeterminism or environment changes.
 
-## Further reading {#openroad-further-reading}
-
-The official OpenROAD documentation is the command reference for the installed release. Its built-in `man` pages and online module pages should take priority over old blog posts and command snippets. The project documents examples from synthesizable RTL through detailed routing for Nangate45 and SKY130HD technologies, which are useful references when adapting a direct Tcl flow [@openroadApplication]. The next chapter, @sec-openroad-study, runs a measured campaign on the same accumulator and turns its failures into a closure method; the LibreLane chapter then returns to a managed flow that packages a similar sequence for repeated runs.
-
-### A verification plan for the direct flow
-
-Before each implementation stage, apply @sec-verification-methodology to identify its inputs and acceptance reports. The direct accumulator flow needs independently checked RTL, an identified synthesized netlist, reviewed constraints and current physical reports. Its generic logical checks do not automatically establish equivalence; routed timing does not establish all foundry physical/electrical checks. Inspect top/corner/mode coverage, unconstrained paths and black-box macros, and re-run affected checks after repair. Missing checks remain explicit in the dossier defined in @sec-physical-validation.
-
 <!-- chapter-review:openroad -->
 
 ## Key ideas {#review-openroad-ideas .unnumbered .unlisted}
 
 - Physical implementation must satisfy constraints across placement, clocks and routing.
 - Direct tool scripting and a maintained flow provide different levels of orchestration.
-
-## What you should now be able to explain {#review-openroad-explain .unnumbered .unlisted}
-
-Explain the accumulator checkpoints and why setup, hold and electrical-limit repairs must be rechecked together.
 
 ## Common mistakes {#review-openroad-mistakes .unnumbered .unlisted}
 
@@ -627,7 +609,3 @@ Inspect the existing post-route accumulator report. Explain one path using its c
 ::: {.callout-note title="Wally Connection" icon=false}
 Use [src/wally/wallypipelinedcore.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedcore.sv) to define a proposed core boundary and [src/cache/cacheway.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/cache/cacheway.sv) to identify memory obligations. The executed physical example remains the accumulator.
 :::
-
-## Further reading {#review-openroad-reading .unnumbered .unlisted}
-
-Revisit the [VLSI fundamentals chapter](vlsi-design.qmd) and @sec-physical-validation. Follow the chapter sources [@openroadProject; @openroadApplication].

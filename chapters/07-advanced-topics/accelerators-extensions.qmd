@@ -6,12 +6,6 @@ An accelerator is worthwhile only when it improves the complete workload. Replac
 
 This chapter uses CORE-V Wally as the integration context and a finite-impulse-response (FIR) filter as a practical case. The FIR is deliberately modest: it has repeated multiply-accumulate work, a streaming memory-access pattern, a software reference model and a natural mapping to FPGA DSP blocks. The architecture and RTL described as an **implementation proposal** are not claimed to be part of the current Wally repository.
 
-The Linux continuation in @sec-linux-accelerator and [Lab 18](../../labs/18-linux-accelerator/README.md) connects the dot-product register contract to a kernel driver, DMA pool, IRQ/polling and a userspace application. Keep its QEMU software timings separate from RTL cycles and physical implementation frequency.
-
-Use @sec-vector-processing to establish a standard RVV alternative before committing to custom ISA or DMA acceleration. Its checked integer example demonstrates vector-length-independent execution; selecting hardware still requires matched numerical contracts and measured system costs.
-
-The threat model and independent enforcement obligations for a bus master are synthesized in @sec-hardware-security; retain this chapter's descriptor, ownership and DMA integration mechanics when evaluating that system policy.
-
 ### The design-space choices
 
 There are several places to accelerate a computation:
@@ -31,7 +25,7 @@ There are several places to accelerate a computation:
 
 ![The six places to accelerate a computation, the work each one suits and its main cost. The list runs from no hardware change to a DMA-capable bus master, and a longer job with larger buffers moves down it.](../../figures/accel-design-space.svg){#fig-accel-design-space width=100% fig-alt="Six rows from compiler or algorithm to DMA-capable accelerator with what each suits and what it costs"}
 
-The right choice is driven by operand locality and latency. A single-cycle population count belongs naturally in the instruction datapath. A 1024-sample filter has descriptors, buffers and a completion event, so it fits an MMIO engine much better. A vector extension is an attractive standard solution for data-parallel work when its implementation and software ecosystem are justified; it is not a zero-cost replacement for a small scalar core [@riscvVectorSpec].
+The right choice is driven by operand locality and latency. A single-cycle population count belongs naturally in the instruction datapath. A 1024-sample filter has descriptors, buffers and a completion event, so it fits an MMIO engine much better. A vector extension (@sec-vector-processing) is an attractive standard solution for data-parallel work when its implementation and software ecosystem are justified; it is not a zero-cost replacement for a small scalar core [@riscvVectorSpec].
 
 ### A quantitative decision rule
 
@@ -42,7 +36,7 @@ T_\text{offload} = T_\text{setup} + T_\text{transfer} + T_\text{compute} + T_\te
 $$
 For a custom instruction, setup and transfer are register reads/writes but compute can lengthen the core clock or insert stalls. For MMIO, setup includes CSR/MMIO stores, transfer can dominate for small buffers, and completion can be polling or an interrupt. Establish a break-even input length by measuring both paths.
 
-The performance result should include cycles, retired instructions, cache events, transfer bytes and FPGA resource/timing change. The PMU chapter describes how to make this data repeatable. A speedup stated only as “the accelerator is faster” cannot guide a design decision.
+The performance result should include cycles, retired instructions, cache events, transfer bytes and FPGA resource/timing change. @sec-pmu describes how to make this data repeatable. A speedup stated only as “the accelerator is faster” cannot guide a design decision.
 
 ## Standard RISC-V Extensions Before Custom Hardware
 
@@ -461,8 +455,6 @@ Before creating a bitstream, review the accelerator as a system component:
 
 : Integration review questions for the accelerator and their evidence {#tbl-accelerators-extensions-integration-review-questions-accelerator}
 
-This checklist prevents the common failure mode in which an RTL datapath is correct but its first real workload fails because a status bit, memory barrier or reset transition was unspecified.
-
 ### Measure the complete implementation
 
 For each accelerator variant, archive baseline and accelerated RTL commits, configuration, compiler flags, input vectors, PMU setup, synthesis utilization, timing report and output hash. Compare:
@@ -475,17 +467,13 @@ Efficiency is not a universal metric, but it forces an explicit resource/perform
 
 ### Security and lifecycle
 
-An accelerator is a bus master and potentially a privileged data-exfiltration path. Restrict MMIO configuration to the intended privilege mode; validate DMA ranges; clear or zeroize sensitive internal state on reset/abort when appropriate; and disable or authenticate debug access in the production lifecycle. Constant-time arithmetic may be required for cryptographic workloads, but it must be designed end-to-end: variable memory latency, cache behavior and DMA contention can still reveal information.
-
-In a system with untrusted software, an experimental engine should not sit directly on trusted memory. Begin with a bounded memory window and a machine-mode test. Add an IOMMU or kernel-managed buffers before exposing the device to independent processes.
+An accelerator is a bus master and potentially a privileged data-exfiltration path. Restrict MMIO configuration to the intended privilege mode; validate DMA ranges; clear or zeroize sensitive internal state on reset/abort when appropriate; and disable or authenticate debug access in the production lifecycle. Constant-time arithmetic may be required for cryptographic workloads, but it must be designed end-to-end: variable memory latency, cache behavior and DMA contention can still reveal information. @sec-hardware-security develops the threat model.
 
 ## Executable cross-course reference
 
-The advanced continuation @sec-multicore examines what changes when another hart shares the accelerator and memory: coherent/non-coherent paths, software ownership, interrupts and verification. It is outside the compulsory twelve-week project.
+@sec-complete-case takes the same accelerator to ECP5 placement and routing and to a Nangate45 GDSII. The physically implemented boundary is the accelerator IP; full-SoC and workload-energy claims remain separate work.
 
-@sec-complete-case extends this reference into the book-wide engineering narrative: one RTL/configuration lock links its tests and real-Wally measurements to ECP5 placement/routing and Nangate45 ASIC GDSII. Read its actual resource/area, frequency, modeled-power and acceptance results before choosing a performance extension. The physically implemented boundary is the accelerator IP; full-SoC and workload-energy claims remain separate work.
-
-The complete Wally-controlled AXI/DMA dot-product project in @sec-executable-project supplies a complementary reference to the accelerator designs in this chapter. It includes independent numerical checks, an AHB-to-AXI4-Lite CPU adapter, bounded DMA, real RV32 firmware, interrupt completion, formal witnesses and defect checks. Use its measured single-beat baseline before evaluating burst, concurrency or numerical-format extensions.
+The complete Wally-controlled AXI/DMA dot-product project in @sec-executable-project supplies a complementary reference to the accelerator designs in this chapter. It includes independent numerical checks, an AHB-to-AXI4-Lite CPU adapter, bounded DMA, real RV32 firmware, interrupt completion, formal witnesses and defect checks. @sec-linux-accelerator adds a kernel driver and a userspace application; its QEMU timings are separate from RTL cycles. Use its measured single-beat baseline before evaluating burst, concurrency or numerical-format extensions.
 
 ### Verification obligations for a changed accelerator
 
@@ -493,7 +481,7 @@ The complete Wally-controlled AXI/DMA dot-product project in @sec-executable-pro
 
 @fig-dotproduct-complete-architecture follows the [actual register endpoint](../../labs/10-dotproduct/rtl/dotproduct_axi.sv) and [engine](../../labs/10-dotproduct/rtl/dotproduct_engine.sv), and not the earlier FIR design proposal. The Linux/Wally extension uses MMIO base `0x10080000`; the IP consumes offsets and its DMA window is separately parameterized. Platform arbitration, interrupt routing and driver buffer ownership belong outside the IP. This baseline has no burst pipeline or automatic CPU-cache snooping.
 
-Use @sec-verification-methodology to update the plan before changing precision, interface, concurrency or execution mode. Retain an independent numerical model, then add protocol/ownership checks for the new contract. A burst or multiple-outstanding extension needs boundary, ID/order, response-capacity and error-drain coverage that the single-beat project does not supply. Add meaningful formal properties and antecedent witnesses, and test invalid descriptors and partial results in firmware. Reusing a passing baseline does not transfer its claim to newly enabled behavior.
+Update the verification plan before changing precision, interface, concurrency or execution mode. Retain an independent numerical model, then add protocol/ownership checks for the new contract. A burst or multiple-outstanding extension needs boundary, ID/order, response-capacity and error-drain coverage that the single-beat project does not supply. Add meaningful formal properties and antecedent witnesses, and test invalid descriptors and partial results in firmware. Reusing a passing baseline does not transfer its claim to newly enabled behavior.
 
 ## The accelerator at this stage: feeding the multiplier {#sec-accelerator-faster}
 
@@ -527,18 +515,12 @@ Any of these makes a new design. Its tests, its timing and its layout start agai
 
 Without an FPGA, experiments 1–5 and 7 remain RTL/firmware simulation activities with the stated harness adaptations. For experiment 6, synthesize and, if the XC7 environment is available, place-and-route without programming. Compare simulated software/accelerator cycles separately from device timing/resources. If that flow is unavailable, submit your generic synthesis analysis plus the instructor-provided report comparison from @sec-no-board. Do not attribute a supplied design's timing or resource counts to your FIR. Use @sec-executable-project for a checked real-Wally accelerator starting point and identify the additional FIR implementation/integration work.
 
-The reusable outcome is not only a filter. It is a disciplined template for deciding whether a computation belongs in software, a standard extension, a custom instruction or a DMA-capable peripheral, and for proving that the resulting hardware improves the complete system.
-
 <!-- chapter-review:accelerators-extensions -->
 
 ## Key ideas {#review-accelerators-extensions-ideas .unnumbered .unlisted}
 
 - Acceleration must improve the complete workload under a matched contract.
 - Standard ISA, custom instructions and DMA engines have different integration costs.
-
-## What you should now be able to explain {#review-accelerators-extensions-explain .unnumbered .unlisted}
-
-Explain a job from control acceptance to memory-visible result and distinguish arithmetic width from transferred word layout.
 
 ## Common mistakes {#review-accelerators-extensions-mistakes .unnumbered .unlisted}
 
@@ -555,7 +537,3 @@ Use the reference project log to follow one accepted descriptor and its transact
 ::: {.callout-note title="Wally Connection" icon=false}
 The core SoC boundary is [src/wally/wallypipelinedsoc.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv). The course AHB-to-AXI control adapter and DMA engine are additional project RTL, rather than a stock Wally accelerator.
 :::
-
-## Further reading {#review-accelerators-extensions-reading .unnumbered .unlisted}
-
-Revisit @sec-vector-processing and @sec-hardware-security. Follow the chapter sources [@riscvVectorSpec; @riscvIsaNaming].

@@ -22,13 +22,9 @@ The result is a useful division of responsibilities:
 
 LibreLane therefore makes a flow repeatable; it does not make an incorrect specification correct or make a PDK production-qualified. Every timing constraint, macro view, I/O assumption, physical-verification result and tapeout requirement still needs engineering review.
 
-![Conceptual RTL-to-GDSII flow with synthesis, placement, clock-tree synthesis, routing and separate verification feedback paths. Tool names identify responsibilities; the drawing does not assert that a particular implementation passed its gates.](../../figures/rtl-to-gdsii-flow.svg){#fig-librelane-rtl-to-gdsii-flow fig-alt="SystemVerilog RTL and a PDK enter the managed ASIC implementation flow and produce GDSII"}
-
-Follow @fig-librelane-rtl-to-gdsii-flow from the RTL contract to each produced artifact. Feedback arrows mean another analysis or iteration; the physical result is accepted only after review.
-
 ### Direct OpenROAD or LibreLane?
 
-The preceding chapter used OpenROAD directly so that every floorplan, placement, CTS and routing command was visible. LibreLane automates that sequence and the surrounding tools. Both approaches are useful.
+LibreLane automates the sequence that the preceding chapter wrote by hand, together with the surrounding tools.
 
 | Question | Direct OpenROAD | LibreLane Classic |
 | --- | --- | --- |
@@ -40,7 +36,7 @@ The preceding chapter used OpenROAD directly so that every floorplan, placement,
 
 : Direct OpenROAD compared with the LibreLane Classic flow {#tbl-librelane-direct-openroad-compared-librelane}
 
-Use direct OpenROAD when the sequence itself is the subject of the work. Use LibreLane when the main question is whether a defined SystemVerilog block can be hardened reproducibly with a known PDK and a conventional flow. A mature project often uses both: investigation in a direct Tcl prototype and stable regression runs through LibreLane.
+Use direct OpenROAD when the sequence itself is the subject of the work. Use LibreLane when the main question is whether a defined SystemVerilog block can be hardened reproducibly with a known PDK and a conventional flow.
 
 ### What LibreLane automates
 
@@ -152,7 +148,7 @@ This section reuses the OpenROAD **two-operand implementation accumulator**, che
 
 ### Step 0: arrange the project
 
-Use the laboratory package layout below. Its RTL is exported from the OpenROAD chapter and unit-tested by `python labs/run.py run synthesis`. This variant uses uppercase `Clk`/`Reset`, matching the physical-flow clock configuration; the earlier C++/cocotb example has lowercase clock/reset ports.
+Use the laboratory package layout below. Its RTL is exported from the OpenROAD chapter and unit-tested by `python labs/run.py run synthesis`.
 
 ```text
 labs/07-implementation/
@@ -274,7 +270,7 @@ LibreLane resolves configuration, checks the PDK and source files, then drives t
 
 : Flow regions, representative work and the evidence to review {#tbl-librelane-flow-regions-representative-work}
 
-The Classic flow's step list is public and should be consulted for the installed release. A project can disable or substitute a step only when it has a documented reason and an equivalent verification plan [@librelaneClassic].
+The Classic flow's step list is public and should be consulted for the installed release. A project can disable or substitute a step only when it has a documented reason and an equivalent verification plan [@librelaneClassic]. Record which configured steps actually ran: a successful command leaves disabled checks unrun, and they are not passes.
 
 ### Step 5: inspect the result, as the exit code is not enough
 
@@ -398,9 +394,7 @@ A complete run contains far more useful information than its final GDSII. LibreL
 
 ![A LibreLane run is a chain of steps, each consuming and extending a state, and each leaving logs, reports, checkpoints, metrics and final views under its run tag. The step names are grouped here, and the directory names depend on the release.](../../figures/librelane-run-evidence.svg){#fig-librelane-run-evidence width=100% fig-alt="Five flow steps and six kinds of evidence kept for each run tag"}
 
-Start at the earliest failing checker, not at the last line of the console. For example, a final hold checker failure can be investigated through the post-route STA report, extracted parasitics and routed state. An LVS failure should be investigated through the corresponding Netgen, extraction and stream-out logs. A later checker often reports the symptom; the earlier step tells you the cause.
-
-Generated files stay out of the source repository, since they can be large, PDK-dependent and regenerated. Preserve them as CI artifacts, a release archive or reproducible experiment record. Commit inputs, a short results summary and any scripts needed to reproduce the run.
+Start at the earliest failing checker, not at the last line of the console. For example, a final hold checker failure can be investigated through the post-route STA report, extracted parasitics and routed state. An LVS failure should be investigated through the corresponding Netgen, extraction and stream-out logs.
 
 ### Run tags, partial runs and ECOs
 
@@ -441,8 +435,6 @@ Thresholds should be project-specific. A small educational accumulator can requi
 
 ## From the LibreLane GDSII to a tapeout review
 
-The detailed treatment of DRC/LVS, scan and memory test, pad/package integration and first-silicon bring-up is in @sec-physical-validation. Use that chapter to turn the run's reports into an explicit review record. The underlying circuit, power and technology trade-offs are explained in @sec-vlsi-design.
-
 LibreLane's GDSII is an important deliverable, but it is a macro-level physical result. A fabrication submission adds requirements outside the generic Classic flow: pad-frame or harness integration, ESD and I/O rules, package and bump/pad assignment, power integrity, test strategy, foundry-specific sign-off and the current shuttle submission checklist.
 
 Before declaring the accumulator or a larger SystemVerilog block fabrication-ready, review the following with the selected provider:
@@ -452,8 +444,6 @@ Before declaring the accumulator or a larger SystemVerilog block fabrication-rea
 - DRC, LVS, density, antenna, extraction and timing criteria for the submission.
 - Ownership and licenses for every RTL, macro, memory and standard-cell dependency.
 - Package, board, firmware and silicon-test plans.
-
-The Google/SkyWater open PDK made the technology collateral inspectable, and open MPW programmes demonstrated that community designs could be fabricated. It does not turn a local flow result into a standing right to manufacture. Use the foundry or shuttle's current rules and acceptance process together with the evidence produced by LibreLane.
 
 ## Hands-on Experiments {#librelane-hands-on-experiments}
 
@@ -483,24 +473,12 @@ Add a CI job that enters the pinned LibreLane environment, runs synthesis on eac
 
 Use the same RTL, 10 ns target and SKY130 library in the direct OpenROAD exercise and in LibreLane. Compare the visible inputs and outputs. Identify which Tcl choices LibreLane has taken from the PDK/default flow, and which design choices remain your responsibility. The expected lesson is not identical files or numbers; it is an understanding of why a reproducible managed flow is valuable after the underlying physical stages are understood.
 
-## Closing perspective
-
-LibreLane makes the full open ASIC stack practical for repeated work: a design configuration chooses the intent, a PDK supplies technology facts, and the flow records how the tools transform SystemVerilog into physical views. Use the convenience to make evidence easier to review, not to conceal engineering choices. Before any fabrication submission, apply the current rules and acceptance process of the selected foundry or MPW programme in addition to the local LibreLane reports.
-
-### Automation and verification ownership
-
-Apply @sec-verification-methodology when accepting an automated flow result. Record which configured steps actually executed, their input identities and their checker/deck/model scope. Verify consistency among the final netlist, extraction, layout and reports. A successful orchestration command leaves disabled equivalence, macro-internal, electrical and production-test checks unrun, and they are not passes. Flow repairs and changed views invalidate affected downstream evidence; review the final products rather than accepting a summary copied from a prior run.
-
 <!-- chapter-review:librelane -->
 
 ## Key ideas {#review-librelane-ideas .unnumbered .unlisted}
 
 - Flow automation preserves dependencies, configurations and stage reports.
 - Automation handles orchestration, while technology selection and release acceptance stay with the engineer.
-
-## What you should now be able to explain {#review-librelane-explain .unnumbered .unlisted}
-
-Explain which accumulator steps LibreLane coordinates and how a failed report differs from a completed flow.
 
 ## Common mistakes {#review-librelane-mistakes .unnumbered .unlisted}
 
@@ -517,7 +495,3 @@ Compare the supplied accumulator configuration with the direct-flow inputs. Iden
 ::: {.callout-note title="Wally Connection" icon=false}
 A future flow around [src/wally/wallypipelinedcore.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedcore.sv) must resolve its configured memories and interfaces. The supplied LibreLane recipe hardens the smaller accumulator, not stock Wally.
 :::
-
-## Further reading {#review-librelane-reading .unnumbered .unlisted}
-
-Review @sec-openroad and @sec-physical-validation. Follow the chapter sources [@librelaneClassic; @librelaneInstallation].
