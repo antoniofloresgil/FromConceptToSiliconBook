@@ -325,7 +325,7 @@ The last command prints the full commit; compare it with @sec-full-identities.
 
 Obtain toolchains, chip databases and board support using that revision's instructions and the FPGA chapters. The small container includes the Clang/LLD and ELF-loading helpers used by its checked virtual-platform recipes; it does not include the complete Wally board/cross toolchain, nextpnr-Xilinx databases, DDR controller environment or a physical board firmware loader. Keep the build script, selected parameters, images and constraint files alongside the revision.
 
-Use on-chip-memory firmware for the first board milestone. At the documented branch snapshot, DDR3 service initialization is an additional unresolved bring-up activity. A generated bitstream does not show that every external-memory path works.
+Use on-chip-memory firmware for the first board milestone. At the documented branch snapshot, DDR3 service initialization is an additional unresolved bring-up activity. Test the external memory separately once it initializes.
 
 **Adaptation template (checked tool discovery only):** for ASIC work, use the separately installed ORFS environment [@orfsLabContainers]. A local `openroad/orfs:latest` was inspected while preparing the package. Its `/OpenROAD-flow-scripts/env.sh` puts the installed OpenROAD and Yosys binaries on PATH. A checked tool-discovery command is:
 
@@ -364,7 +364,7 @@ No experiment requires buying a board. The implementation work splits into parts
 1. **Synthesize your own RTL.** Run `python labs/run.py run synthesis`, inspect the netlist, and explain storage, arithmetic mapping and latch checks. Generic cells give no LUT count or frequency.
 2. **Review the constraints.** Check port names, clock, reset and interface budgets, and list what is missing. The FPGA wrapper uses XDC and the implementation block uses SDC; they constrain different designs.
 3. **Implement without programming.** With the XC7 tools, place, route and generate the `.bit` file, then stop. Without them, analyse the instructor's baseline and variant reports, and say whose design each report describes.
-4. **Run the system in simulation.** `dotproduct-wally` executes the firmware on real processor RTL. It does not validate the board wrapper or the bitstream.
+4. **Run the system in simulation.** `dotproduct-wally` executes the firmware on real processor RTL, without the board wrapper or the bitstream.
 5. **Write the bring-up plan.** State the DONE, clock, reset, UART, LED and memory checkpoints you would expect on hardware.
 
 Record programming and board observations as `not_run`. The full steps and acceptance list are in the [Lab 07 guide](../labs/07-implementation/README.md), and the [no-board activity map](../labs/NO-FPGA.md) covers every lab.

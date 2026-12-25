@@ -383,7 +383,7 @@ pdngen
 write_def results/02_pdn.def
 ```
 
-Here `VPWR`, `VGND`, `met1` and `met4` are examples, not universal names. Use the actual supply pins and routing layers from the selected library and PDK. The PDN generator lets the designer state a policy--layers, widths, spacing, pitch and connections--then creates the grid [@openroadPdn]. A real implementation must check voltage drop, current density, macro supplies and package/bumps; a small core-only demonstration cannot establish those properties.
+Here `VPWR`, `VGND`, `met1` and `met4` are examples, not universal names. Use the actual supply pins and routing layers from the selected library and PDK. The PDN generator lets the designer state a policy--layers, widths, spacing, pitch and connections--then creates the grid [@openroadPdn]. A real implementation must check voltage drop, current density, macro supplies and package/bumps, which a small core-only example does not cover.
 
 Add tap cells and end caps according to the PDK's required insertion rules before placement. They maintain well/substrate ties and legal row boundaries. Take the appropriate command and master-cell names from the technology collateral.
 

@@ -76,7 +76,7 @@ The derived `rv32imc` configuration disables caches and internal instruction/dat
 
 Firmware initializes buffers, computes an independent C result, programs the descriptor and polls completion for lengths 1, 8, 32, 128 and 256. It compares both result words after the required ordering fence. A second job enables an interrupt: the IP drives `MExtInt`, Wally enters the machine trap handler, the handler acknowledges the IP and returns with `mret`. The firmware also rejects a zero-length descriptor.
 
-The direct interrupt connection is a single-source teaching route. It does not demonstrate PLIC configuration. The shared array allows CPU and DMA access in the simulator; software transfers buffer ownership and avoids conflicting accesses. A physical memory arbiter, coherent caches and an OS DMA driver require additional integration and tests.
+The direct interrupt connection is a single-source teaching route that bypasses the PLIC. The shared array allows CPU and DMA access in the simulator; software transfers buffer ownership and avoids conflicting accesses. A physical memory arbiter, coherent caches and an OS DMA driver require additional integration and tests.
 
 ## Evidence rather than a single PASS message
 
@@ -174,7 +174,7 @@ The generated C view exposes `DP_IRQ_ACK` and `DP_IRQ_ACK_ACK_MASK`; the assembl
 
 This is deliberately a small generation backend. It generates addresses and views; **access behavior and field positions remain implemented in an explicit behavioral template**. It rejects unsupported field layouts, so it never accepts metadata that the hardware ignores. A general register compiler would need backends for additional policies, reset domains, side effects and verification. The supplied generator is not presented as such a compiler.
 
-Single-source generation also creates common-mode risk. A wrong offset shared by the RTL, driver and test could make all three agree incorrectly. The AXI regression retains the independently written ABI 1.0 accesses and numerical oracle from Lab 10. The release negative controls reject duplicate offsets and unsupported field layouts. Functional tests still check byte strobes, busy rejection, retained responses and event-versus-ACK priority; a generated table cannot establish those behaviors by itself.
+Single-source generation also creates common-mode risk. A wrong offset shared by the RTL, driver and test could make all three agree incorrectly. The AXI regression retains the independently written ABI 1.0 accesses and numerical oracle from Lab 10. The release negative controls reject duplicate offsets and unsupported field layouts. Functional tests still check byte strobes, busy rejection, retained responses and event-versus-ACK priority, which no generated table contains.
 
 ### Support a configuration matrix, not arbitrary elaboration
 

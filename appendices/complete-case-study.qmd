@@ -24,7 +24,7 @@ The [common manifest](../labs/17-complete-case/manifest.json) identifies release
 
 : Shared items of the baseline contract {#tbl-complete-case-study-shared-items-baseline-contract}
 
-The manifest also records **declared stage differences**. The reuse simulation exercises maximum lengths 256 and 16. Bounded control checking uses maximum 16 with a 20-cycle bound; the engine proof uses one pair and a 24-cycle bound. Those checks use the same RTL revision, but they do not prove every baseline job unboundedly. FPGA and ASIC both implement maximum 256. The physical targets and I/O assumptions necessarily differ and are separate named profiles; a shared manifest does not pretend that two technologies have the same constraints or cost units.
+The manifest also records **declared stage differences**. The reuse simulation exercises maximum lengths 256 and 16. Bounded control checking uses maximum 16 with a 20-cycle bound; the engine proof uses one pair and a 24-cycle bound. Those checks use the same RTL revision and cover jobs up to those limits. FPGA and ASIC both implement maximum 256. The physical targets and I/O assumptions necessarily differ and are separate named profiles; a shared manifest does not pretend that two technologies have the same constraints or cost units.
 
 The manifest fixes the design and its interpretation. Each tool report separately records command lines, image/tool identity, recipe hashes and output hashes. A changed RTL file requires a new release and new evidence. Editing a manifest hash to match a changed file does not transfer the old proof or implementation result: the old stage's manifest fingerprint then no longer matches.
 
@@ -178,7 +178,7 @@ The [routing/timing log](../labs/17-complete-case/reference/nexys/command-04.txt
 
 An initial DSP-enabled run failed during routing of the DSP's constant `MULTSIGNIN` connection. Its [preserved failure log](../labs/17-complete-case/reference/nexys/dsp-attempt-routing.txt) shows a compatibility limitation of this tool/configuration, and the board's DSPs are fine. The completed run uses `-nodsp`, as does the documented Wally board build. The original RTL remains unchanged.
 
-nextpnr writes routed JSON, timing/utilization JSON and FASM. Binary `.bit` conversion and physical programming are unexecuted. The experiment does not validate vendor STA, CDC, board switching behavior or electrical operation at 100 MHz. In particular, a timing-failing result cannot be presented as a working deployment on the direct 100 MHz board clock. A lower-clock candidate needs an actual clock-generation change and fresh implementation evidence, not merely a smaller `--freq` argument. FPGA power remains unestimated.
+nextpnr writes routed JSON, timing/utilization JSON and FASM. Binary `.bit` conversion and physical programming are unexecuted. Vendor STA, CDC review and tests on a board at 100 MHz would come next. A timing-failing result cannot be presented as a working deployment on the direct 100 MHz board clock. A lower-clock candidate needs an actual clock-generation change and fresh implementation evidence, not merely a smaller `--freq` argument. FPGA power remains unestimated.
 
 The complete Wally-on-Nexys integration remains a separate extension: it requires the AHB control adapter, an arbitrated shared-memory/DMA fabric, wrapper/reset integration and firmware placement. Neither an ECP5 block report nor the serial fixture proves that full-SoC board integration.
 

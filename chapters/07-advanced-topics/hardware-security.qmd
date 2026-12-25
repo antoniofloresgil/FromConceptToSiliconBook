@@ -371,7 +371,7 @@ The assembly checks load access fault 5, store/AMO access fault 7, their expecte
 
 The signature also states M-mode bypass: that read is intentionally legal under the unlocked baseline. Preserve compiler/emulator versions, ELF/source hashes and `uart.log` in the report.
 
-Create a variant that replaces the first denial with an allow rule. The reference's expected fault sequence must fail; success would indicate a weak checker. A separate extension can test locked entries, execute permission and a Wally RTL port with bus-side evidence. The architectural QEMU pass is not a proof of Wally's PMP implementation or a DMA firewall.
+Create a variant that replaces the first denial with an allow rule. The reference's expected fault sequence must fail; success would indicate a weak checker. A separate extension can test locked entries, execute permission and a Wally RTL port with bus-side evidence. This pass is QEMU's: Wally's PMP and a DMA firewall need their own tests.
 
 ### Experiment 2: unauthorized DMA access
 
