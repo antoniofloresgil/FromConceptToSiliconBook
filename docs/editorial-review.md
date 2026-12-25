@@ -264,11 +264,13 @@ The review blocks now total about 4,600 words, near the C4 target.
   common mistakes, try it yourself). Keep the others only where they add something.
   Target: from 6,623 words to about 4,000. Update any generator or test that
   expects seven.
-- [ ] **C5. State limits once.** Say what a result covers where it is reported, in
+- [x] **C5. State limits once.** Say what a result covers where it is reported, in
   positive form: "This checks every supported length in simulation." Do not repeat it in
   the summary, caption and next chapter. Never remove the only statement of a
   limit. Targets: "says nothing about" from 26 to at most 6; "does not
-  establish/prove/qualify" from 29 to at most 10.
+  establish/prove/qualify" from 29 to at most 10. Done: 34 sentences were
+  rewritten as what a result covers or what comes next. "Says nothing about" remains three
+  times and the other pattern twelve, mostly table headings and plain facts. The limits stay in the tables that list them.
 - [x] **C6. Remove filler.** Cut "Use @fig… with its numbered reading notes" (14)
   and say what to look for. Collect the ten "Recipe status" blocks in the
   laboratory index, leaving a one-line label.

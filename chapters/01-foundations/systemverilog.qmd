@@ -405,11 +405,11 @@ CIRCT is compiler infrastructure based on MLIR. Its FIRRTL dialect represents th
 
 The contract is synchronous active-high reset, then clear priority, enabled modular accumulation, a one-cycle `Valid` indication and a non-sticky carry indication. Tests check generated RTL and directly written parameterized SystemVerilog independently against a Python integer reference at widths 8, 16 and 32. At width 16, they also instantiate the unchanged accumulator from the Verilator chapter. Directed boundaries and seeded random traffic include reset during activity, clear together with enable, disabled cycles and overflow.
 
-A deliberately faulty generator gives enable priority over clear. The same test must reject its generated RTL on a directed simultaneous-clear/enable case. Passing these sampled traces is simulation evidence, not proof of equivalence, which @sec-formal-verification discusses.
+A deliberately faulty generator gives enable priority over clear. The same test must reject its generated RTL on a directed simultaneous-clear/enable case. These are sampled traces; @sec-formal-verification shows how to prove equivalence for every input.
 
 Backend emission options also matter: this example disables automatic local variables to accommodate the tested Icarus frontend. Valid generated SystemVerilog can still exceed a particular tool's supported subset; record compatibility options alongside the generator parameters.
 
-In the preserved [execution report](../../labs/19-hardware-generators/reference/report.json), all three widths pass 552 sampled cycles each, and the [faulty variant](../../labs/19-hardware-generators/reference/fault-w16-simulation.txt) fails at cycle index 1. Direct/generated generic cell counts are respectively 61/63, 130/132 and 271/273. Read these counts as a statement about the recorded Yosys flow: they are not FPGA LUTs, ASIC area, frequency or power, and they do not show a behavioral difference.
+In the preserved [execution report](../../labs/19-hardware-generators/reference/report.json), all three widths pass 552 sampled cycles each, and the [faulty variant](../../labs/19-hardware-generators/reference/fault-w16-simulation.txt) fails at cycle index 1. Direct/generated generic cell counts are respectively 61/63, 130/132 and 271/273. These are generic cells from the recorded Yosys flow. FPGA LUTs, ASIC area, frequency and power need a target.
 
 ### Traceability through implementation
 

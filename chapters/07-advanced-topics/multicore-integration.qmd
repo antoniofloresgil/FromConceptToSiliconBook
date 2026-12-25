@@ -183,7 +183,7 @@ The sequence is a sketch, not a generic queue implementation. An epoch can be re
 
 An atomic operation's ordering domain and a device doorbell are not interchangeable. A release operation used for CPU-to-CPU publication is not a universal MMIO barrier. Likewise, a normal compiler-visible store to a pointer is not necessarily a valid access to a device register. Use the platform's ordered register accessors and identify any required completion/readback point. Kernel barrier documentation distinguishes SMP, DMA and I/O obligations [@multicoreBarriers].
 
-Atomicity at an interconnect bridge also needs an explicit answer. A bridge keeps an atomic read-modify-write whole, never splitting it into an unprotected read followed by a write. A reservation-based primitive can fail for legitimate reasons and must satisfy the required progress contract under its specified conditions. Supporting ordinary AXI reads/writes is no guarantee that all CPU atomic accesses to that path are valid.
+Atomicity at an interconnect bridge also needs an explicit answer. A bridge keeps an atomic read-modify-write whole, never splitting it into an unprotected read followed by a write. A reservation-based primitive can fail for legitimate reasons and must satisfy the required progress contract under its specified conditions. A path that handles ordinary AXI reads and writes may still reject or break atomic accesses.
 
 For a software lock, identify who participates. CPU harts can share a lock in coherent memory. A DMA engine that never reads or honors that lock remains outside its protection. The driver must translate software ownership into a hardware rule, such as withholding start until preparation completes and refusing buffer reuse until completion. Mutual exclusion among CPUs and exclusion of device activity are related but different protocols.
 
@@ -191,7 +191,7 @@ For a software lock, identify who participates. CPU harts can share a lock in co
 
 Use a small message-passing test to name the failure. With atomic payload and token locations, ask whether seeing the new token while seeing old payload is allowed under the selected language/ISA model. Then test the selected release/acquire mapping using an appropriate formal litmus tool. Record the model file and version: an SC interpreter, the Linux kernel memory model and RVWMO answer different questions [@multicoreLkmm; @multicoreRvwmo], and none of their results carries over directly to a device protocol.
 
-Lab 20 includes an intentionally smaller visibility-event enumerator. It shows stale outcomes when the necessary publication edges are missing, and none when its release/acquire edges are present. It is useful for checking the proposed handoff reasoning, but it is a small checker and leaves herd7 and a complete RVWMO validator to the real tools. The live QEMU program supplies a separate execution of the correct C11 synchronization. Absence of a rare forbidden outcome in repeated emulation does not prove the memory model.
+Lab 20 includes an intentionally smaller visibility-event enumerator. It shows stale outcomes when the necessary publication edges are missing, and none when its release/acquire edges are present. It is useful for checking the proposed handoff reasoning, but it is a small checker and leaves herd7 and a complete RVWMO validator to the real tools. The live QEMU program supplies a separate execution of the correct C11 synchronization. Repeating it may never produce a rare forbidden outcome, even if one is possible.
 
 ## Interrupts and system management
 
@@ -209,7 +209,7 @@ Define which supervisor/machine contexts can receive each device interrupt. A su
 
 For a level interrupt, clearing the pending state in a controller is not the same as clearing the device's condition. The handler must honor the device/controller acknowledgement sequence. During migration or affinity changes, ensure at least one enabled context can service an outstanding completion. During shutdown, prevent a new job from depending on a context that has already been taken offline.
 
-The QEMU experiment uses its existing PLIC-based device path and records the actual `/proc/interrupts` row. It does not require a particular distribution between CPUs. AIA/APLIC/IMSIC systems use a different interrupt delivery architecture and require their own configuration, affinity and lifecycle checks [@multicoreAia]. Replacing the PLIC in a diagram does not show that the new message-delivery path works.
+The QEMU experiment uses its existing PLIC-based device path and records the actual `/proc/interrupts` row. It does not require a particular distribution between CPUs. AIA/APLIC/IMSIC systems use a different interrupt delivery architecture and require their own configuration, affinity and lifecycle checks [@multicoreAia].
 
 ### IPIs and translation synchronization are distinct jobs
 

@@ -456,7 +456,7 @@ The profile also disables the upstream RV64 configuration's optional Sv48/Sv57 m
 
 Both environments use the manifest's `pty.legacy_count=0` kernel argument. The shared kernel retains support for 256 legacy PTYs; creating their unused device nodes adds substantial CPU work during RTL boot.
 
-The same manifest also supplies `initcall_blacklist=plist_test,debug_vm_pgtable`, omitting two boot-time kernel debug self-tests retained by the pinned configuration. This is an accelerator-integration workload, not a qualification of those kernel tests.
+The same manifest also supplies `initcall_blacklist=plist_test,debug_vm_pgtable`, omitting two boot-time kernel debug self-tests retained by the pinned configuration. They are unrelated to the accelerator, and this run leaves them untested.
 
 CPU and accelerator access a shared behavioral RAM array through separate simulated ports. This is a functional integration fixture, not a synthesized memory arbiter or DDR subsystem. The observer obtains UART characters from accepted writes of the real CPU. The run stage passes only with OpenSBI, Linux, driver, userspace-result and final RTL markers; a timeout preserves the last checkpoint and fails the test.
 
@@ -476,13 +476,13 @@ These are single **Wally CPU/RTL simulation observations in microseconds**, usin
 
 : Single Wally CPU and RTL simulation observations, in microseconds {#tbl-boot-software-stack-single-wally-cpu-rtl}
 
-These intervals describe this simulated system, whose second RAM port has no arbiter or DDR timing. They cannot establish a physical-board speedup, a qualified 100 MHz implementation or energy per operation. Compare copies, cold/warm cache effects and interrupt/polling overhead before proposing a change to the accelerator.
+These intervals describe this simulated system, whose second RAM port has no arbiter or DDR timing. Speedup on a board, clock frequency and energy need measurements on that board. Compare copies, cold/warm cache effects and interrupt/polling overhead before proposing a change to the accelerator.
 
 Wally is configurable. A Linux-oriented build requires the selected privilege/translation support and instruction features, sufficient RAM, a timer and interrupt path, a console and appropriate memory permissions. An RV32 bare-metal accelerator configuration is not automatically an RV64 Linux configuration.
 
 At revision `3b30ba6`, `config/rv64gc/config.vh` selects reset at `0x80000000`, declares a boot-ROM aperture at `0x1000`, and places external memory at `0x80000000`, UART at `0x10000000`, CLINT at `0x02000000` and PLIC at `0x0C000000` [@cvwRepository]. Notice that declaring a ROM does not mean the reset PC points at it. Inspect the chosen overrides, preload mechanism, testbench and FPGA wrapper before drawing a boot diagram.
 
-Some addresses resemble QEMU `virt`; that resemblance is no guarantee of binary compatibility. Check UART register spacing/access size, timer semantics, PLIC context layout, supported CSRs, PMP behavior, cache properties and DRAM initialization. A DTB copied from QEMU can describe devices that do not exist in the FPGA SoC.
+Some addresses resemble QEMU `virt`, but a binary built for it may still fail here. Check UART register spacing/access size, timer semantics, PLIC context layout, supported CSRs, PMP behavior, cache properties and DRAM initialization. A DTB copied from QEMU can describe devices that do not exist in the FPGA SoC.
 
 | Porting step | Required implementation | Acceptance evidence |
 |---|---|---|

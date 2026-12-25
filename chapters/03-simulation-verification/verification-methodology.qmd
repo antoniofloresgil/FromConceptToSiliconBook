@@ -134,7 +134,7 @@ Inspect reachability to avoid vacuity: a DONE implication can pass because DONE 
 
 ### Level 4: functional and structural coverage
 
-Coverage measures a defined observation space. It cannot establish that the specification itself is complete. Keep three measures separate:
+Coverage measures a defined observation space. A requirement missing from the specification is missing from the coverage too. Keep three measures separate:
 
 | Measure | What is counted | Useful interpretation |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ Security evaluation specifies assets, actors, trusted configuration and access p
 
 ### Level 7: synthesis, equivalence and gate-level checks
 
-After synthesis, compare the identified RTL reference with the implemented netlist under appropriate cell/memory models and configuration. Formal equivalence checks whether the representations agree; it does not validate the specification. Yosys provides equivalence passes including `equiv_make`, `equiv_simple` and `equiv_status`; requiring the final status prevents unresolved comparison cells from being counted as success [@verificationYosysEquiv].
+After synthesis, compare the identified RTL reference with the implemented netlist under appropriate cell/memory models and configuration. Formal equivalence checks whether the two representations agree, including on any mistake in the specification. Yosys provides equivalence passes including `equiv_make`, `equiv_simple` and `equiv_status`; requiring the final status prevents unresolved comparison cells from being counted as success [@verificationYosysEquiv].
 
 The supplied generic synthesis runs check elaboration/storage and produce netlists, but they do not yet run an RTL-to-netlist equivalence flow. Keep that gap visible in the plan. An equivalence experiment must identify mapping, reset/initial-state relationships, matched outputs/state, black boxes and any unproven partitions. Sequential retiming, different latency or scan-mode controls require a corresponding comparison relation; output equality at arbitrary cycles may be the wrong contract.
 

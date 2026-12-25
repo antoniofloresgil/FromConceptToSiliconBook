@@ -153,7 +153,7 @@ No student needs to purchase an FPGA to complete P0–P5 or the final project. T
 
 P0–P4 use the existing simulation, architectural-model and formal environments. P3 and the final demonstration execute firmware on real Wally RTL in the virtual platform. For P5, students synthesize their own RTL and review constraints, then either run the separate technology tools without connecting a board or analyse instructor-provided implementation reports. Before P5, the instructor supplies baseline/variant reports, source/target/tool/constraint provenance and a failing timing or constraint case if students cannot run that flow. The bundle requirements and physical-observation replacements are in the alternative guide. Physical tools and full-Wally harness adaptations remain explicit dependencies; simulation access alone does not supply them.
 
-Submit simulated transactions/result comparisons and polling/interrupt evidence in place of live board observations, plus a bring-up plan covering programming, clock/reset, IO and memory checkpoints. Identify student-produced, supplied and proposed evidence. Keep physical programming, DDR calibration and other unexecuted qualifications visible as `not_run`; their exclusion from the assessed route does not make them passed. Supplied reports describe their identified design and cannot establish timing closure for modified student RTL.
+Submit simulated transactions/result comparisons and polling/interrupt evidence in place of live board observations, plus a bring-up plan covering programming, clock/reset, IO and memory checkpoints. Identify student-produced, supplied and proposed evidence. Keep physical programming, DDR calibration and other unexecuted qualifications visible as `not_run`; their exclusion from the assessed route does not make them passed. Supplied reports describe their identified design; modified student RTL needs its own timing run.
 
 | Activity | Prerequisites | Supervised / autonomous / total hours | Outcome evidence |
 | --- | --- | --- | --- |
@@ -196,7 +196,7 @@ The 100-point rubrics rate each deliverable; they are not the course's final ass
 
 Run `labs/run.py list`, `doctor` and `check`, then selected `foundations` and `verilator` or `cocotb` reference activities. Explain one width/signedness case and a reset or handshake waveform. Submit environment/source identities, a reference result and a short preparation plan.
 
-This is a formative readiness check with no proposed numerical mark. The instructor assigns focused reinforcement and resolves environment access before later activities depend on it. Passing unchanged references does not demonstrate implementation of the final accelerator.
+This is a formative readiness check with no proposed numerical mark. The instructor assigns focused reinforcement and resolves environment access before later activities depend on it. Passing the unchanged references shows that the environment works; the accelerator is assessed later.
 
 ## P1: specification and reusable arithmetic RTL
 
@@ -252,7 +252,7 @@ Deliver module/platform diagrams, register/address contracts, RTL, a memory scor
 
 : Rubric dimensions and points of project P3 {#tbl-hsd-coursework-rubric-dimensions-points-project-3}
 
-The `transport` and `mmio` references provide reusable concepts and tested starting units. Their passing unit tests do not certify the new AXI master or its full-system integration.
+The `transport` and `mmio` references provide reusable concepts and tested starting units. The new AXI master and its integration need tests of their own.
 
 ## P4: formal verification and security evaluation
 
@@ -279,7 +279,7 @@ Submit the threat model, properties, harness/configuration, completed results, r
 
 : Rubric dimensions and points of project P4 {#tbl-hsd-coursework-rubric-dimensions-points-project-4}
 
-Before P4, the instructor validates the supplied bounded harness and reporting convention. `run all` executes the stated bounded checks; it does not prove the accelerator correct for unbounded traces or all configurations. Add assumptions, witnesses and remaining obligations to the common verification plan in @sec-verification-methodology.
+Before P4, the instructor validates the supplied bounded harness and reporting convention. `run all` executes the checks up to their stated bounds and configurations. Add assumptions, witnesses and remaining obligations to the common verification plan in @sec-verification-methodology.
 
 ## P5: implementation, analysis and IP strengthening
 

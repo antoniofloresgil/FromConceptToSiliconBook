@@ -280,7 +280,7 @@ The first value becomes hexadecimal `100` or `200` for the other two register le
 
 The oracle checks lengths 0–257, additional boundaries through 1025, deterministic signed data, all minimum signed inputs, alternating extremes and zeros. Zero-count calls receive deliberately invalid pointers and must return without accessing them. Masked copying verifies both selected values and unchanged nonpositive destinations, plus output guards.
 
-These checks exercise strip mining, the widening reduction and masked memory writes across three VLEN values. The extremes would fail with a 32-bit accumulator. Every RVV instruction, floating-point correctness, gather fault behavior, OS context switching and all legal choices of `vl` remain outside what they establish. QEMU's observed partition is one implementation policy; the loop structure must still obey the architectural count contract.
+These checks exercise strip mining, the widening reduction and masked memory writes across three VLEN values. The extremes would fail with a 32-bit accumulator. Other instructions, floating point, gather faults, OS context switching and other legal choices of `vl` are not tested. QEMU's observed partition is one implementation policy; the loop structure must still obey the architectural count contract.
 
 Useful student extensions are to add randomized seeds, a second reduction strategy with a proved width bound, a strided kernel and a controlled translation-fault test. Keep variants outside packaged reference files so that integrity checks continue to identify the supplied implementation.
 

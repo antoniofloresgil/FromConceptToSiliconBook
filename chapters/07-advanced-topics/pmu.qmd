@@ -263,7 +263,7 @@ Verify semantics before running a benchmark. A concise test matrix is:
 
 : Directed RTL test cases and their expected result {#tbl-pmu-directed-rtl-test-cases}
 
-Add SystemVerilog assertions for invariants such as “an inhibited counter does not change except on its permitted CSR write” and “a generic counter cannot increment when its selector is zero.” Compare event totals with a reference scoreboard driven from the same defined pipeline events, not from ad hoc waveform observations. Numerical agreement with Spike or Sail does not validate these counts.
+Add SystemVerilog assertions for invariants such as “an inhibited counter does not change except on its permitted CSR write” and “a generic counter cannot increment when its selector is zero.” Compare event totals with a reference scoreboard driven from the same defined pipeline events, not from ad hoc waveform observations. Spike and Sail do not model this pipeline, so they cannot serve as the reference here.
 
 ### Correlate simulation and FPGA
 

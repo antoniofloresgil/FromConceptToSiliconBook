@@ -111,7 +111,7 @@ Choose the suite before inspecting a preferred candidate's gains. Report regress
 
 ### ROI, warm-up and machine state
 
-The region of interest (ROI) can cover a kernel, application or complete job. Specify start/end events, overheads and termination. Separate boot, initialization, warming, measured work and correctness checks. A signature checked afterward does not show that every other checker was excluded.
+The region of interest (ROI) can cover a kernel, application or complete job. Specify start/end events, overheads and termination. Separate boot, initialization, warming, measured work and correctness checks. Make sure that no other checker runs inside the measured region.
 
 Declare cold or warm state. Resetting statistics does not reset caches, predictors, TLBs or queues. Warm-up can alter data and execution paths; use reproducible initialization and establish stable relevant behavior. For cold studies, describe which architectural/microarchitectural state is reset.
 
@@ -182,7 +182,7 @@ Distinguish direction, target, return and other redirect events. Retain code/inp
 
 For multiply/divide, distinguish latency, initiation interval and application exposure. Pipelining may benefit independent operations but not a dependent chain or blocking in-order integration. DSP mapping changes physical assumptions. Verify numerical/control corners before performance.
 
-Following Harris's Chapter 21, check events on small predictable cases before using them to explain benchmarks. A plausible label does not show that the event is counted at the intended boundary. Overlap and speculation complicate a simple events-times-penalty estimate.
+Following Harris's Chapter 21, check events on small predictable cases before using them to explain benchmarks. The name of an event may not match the point where it is counted. Overlap and speculation complicate a simple events-times-penalty estimate.
 
 ## Implementation: a Real Wally Divider Study
 
@@ -239,7 +239,7 @@ These measurements used seed 2026, pinned source and the teaching environment (V
 
 Equal retired counts and one binary support an isolated unit comparison. Reduction agrees with the hypothesis for this operand distribution/ROI. It is not divider-only latency: loads, stores, control and instrumentation remain. Sequential counter reads are not atomic multi-counter capture; this is an instrumented-window CPI.
 
-None is physically implemented by this experiment. FPGA frequency, resources, energy and timing closure need an implementation. Four bits/cycle wins the cycle comparison; the deployable choice remains open until physical costs and application workloads are measured. The finite experiment falls short of complete ISA qualification.
+None is physically implemented by this experiment. FPGA frequency, resources, energy and timing closure need an implementation. Four bits/cycle wins the cycle comparison; the deployable choice remains open until physical costs and application workloads are measured.
 
 ### Extend without silently changing the question
 
