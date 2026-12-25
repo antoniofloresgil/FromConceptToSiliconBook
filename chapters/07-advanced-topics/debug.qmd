@@ -65,7 +65,7 @@ The DM selects a hart with `hartsel`; it can halt and resume selected harts thro
 
 ### Debug Transport Module and JTAG
 
-A DTM exposes the DM through one or more physical transports. The specification defines a JTAG DTM based on a standard JTAG Test Access Port (TAP), with registers including `dtmcs` and `dmi` [@riscvDebugSpec]. JTAG shifts data serially using TCK/TMS/TDI/TDO and is independent from the SoC system clock, so the DTM/DM boundary requires a clock-domain crossing.
+A DTM exposes the DM through one or more physical transports. The specification defines a JTAG DTM based on a standard JTAG Test Access Port (TAP) [@ieee1149], with registers including `dtmcs` and `dmi` [@riscvDebugSpec]. JTAG shifts data serially using TCK/TMS/TDI/TDO and is independent from the SoC system clock, so the DTM/DM boundary requires a clock-domain crossing.
 
 The DMI is a register-oriented request/response interface. A debugger sends an operation, address and data; the DM returns data and status. The transport can be busy or report errors, so a host must observe the DTM status and insert idle cycles or reset the DMI transaction state when required. A correct JTAG waveform alone is not enough: request ordering, back-pressure, reset and CDC behavior need RTL verification.
 
@@ -318,7 +318,7 @@ Model development and production lifecycle states. In production, attempt JTAG D
 
 ## Further reading {#debug-further-reading}
 
-Use the ratified [RISC-V Debug Specification](https://docs.riscv.org/reference/debug/_attachments/riscv-debug-specification.pdf) as the architectural source of truth, then consult the [NEORV32 on-chip debugger documentation](https://github.com/stnolting/neorv32/blob/main/docs/datasheet/on_chip_debugger.adoc) and its [OpenOCD/GDB guide](https://github.com/stnolting/neorv32/blob/main/docs/userguide/using_ocd.adoc) for a 1.0 implementation and host workflow. The [PULP `riscv-dbg` repository](https://github.com/pulp-platform/riscv-dbg/) documents a reusable execution-based 0.13.2 comparison, while the [CV32E40P debug manual](https://docs.openhwgroup.org/projects/cv32e40p-user-manual/en/cv32e40p_v1.8.0/debug.html) shows a concrete 0.13.2 hart-facing interface. Keep the specification version visible in every integration and verification plan.
+Use the ratified [RISC-V Debug Specification](https://docs.riscv.org/reference/debug/_attachments/riscv-debug-specification.pdf) as the architectural source of truth, then consult the [NEORV32 on-chip debugger documentation](https://github.com/stnolting/neorv32/blob/v1.14.0/docs/datasheet/on_chip_debugger.adoc) and its [OpenOCD/GDB guide](https://github.com/stnolting/neorv32/blob/v1.14.0/docs/userguide/using_ocd.adoc) for a 1.0 implementation and host workflow. The [PULP `riscv-dbg` repository](https://github.com/pulp-platform/riscv-dbg/) documents a reusable execution-based 0.13.2 comparison, while the [CV32E40P debug manual](https://docs.openhwgroup.org/projects/cv32e40p-user-manual/en/cv32e40p_v1.8.0/debug.html) shows a concrete 0.13.2 hart-facing interface. Keep the specification version visible in every integration and verification plan.
 
 <!-- chapter-review:debug -->
 

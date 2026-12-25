@@ -267,3 +267,14 @@ visualizations and experimental captures have distinct evidence categories.
 Capture reading panels preserve original image bytes and link to full resolution;
 all embedded figures require unique IDs and automatic prose references. Source
 ownership and the detailed rules live in [illustrations.md](illustrations.md).
+
+## Bibliography
+
+`references.bib` cites the version that the text describes: a release, a tag or
+the pinned Wally revision `3b30ba6`, never a moving branch when a fixed address
+exists. A web page without a publication date has no `year`; it carries the date
+on which it was consulted in `urldate`. Titles are written in double braces so
+that names such as RISC-V keep their capitals. Each source has one entry, and
+`tools/book/check_bibliography.py` rejects duplicates, uncited entries and
+unprotected titles in every build. Run it with `--online` before a release to
+find addresses that have moved.

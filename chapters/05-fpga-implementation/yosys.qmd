@@ -38,7 +38,7 @@ Before invoking any tool, make the compilation contract explicit:
 |---|---|
 | Device | `xc7a200tsbg484-1`, Artix-7 family |
 | RTL top level | `fpgaOpenSource` in the open CVW flow |
-| Language | Synthesizable SystemVerilog, IEEE 1800-2017 frontend |
+| Language | Synthesizable SystemVerilog, IEEE 1800-2017 frontend [@ieee1800] |
 | Clock source | Board 100 MHz oscillator; the implemented open SoC uses a 40 MHz system target |
 | Constraints | XDC pin, IO-standard and timing constraints |
 | Firmware | Boot image in on-chip memories and LiteDRAM service firmware when DDR3 is enabled |
@@ -95,11 +95,10 @@ BRAM, DSP and clock resources are limited physical blocks. A design that synthes
 
 For an XC7 target, install a coherent toolchain rather than unrelated package versions: Yosys (with the SystemVerilog frontend used by the project), `nextpnr-xilinx`, Project X-Ray database/tools and a programmer such as `openFPGALoader`. The CVW branch used here provides an installation script that pins these dependencies and creates chip databases for `xc7a100t` and `xc7a200t` [@cvwOpenSourceFpga]. The general Yosys project also publishes OSS CAD Suite binaries and source build instructions [@yosysRepository].
 
-On Linux, clone the selected CVW branch, install its documented toolchain and load its environment:
+On Linux, clone the CVW fork, select the revision used here, install its documented toolchain and load its environment:
 
 ```sh
-git clone --branch opensource-fpga-bitstream \
-  https://github.com/antoniofloresgil/cvw.git
+git clone https://github.com/antoniofloresgil/cvw.git
 cd cvw
 git checkout 3b30ba6
 git submodule update --init --recursive

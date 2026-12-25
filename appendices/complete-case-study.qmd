@@ -116,7 +116,7 @@ The 8.43× cycle ratio and a physical IP clock number cannot be multiplied into 
 
 The FPGA route uses the same maximum-256 IP with Yosys `synth_ecp5` and nextpnr for an ECP5 `LFE5U-25F`, package `CABGA381`, speed grade 6. The dedicated multiplier maps into one DSP. The official OSS CAD Suite release dated 14 October 2026 is downloaded by a supplied Dockerfile with a checked archive SHA-256 [@caseOssSuite]. The report identifies Yosys 0.70 and nextpnr 0.11.1; these are different technology tools from the ASIC mapping environment.
 
-The IP is routed **out of context**: no board I/O buffers, package pin assignments or complete SoC are present. The mode also omits the normal board clock-distribution context. nextpnr produces a post-route JSON and timing/resource report, not a programmable board bitstream. The broad AXI ports remain a block interface. This avoids disguising an arbitrary pin mapping as a Nexys Video deployment and lets students without hardware study a real routed implementation [@caseNextpnr].
+The IP is routed **out of context**: no board I/O buffers, package pin assignments or complete SoC are present. The mode also omits the normal board clock-distribution context. nextpnr produces a post-route JSON and timing/resource report, not a programmable board bitstream. The broad AXI ports remain a block interface. This avoids disguising an arbitrary pin mapping as a Nexys Video deployment and lets students without hardware study a real routed implementation [@nextpnrRepository].
 
 | Resource/result | Extracted FPGA result |
 | --- | ---: |

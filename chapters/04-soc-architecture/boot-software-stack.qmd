@@ -133,7 +133,7 @@ An application system call and an SBI call are distinct even though both can use
 
 ### Hart IDs, timers and interrupt controllers
 
-A hart is an architectural execution context. Hart IDs identify contexts, and they need not form a dense zero-based array or map directly to interrupt-context indexes. A platform description and firmware discovery establish those mappings. The Linux ordered-boot approach enters on one boot hart and starts others through HSM. The HSM start contract supplies a hart ID and an opaque argument, enters with translation disabled and requires the caller to provide a valid physical entry point [@bootSbiHsm].
+A hart is an architectural execution context. Hart IDs identify contexts, and they need not form a dense zero-based array or map directly to interrupt-context indexes. A platform description and firmware discovery establish those mappings. The Linux ordered-boot approach enters on one boot hart and starts others through HSM. The HSM start contract supplies a hart ID and an opaque argument, enters with translation disabled and requires the caller to provide a valid physical entry point [@multicoreSbiHsm].
 
 The timer/software-interrupt path and the device-interrupt path serve different purposes:
 
@@ -396,7 +396,7 @@ PLIC source 20 is a hardware interrupt ID. The driver's log prints the Linux IRQ
 
 #### Buffers, barriers and ownership
 
-The DT describes a `shared-dma-pool` with `no-map` and associates it through `memory-region`. The driver calls `of_reserved_mem_device_init()`, sets a 32-bit DMA mask and allocates using `dma_alloc_coherent()`. It verifies that the returned DMA address stays inside the trusted window before any launch. A 32-bit mask alone would not constrain allocations to a 16 KiB aperture. CPU virtual addresses, userspace pointers and DMA addresses are different interfaces, even when this particular model uses identity-mapped RAM [@bootLinuxDma].
+The DT describes a `shared-dma-pool` with `no-map` and associates it through `memory-region`. The driver calls `of_reserved_mem_device_init()`, sets a 32-bit DMA mask and allocates using `dma_alloc_coherent()`. It verifies that the returned DMA address stays inside the trusted window before any launch. A 32-bit mask alone would not constrain allocations to a 16 KiB aperture. CPU virtual addresses, userspace pointers and DMA addresses are different interfaces, even when this particular model uses identity-mapped RAM [@multicoreDmaGuide].
 
 The allocated page holds A, B and the two-word result at nonoverlapping offsets. `dma_wmb()` orders data stores before the launch, and `dma_rmb()` orders result consumption after completion. Coherent allocation addresses visibility; ordering remains an explicit obligation. The application supplies arrays through a fixed-width ioctl, and the driver supplies their DMA addresses.
 
@@ -480,7 +480,7 @@ These intervals describe this simulated system, whose second RAM port has no arb
 
 Wally is configurable. A Linux-oriented build requires the selected privilege/translation support and instruction features, sufficient RAM, a timer and interrupt path, a console and appropriate memory permissions. An RV32 bare-metal accelerator configuration is not automatically an RV64 Linux configuration.
 
-At revision `3b30ba6`, `config/rv64gc/config.vh` selects reset at `0x80000000`, declares a boot-ROM aperture at `0x1000`, and places external memory at `0x80000000`, UART at `0x10000000`, CLINT at `0x02000000` and PLIC at `0x0C000000` [@cvwRepository]. Notice that declaring a ROM does not mean the reset PC points at it. Inspect the chosen overrides, preload mechanism, testbench and FPGA wrapper before drawing a boot diagram.
+At revision `3b30ba6`, `config/rv64gc/config.vh` selects reset at `0x80000000`, declares a boot-ROM aperture at `0x1000`, and places external memory at `0x80000000`, UART at `0x10000000`, CLINT at `0x02000000` and PLIC at `0x0C000000` [@cvwRv64Config]. Notice that declaring a ROM does not mean the reset PC points at it. Inspect the chosen overrides, preload mechanism, testbench and FPGA wrapper before drawing a boot diagram.
 
 Some addresses resemble QEMU `virt`, but a binary built for it may still fail here. Check UART register spacing/access size, timer semantics, PLIC context layout, supported CSRs, PMP behavior, cache properties and DRAM initialization. A DTB copied from QEMU can describe devices that do not exist in the FPGA SoC.
 

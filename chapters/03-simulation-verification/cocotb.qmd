@@ -8,7 +8,7 @@ Partly. In this chapter the same accumulator gets 100 random cycles after its 14
 
 ### What cocotb is
 
-cocotb is an open-source framework for verifying HDL designs with Python. The circuit remains in SystemVerilog or VHDL, and an HDL simulator executes it. Python coroutines drive inputs, wait for simulation events, and check outputs through a simulator interface. cocotb supplies the testbench infrastructure, not a replacement for the RTL simulator. See the [official introduction](https://docs.cocotb.org/en/v2.0.1/index.html).
+cocotb is an open-source framework for verifying HDL designs with Python. The circuit remains in SystemVerilog or VHDL, and an HDL simulator executes it. Python coroutines drive inputs, wait for simulation events, and check outputs through a simulator interface. cocotb supplies the testbench infrastructure, not a replacement for the RTL simulator [@cocotbIntro]. See the [official introduction](https://docs.cocotb.org/en/v2.0.1/index.html).
 
 An `async def` test can suspend on a trigger with `await`. Other tasks and the simulator continue until that trigger occurs. A DUT handle provides access to signals using `.value`. The `@cocotb.test()` decorator identifies a test; a failed Python assertion records a failure. The [quickstart](https://docs.cocotb.org/en/v2.0.1/quickstart.html) introduces this workflow.
 
@@ -30,7 +30,7 @@ In @fig-cocotb-sampling-phases, the edge wait and stable observation are distinc
 
 A rising-edge event indicates that the clock changed; in an event-driven simulator, the triggered clocked RTL may not yet have updated its outputs. The test below waits for `RisingEdge` and then `ReadOnly` before comparing results. The latter reaches the end of the time step, when settled outputs can be read.
 
-Inputs are driven on the falling edge, leaving them stable before the next rising edge. After checking in the read-only phase, the test waits for the next falling edge before writing again. This avoids attempts to modify signals in a phase that forbids writes. These rules follow the [cocotb timing model](https://docs.cocotb.org/en/v2.0.1/timing_model.html).
+Inputs are driven on the falling edge, leaving them stable before the next rising edge. After checking in the read-only phase, the test waits for the next falling edge before writing again. This avoids attempts to modify signals in a phase that forbids writes. These rules follow the [cocotb timing model](https://docs.cocotb.org/en/v2.0.1/timing_model.html) [@verificationCocotbTiming].
 
 ## Write and run the Python test {#cocotb-implementation}
 

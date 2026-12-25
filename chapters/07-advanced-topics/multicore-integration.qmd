@@ -84,7 +84,7 @@ Keep separate limits for accepted requests, pending probes, returned data and co
 
 An agent is coherent relative to an address domain and a supported transaction path. A CPU cluster can be coherent for normal shared RAM while its MMIO remains device memory and a peripheral bypasses the cluster's snoop path. An accelerator may be coherent for data reads but have a different rule for descriptor fetches or private local storage. Record those distinctions at each port.
 
-An IOMMU answers an address-translation and protection question. It can restrict what DMA can reach, but translation alone does not provide data-cache snooping. The Devicetree specification describes DMA address ranges and coherency properties separately [@multicoreDevicetree]. A security review should also identify who can program the IOMMU, invalidate its translation caches and reuse a mapping while work remains outstanding.
+An IOMMU answers an address-translation and protection question. It can restrict what DMA can reach, but translation alone does not provide data-cache snooping. The Devicetree specification describes DMA address ranges and coherency properties separately [@bootDeviceTree]. A security review should also identify who can program the IOMMU, invalidate its translation caches and reuse a mapping while work remains outstanding.
 
 The CPU virtual pointer used by a driver, the device-visible DMA address and the cache maintenance granularity are separate pieces of information. They can happen to align neatly in a small teaching system and are still different abstractions. Use the DMA address returned by the platform API; a userspace pointer or a guessed physical offset is the wrong source.
 
@@ -108,7 +108,7 @@ Suppose memory initially contains operand value 0. Hart 0 changes it to 7 and re
 
 A fence can establish required ordering between actions already defined by the platform. It does not by itself write this dirty cache line back to RAM. A lock can ensure that only one task submits the job, but also does not perform that writeback. These are different failures from publishing a token before initializing a descriptor.
 
-The second hart introduces a particularly revealing maintenance mistake: cleaning only hart 1's local cache when hart 0 owns the dirty data. Whether a particular architectural cache-block operation covers a coherent domain is defined by the implementation and ISA contract; it cannot be guessed from the executing hart. The finite model in Lab 20 deliberately models a **local-only** action and shows why it is insufficient. It does not claim that every RISC-V `cbo.clean` is local-only. Zicbom defines operations in relation to coherent agents and a common observation point [@multicoreCmo].
+The second hart introduces a particularly revealing maintenance mistake: cleaning only hart 1's local cache when hart 0 owns the dirty data. Whether a particular architectural cache-block operation covers a coherent domain is defined by the implementation and ISA contract; it cannot be guessed from the executing hart. The finite model in Lab 20 deliberately models a **local-only** action and shows why it is insufficient. It does not claim that every RISC-V `cbo.clean` is local-only. Zicbom defines operations in relation to coherent agents and a common observation point [@riscvCacheManagement].
 
 ### Returning results is a separate ownership transfer
 

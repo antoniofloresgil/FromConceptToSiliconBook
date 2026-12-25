@@ -61,7 +61,7 @@ Backpressure lets a receiver delay acceptance. A buffer absorbs a bounded mismat
 
 ### APB: Setup and Access
 
-The Advanced Peripheral Bus suits low-bandwidth register interfaces. Each transfer has a one-cycle **Setup** phase followed by an **Access** phase of one or more cycles. Consecutive APB transfers do not overlap these phases [@harrisRiscvSoc].
+The Advanced Peripheral Bus suits low-bandwidth register interfaces. Each transfer has a one-cycle **Setup** phase followed by an **Access** phase of one or more cycles. Consecutive APB transfers do not overlap these phases [@harrisRiscvSoc; @armApbSpec].
 
 | Signal | Driven by | Meaning |
 |---|---|---|
@@ -106,7 +106,7 @@ APB revisions add capabilities. A block with older/basic signals does not acquir
 
 []{#ref-ahb .reference-destination}
 
-The Advanced High-performance Bus overlaps consecutive address and data phases. While A uses its data phase, B may present its address. A stalled data phase still prevents later address phases from advancing. AHB is therefore a pipelined bus, but not an independently queued set of AXI channels [@harrisRiscvSoc].
+The Advanced High-performance Bus overlaps consecutive address and data phases. While A uses its data phase, B may present its address. A stalled data phase still prevents later address phases from advancing. AHB is therefore a pipelined bus, but not an independently queued set of AXI channels [@harrisRiscvSoc; @armAhbSpec].
 
 | Signal | Purpose |
 |---|---|
@@ -564,7 +564,7 @@ The Core Local Interruptor exposes `msip`, `mtimecmp` and `mtime`. The latter tw
 
 : CLINT registers of hart 0 {#tbl-buses-interrupts-clint-registers-hart-0}
 
-A platform timer needs a declared frequency. It can run independently of the processor in a general SoC, requiring CDC. In the inspected Wally `clint_apb.sv`, the counter advances on `PCLK`; comments discuss future separate-clock synchronization. [@harrisRiscvSoc; @cvwRepository].
+A platform timer needs a declared frequency. It can run independently of the processor in a general SoC, requiring CDC. In the inspected Wally `clint_apb.sv`, the counter advances on `PCLK`; comments discuss future separate-clock synchronization [@harrisRiscvSoc; @cvwClint].
 
 RV32 cannot read a 64-bit counter with one ordinary load. A low-half rollover between loads can produce an inconsistent value. Reading high–low–high and retrying if the high half changes solves that problem under the declared device-access ordering:
 

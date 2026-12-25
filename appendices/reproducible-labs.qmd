@@ -284,7 +284,7 @@ The ZIP contains `SHA256SUMS.json`; `check` also verifies those checksums when r
 | Material | Repository or environment | How it is used |
 |---|---|---|
 | Book/labs | [FromConceptToSiliconBook](https://github.com/antoniofloresgil/FromConceptToSiliconBook) | Versioned teaching sources and checks |
-| Wally open FPGA branch | [antoniofloresgil/cvw](https://github.com/antoniofloresgil/cvw/tree/opensource-fpga-bitstream) | Nexys Video wrapper, open build and full-SoC reading baseline |
+| Wally fork with the open FPGA flow | [antoniofloresgil/cvw](https://github.com/antoniofloresgil/cvw/tree/3b30ba6) | Nexys Video wrapper, open build and full-SoC reading baseline |
 | Wally upstream | [openhwfoundation/cvw](https://github.com/openhwfoundation/cvw) | Upstream source/documentation; changes require a fresh configuration audit |
 | Architectural models | [Spike](https://github.com/riscv-software-src/riscv-isa-sim), [Sail RISC-V](https://github.com/riscv/sail-riscv) | Separate matching ISA/platform reference experiments |
 | OpenROAD flow | [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts) | Technology-specific synthesis and physical implementation |
@@ -314,7 +314,7 @@ The chapters name revisions, images and builds by a short form. This table is th
 For the Wally baseline inspected in this book:
 
 ```bash
-git clone --branch opensource-fpga-bitstream https://github.com/antoniofloresgil/cvw.git
+git clone https://github.com/antoniofloresgil/cvw.git
 cd cvw
 git checkout 3b30ba6
 git submodule update --init --recursive
@@ -338,7 +338,7 @@ docker image inspect openroad/orfs:latest --format '{{json .RepoDigests}}'
 
 Obtain the image separately if it is not installed. `latest` is not a reproducibility identifier: record its digest and the ORFS/platform revisions. The inspected image digest was `fd3e27cf` (in full in @sec-full-identities); it identifies that image, not a tested hardening result. Follow the OpenROAD chapter for direct Tcl and ORFS variants with the appropriate platform inputs.
 
-**Adaptation template:** LibreLane documents a Nix-based setup and its supported operating environments [@librelaneLabSetup]. This is a separate environment from the supplied lab Docker image. In that environment, use `labs/07-implementation/config.yaml`, whose `VERILOG_FILES` resolves to the accompanying uppercase-`Clk` implementation RTL. Supply the chosen PDK root and preserve the resolved flow configuration.
+**Adaptation template:** LibreLane documents a Nix-based setup and its supported operating environments [@librelaneInstallation]. This is a separate environment from the supplied lab Docker image. In that environment, use `labs/07-implementation/config.yaml`, whose `VERILOG_FILES` resolves to the accompanying uppercase-`Clk` implementation RTL. Supply the chosen PDK root and preserve the resolved flow configuration.
 
 LibreLane also documents a Dockerized CLI setup [@librelaneLabDocker]. After installing a selected LibreLane version in its own Python environment and configuring Docker, its documented smoke-test command is:
 

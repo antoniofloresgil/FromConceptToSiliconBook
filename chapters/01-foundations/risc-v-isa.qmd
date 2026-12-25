@@ -192,9 +192,9 @@ The simplified processor in the Wally chapter intentionally omits these mechanis
 
 ### Memory ordering is not just execution order
 
-Software does not necessarily see memory accesses in the order of the internal requests: store buffers, caches and other observers complicate visibility. RISC-V's memory model and ordering instructions constrain what may be observed, and the memory and bus chapters apply those constraints to concrete systems [@riscvRvWmo].
+Software does not necessarily see memory accesses in the order of the internal requests: store buffers, caches and other observers complicate visibility. RISC-V's memory model and ordering instructions constrain what may be observed, and the memory and bus chapters apply those constraints to concrete systems [@multicoreRvwmo; @riscvRvWmo].
 
-C `volatile` only constrains what the compiler may do with an access. It does not synchronize harts or guarantee device ordering, which still require hardware fences and the platform's rules. `FENCE.I` is similarly narrow: it belongs to `Zifencei` and makes writes visible to the local instruction fetch, but it neither flushes the data cache in general nor notifies other harts [@riscvZifenceiFoundation].
+C `volatile` only constrains what the compiler may do with an access. It does not synchronize harts or guarantee device ordering, which still require hardware fences and the platform's rules. `FENCE.I` is similarly narrow: it belongs to `Zifencei` and makes writes visible to the local instruction fetch, but it neither flushes the data cache in general nor notifies other harts [@riscvZifencei].
 
 ## A decoder and a program {#risc-v-isa-implementation}
 
