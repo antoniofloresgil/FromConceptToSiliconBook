@@ -88,7 +88,7 @@ SDC constraints ─────────────────────�
 
 ## Installing OpenROAD
 
-**Recipe status:** the technology-neutral installation and hardening listings below are adaptation templates. The measured Nangate45 study in @sec-openroad-study supplies an executed direct flow, with explicit timing and electrical failures.
+The installation and hardening listings below are **adaptation templates** ([what the labels mean](../../appendices/reproducible-labs.qmd)). For a flow that was executed and measured, failures included, see @sec-openroad-study.
 
 The project currently recommends, in order, prebuilt binaries, Docker images, source builds using Bazel, and only then the legacy CMake build. CMake is deprecated for new installations. The following choices separate a quick learning environment from a development environment [@openroadInstall].
 
@@ -207,7 +207,7 @@ Before placement, timing uses cell arcs plus estimated interconnect. After routi
 
 This example uses the **implementation variant** of `accumulator`: `Clk`/`Reset`, two operands `A`/`B`, and registered/status outputs. The Verilator/cocotb variant instead has `clk`/`reset` and one `Operand`. They share a design pattern, not an interchangeable interface or testbench.
 
-**Recipe status: adaptation template.** Create a separate workspace with the files below from the chapter listings and your selected technology inputs. `examples/openroad/` is an illustrative workspace name, not a bundled directory containing completed flow scripts:
+Create a workspace with the files below, taken from the listings of this chapter and from your technology. The name `examples/openroad/` is only an example; the book does not supply that directory:
 
 ```text
 examples/openroad/

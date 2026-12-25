@@ -24,7 +24,7 @@ cd FromConceptToSiliconBook
 | Status | Meaning | Examples |
 | --- | --- | --- |
 | **Checked recipe** | Executed with recorded tools/inputs and stated scope | Automatic labs; real Wally accelerator/divider runs; older Sail signature test |
-| **Adaptation template** | Review external versions, paths, technology or API options first | Physical Tcl, board programming, modern Sail command, gem5 sketch |
+| **Adaptation template** | Review external versions, paths, technology or API options first | Physical Tcl, board programming, modern Sail command |
 | **Exercise** | Implement/extend a design or check and produce new evidence | New accelerator features and full-SoC scenarios |
 
 : Recipe status values, their meaning and examples {#tbl-reproducible-labs-recipe-status-values-meaning}
@@ -379,7 +379,7 @@ The [measured OpenROAD study](../labs/16-openroad-study/README.md) uses the reco
 
 The standalone [formal FIFO practice](../labs/15-formal/README.md) supports @sec-formal-verification using the existing teaching image. Run `python labs/15-formal/run.py` as its container command; its guide gives Linux/WSL and PowerShell recipes. It records BMC, induction/equivalence, reachability/vacuity controls, the defect counterexample and repaired/faulty simulation regression under `labs/build/formal/`. It runs explicitly outside the nine automatic entries and is checked separately by CI. Its FIFO equivalence proof does not close `DP-EQUIV` for the accelerator.
 
-Use @sec-verification-methodology for the requirement-driven hierarchy from RTL to physical release and production test. The package includes `labs/verification/project-plan.json`, a reusable plan template and an evidence collector. After the standalone and real Wally runs, generate `verification-evidence.json` using the commands in that chapter. Current source/artifact identities and expected checker completions are checked; equivalence, measured cross coverage, timing, physical and manufacturing obligations remain visible where unexecuted. This dossier complements the runner report rather than turning a simulation PASS into a physical qualification.
+To gather the results of these laboratories into one record, use the plan template and the evidence collector described in [the project appendix](executable-project.qmd#executable-project-verification-plan-and-evidence-collection).
 
 ## Reproduce the architectural-exploration study
 

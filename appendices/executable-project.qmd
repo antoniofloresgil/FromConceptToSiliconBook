@@ -1,6 +1,6 @@
 # Executable Cross-Course Project: AXI/DMA Accelerator {#sec-executable-project}
 
-**Recipe status:** standalone and pinned Wally reference runs are checked in the stated environment. @sec-complete-case continues this same IP through a locked ECP5 out-of-context implementation and Nangate45 ASIC block through GDSII, with actual timing/resource/power-model reports. Complete-SoC physical integration, PLIC and coherence remain extensions.
+**Checked recipe:** both the standalone run and the run on the pinned Wally. @sec-complete-case takes the same design through FPGA and ASIC implementation. A complete physical SoC, the PLIC and cache coherence are left as extensions.
 
 The project in @sec-hsd-coursework now has a runnable reference platform under `labs/10-dotproduct/`. It connects the fundamentals, simulation, SoC integration and implementation blocks around a signed dot-product IP. The standalone suite exercises the accelerator; the integration suite boots firmware on the actual pinned Wally RTL. Both use the same arithmetic, control registers and DMA engine.
 
@@ -200,7 +200,7 @@ The IP sees offsets in both cases. Wally's platform decoder maps them at `0x1008
 
 An initial decoder/software-only relocation produced a real **store-access fault (`mcause=7`)**. The core's physical-memory attributes still rejected the new range. Reviewing the integration also found the old IRQ_ACK address in assembly startup. The corrected platform adds the decoded range to Wally's derived configuration, classifies it as uncached, non-idempotent, non-atomic and non-executable in the exported PMA policy, and generates the assembly offset. The correction belongs to the platform; the IP did not need a special Wally branch. The checked-out Wally repository remains unchanged.
 
-This failure is the practical difference between connecting wires and integrating a reusable component. The decoder, processor attributes, firmware, exception path and interrupt handler must agree. The fixture disables caches and routes IRQ directly to `MExtInt`; it does not qualify PLIC configuration, cache coherence, Linux or physical memory arbitration. Those are additional platform contracts, not defects to conceal inside the IP.
+This failure is the practical difference between connecting wires and integrating a reusable component. The decoder, processor attributes, firmware, exception path and interrupt handler must agree. The fixture disables caches and routes IRQ directly to `MExtInt`; PLIC configuration, cache coherence, Linux and physical memory arbitration are outside it. Those are additional platform contracts, not defects to conceal inside the IP.
 
 ### Supply models, checkers and assumptions to the integrator
 

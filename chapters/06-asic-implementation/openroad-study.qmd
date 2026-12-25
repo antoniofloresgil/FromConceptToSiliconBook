@@ -2,7 +2,7 @@
 
 [Core · P5 · C0 review / C3 rerun](../../learning-paths.qmd#sec-path-labels){#act-physical-study-review .learning-activity}
 
-This chapter continues @sec-openroad. The previous chapter walked through each physical-design decision on a small accumulator; here the same decisions are executed as a recorded campaign, and the results are read the way an implementation engineer reads them: stage by stage, with the failures kept in view. The repaired version of this accumulator, taken as far as DRC and LVS, is in @sec-small-asic.
+This chapter continues @sec-openroad. The previous chapter walked through each physical-design decision on a small accumulator; here the same decisions are executed as a recorded campaign, and the results are read the way an implementation engineer reads them: stage by stage, with the failures kept in view. The study uses the accumulator, not the accelerator, because its 18 registers fit in one picture and eleven runs stay affordable. The repaired version of this accumulator, taken as far as DRC and LVS, is in @sec-small-asic.
 
 The scripts and recorded reports in [Lab 16](../../labs/16-openroad-study/README.md) turn the preceding decisions into an executed experiment. They use the same 16-bit accumulator, one common Nangate45 mapped netlist, a fixed typical Liberty view, and direct OpenROAD Tcl. The ORFS image supplies the binaries and matching technology files; its Make-based flow does not orchestrate these runs. Nangate45 is an open teaching/reference technology, not a fabrication offer.
 
@@ -43,11 +43,11 @@ For @fig-openroad-four-checkpoints, open the original [floorplan](../../figures/
 
 Read @fig-openroad-four-checkpoints as a sequence of newly introduced obligations. The floorplan fixes rows, pins and supply geometry; placement fixes cell locations; CTS introduces clock delay and skew; routing supplies wire geometry for extracted timing. The first panel is a new prefix replay using the same mapped netlist, constraints and pinned image as Lab 16. Its [capture provenance](../../figures/architecture-floorplan.json) records inputs and hashes. The other panels are the existing measured run, whose timing reports below remain authoritative.
 
-![Actual OpenROAD placement export at 45% target utilization and a 1 ns requested period. Cell positions and row whitespace are the outcome of the recorded run. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-u45-placed.svg){#fig-openroad-study-low fig-alt="Actual Nangate45 accumulator placement at 45 percent target utilization" width=100%}
+![Actual OpenROAD placement export at 45% target utilization and a 1 ns requested period. Cell positions and row whitespace are the outcome of the recorded run.](../../figures/visual-capture-openroad-study-u45-placed.svg){#fig-openroad-study-low fig-alt="Actual Nangate45 accumulator placement at 45 percent target utilization" width=100%}
 
-In this and the following captures, the numbered notes explain what to inspect; acceptance values are in the implementation reports. @fig-openroad-study-low also has an [original full-resolution capture](../../figures/openroad-study-u45-placed.png).
+The values that decide whether a run is accepted are in the implementation reports, not in the pictures. @fig-openroad-study-low also has an [original full-resolution capture](../../figures/openroad-study-u45-placed.png).
 
-![Actual placement at 65% target utilization, with the same mapped netlist and 1 ns period. The smaller core changes adjacency, pin distances and available routing space. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-u65-placed.svg){#fig-openroad-study-dense fig-alt="Actual Nangate45 accumulator placement at 65 percent target utilization" width=100%}
+![Actual placement at 65% target utilization, with the same mapped netlist and 1 ns period. The smaller core changes adjacency, pin distances and available routing space.](../../figures/visual-capture-openroad-study-u65-placed.svg){#fig-openroad-study-dense fig-alt="Actual Nangate45 accumulator placement at 65 percent target utilization" width=100%}
 
 @fig-openroad-study-dense also has an [original full-resolution capture](../../figures/openroad-study-u65-placed.png).
 
@@ -80,15 +80,15 @@ At either feasible utilization, adding 150 ps to the period adds approximately 1
 
 ## Clock-tree synthesis: setup improves while hold becomes worse {#clock-tree-synthesis-setup-improves-while-hold-becomes-worse}
 
-![Actual 55% placement before CTS for the diagnostic case; compare it with the next checkpoint to locate the inserted clock cells. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-placed.svg){#fig-openroad-study-placed fig-alt="Actual pre-CTS placement at 55 percent utilization" width=100%}
+![Actual 55% placement before CTS for the diagnostic case; compare it with the next checkpoint to locate the inserted clock cells.](../../figures/visual-capture-openroad-study-placed.svg){#fig-openroad-study-placed fig-alt="Actual pre-CTS placement at 55 percent utilization" width=100%}
 
 @fig-openroad-study-placed also has an [original full-resolution capture](../../figures/openroad-study-placed.png).
 
-![Placement after CTS for the 55%, 0.91 ns diagnostic case. Clock cells have been inserted into the existing rows. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-cts.svg){#fig-openroad-study-cts fig-alt="Actual post-CTS placement of the accumulator at 55 percent utilization" width=100%}
+![Placement after CTS for the 55%, 0.91 ns diagnostic case. Clock cells have been inserted into the existing rows.](../../figures/visual-capture-openroad-study-cts.svg){#fig-openroad-study-cts fig-alt="Actual post-CTS placement of the accumulator at 55 percent utilization" width=100%}
 
 @fig-openroad-study-cts also has an [original full-resolution capture](../../figures/openroad-study-cts.png).
 
-![The actual clock-tree topology exported from OpenROAD: one root, three CLKBUF_X3 buffers and 18 register sinks. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-clocktree.svg){#fig-openroad-study-clocktree fig-alt="OpenROAD clock-tree viewer export with three clock buffers and eighteen sinks" width=100%}
+![The actual clock-tree topology exported from OpenROAD: one root, three CLKBUF_X3 buffers and 18 register sinks.](../../figures/visual-capture-openroad-study-clocktree.svg){#fig-openroad-study-clocktree fig-alt="OpenROAD clock-tree viewer export with three clock buffers and eighteen sinks" width=100%}
 
 @fig-openroad-study-clocktree also has an [original full-resolution capture](../../figures/openroad-study-clocktree.png).
 
@@ -98,11 +98,11 @@ In the diagnostic case, the worst setup path starts at `A[1]`, timed relative to
 
 ## A measured setup pass before routing becomes a failure after routing {#a-measured-setup-pass-before-routing-becomes-a-failure-after-routing}
 
-![Actual detailed routing of the 55%, 0.91 ns case. Layer colors show connected signal and supply shapes; timing closure is read from the reports. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-routed.svg){#fig-openroad-study-routing fig-alt="Actual detailed-route layout of the accumulator" width=100%}
+![Actual detailed routing of the 55%, 0.91 ns case. Layer colors show connected signal and supply shapes; timing closure is read from the reports.](../../figures/visual-capture-openroad-study-routed.svg){#fig-openroad-study-routing fig-alt="Actual detailed-route layout of the accumulator" width=100%}
 
 @fig-openroad-study-routing also has an [original full-resolution capture](../../figures/openroad-study-routed.png).
 
-![The same routed database with the cells and nets of the worst setup path highlighted. The path-pin list and expanded timing report identify the highlighted objects. Numbered reading notes are editorial; the embedded experimental image is unchanged.](../../figures/visual-capture-openroad-study-critical-path.svg){#fig-openroad-study-critical fig-alt="Worst accumulator setup path highlighted in the actual OpenROAD routed layout" width=100%}
+![The same routed database with the cells and nets of the worst setup path highlighted. The path-pin list and expanded timing report identify the highlighted objects.](../../figures/visual-capture-openroad-study-critical-path.svg){#fig-openroad-study-critical fig-alt="Worst accumulator setup path highlighted in the actual OpenROAD routed layout" width=100%}
 
 @fig-openroad-study-critical also has an [original full-resolution capture](../../figures/openroad-study-critical-path.png).
 

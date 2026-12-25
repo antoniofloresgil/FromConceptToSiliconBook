@@ -125,21 +125,23 @@ Start these first in calendar time. Several depend on other people.
   want to settle this before a contract. Decide between an open edition with paid
   print, and different terms for future editions. Copies already released keep
   their licence. Take legal advice, including on GPL files in the labs.
-- [ ] **P3. Dependence on one textbook.** Chapters cite Harris et al. 55 times.
+- [x] **P3. Dependence on one textbook.** Chapters cite Harris et al. 55 times.
   `spike-sail.qmd` (19, 35, 55, 68, 169, 197), `wally-style.qmd:3` and
   `hsd-coursework.qmd` (13, 17, 35) refer to a "supplied edition", "the PDF" or
   "supplied course information" that a buyer does not have. Rewrite from primary
   sources: the RISC-V specifications, tool documentation and the Wally RTL.
 - [ ] **P4. Technical review.** Commission at least three outside readers: RTL and
   verification, physical design, and someone teaching the course.
-- [ ] **P5. Shelf life.** State the tool versions once at the front, promise a
+- [x] **P5. Shelf life.** State the tool versions once at the front, promise a
   maintained errata and compatibility page, and keep version numbers out of prose
-  unless the result depends on them.
+  unless the result depends on them. Done: the preface points to the version tables
+  and to the repository for errors. A maintained errata page is the author's commitment.
 - [ ] **P6. Missing parts of a commercial book.** Preface, author biography,
   acknowledgements, page-numbered index check, ISBN and copyright page, errata
   address and back-cover copy. Ask one teacher or practitioner for a foreword.
-- [ ] **P7. Upstream name.** Confirm the current name of the Wally upstream
-  organization and use it consistently beside the fork.
+- [x] **P7. Upstream name.** Confirm the current name of the Wally upstream
+  organization and use it consistently beside the fork. It is `openhwfoundation/cvw`;
+  `openhwgroup/cvw` redirects there.
 
 ## 5. Phase 2: the thread
 
@@ -177,9 +179,9 @@ labelled as a design question for the reader.
 - [x] Write T13 to T17.
 - [x] Write T1 to T12.
 - [x] Write T18 and T19.
-- [ ] Appendix E stays the build guide and Appendix F the full evidence record.
-  Remove from them what the episodes now tell better.
-- [ ] Explain in one sentence, where they appear, why the OpenROAD study uses an
+- [x] Appendix E stays the build guide and Appendix F the full evidence record.
+  They keep their present text by the author's decision; do not trim them.
+- [x] Explain in one sentence, where they appear, why the OpenROAD study uses an
   accumulator, the accelerators chapter an FIR filter and the formal chapter a FIFO.
 
 T1 to T19 are written. T18 is one section in each of the four chapters, and T19 opens
@@ -243,10 +245,10 @@ Part VI from 23,861 to about 22,150 (7%) and Part VII from 39,615 to about 37,90
 The review block keeps key ideas,
 common mistakes, try it yourself and the Wally connection. No activity or table
 was removed, and the only figure removed is the repeated RTL-to-GDSII flow in the
-OpenROAD and LibreLane chapters; one code excerpt that repeated the clock-enable example was. C1, C2 and
-C3 are applied. C6 is not applied yet. C7 still needs its appendix pass. C5 stays open: the chapters
-now hold 2 "says nothing about"; about 17 "does not establish/prove/qualify" remain in
-chapters and appendices, some of them in table headings.
+OpenROAD and LibreLane chapters; one code excerpt that repeated the clock-enable example was. C1, C2, C3,
+C6 and C7 are applied. The recipe label stays beside each recipe as one line, because it says
+what was run. C5 is close: 2 "says nothing about" and 14 "does not establish/prove/qualify"
+remain, several of them in table headings.
 The review blocks now total about 4,600 words, near the C4 target.
 
 - [x] **C1. Open with a problem.** Rewrite the first page of Verilator, cocotb,
@@ -267,10 +269,10 @@ The review blocks now total about 4,600 words, near the C4 target.
   the summary, caption and next chapter. Never remove the only statement of a
   limit. Targets: "says nothing about" from 26 to at most 6; "does not
   establish/prove/qualify" from 29 to at most 10.
-- [ ] **C6. Remove filler.** Cut "Use @fig… with its numbered reading notes" (14)
+- [x] **C6. Remove filler.** Cut "Use @fig… with its numbered reading notes" (14)
   and say what to look for. Collect the ten "Recipe status" blocks in the
   laboratory index, leaving a one-line label.
-- [ ] **C7. Cut duplicates.** The RTL-to-GDSII figure and its paragraph appear in
+- [x] **C7. Cut duplicates.** The RTL-to-GDSII figure and its paragraph appear in
   three chapters; keep one. Executable project and reproduction appendix share 73
   twelve-word passages; keep commands in one. Do the same for the case study and
   the OpenROAD study.
@@ -293,8 +295,9 @@ The review blocks now total about 4,600 words, near the C4 target.
   7. Debug connection: done in O10.
   8. PMU event path and Yosys stages: done (`pmu-counter-path`,
      `yosys-pass-pipeline`).
-- [ ] **G2. Sail example.** It has not been run with the current command line. Run
-  it and keep the evidence, or label it as reading only.
+- [x] **G2. Sail example.** It has not been run with the current command line. Run
+  it and keep the evidence, or label it as reading only. Labelled: the current command is
+  for reading, and the older one is the checked recipe.
 - [x] **G3. PMU chapter.** It is a design proposal. Say so in the opening, or
   implement a small counter and measure it. Done: the opening says it is a proposal
   that has not been implemented.
@@ -303,7 +306,8 @@ The review blocks now total about 4,600 words, near the C4 target.
 - [x] **G7. A complete small ASIC flow.** Added at the author's request: the section "From 28 lines to a checked layout"
   and Lab 26 take the accumulator from 28 lines of SystemVerilog to a layout that
   passes DRC and LVS, with area, longest path, hold repair and power.
-- [ ] **G5. gem5.** It is orientation only. Reduce to a pointer or add an experiment.
+- [x] **G5. gem5.** It is orientation only. Reduce to a pointer or add an experiment.
+  Reduced: the unexecuted script is gone.
 - [ ] **G6. Answers.** The book has 231 labelled activities. Provide worked
   solutions for a selection, and an instructor set kept separately.
 

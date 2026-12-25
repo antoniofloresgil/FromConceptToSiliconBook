@@ -10,11 +10,11 @@ This teaching adoption supports **Hardware System Design (HSD)**, a compulsory 6
 
 CORE-V Wally is the main processor case study. The smaller RTL examples provide manageable designs for problem-based learning and project work in virtual environments. Lectures and design clinics connect those examples to engineering decisions about interfaces, reusable patterns, verification, testability, manufacturability, security and reliability. Students prepare selected material independently and bring their design decisions and failures to the supervised sessions.
 
-The course identity, contents, duration and RA5–RA8 below come from the supplied course information. The workload allocation, weekly activities and rubrics are a **proposed teaching implementation**. They can be aligned with the approved assessment and contact-hour rules while retaining the 12-week itinerary and its emphasis on student autonomy.
+The course identity, contents, duration and RA5–RA8 below come from the official description of the course. The workload allocation, weekly activities and rubrics are a **proposed teaching implementation**. They can be aligned with the approved assessment and contact-hour rules while retaining the 12-week itinerary and its emphasis on student autonomy.
 
 ## Learning outcomes and observable evidence
 
-The supplied learning outcomes are translated into English below, retaining their RA codes:
+The official learning outcomes are translated into English below and keep their RA codes:
 
 | Code | Learning outcome from the course specification |
 | --- | --- |
@@ -36,7 +36,7 @@ Each outcome needs an observable student contribution. Executing unchanged refer
 
 : Outcomes and the evidence expected from students {#tbl-hsd-coursework-outcomes-evidence-expected-students}
 
-The supplied course contents, translated into English, are:
+The official course contents, translated into English, are:
 
 1. System-level design and integration, from specifications to RTL and platform integration.
 2. Hardware design patterns and reusable IP architectures.
@@ -260,7 +260,7 @@ The `transport` and `mmio` references provide reusable concepts and tested start
 
 Use @sec-formal-verification and [Lab 15](../labs/15-formal/README.md) as the concrete preparation within P4's existing hours. The supplied container runs FIFO BMC, induction and sequential equivalence, useful-traffic/vacuity controls, a real defect counterexample and repaired/faulty simulation regressions. Explain one completed result and its assumptions, then apply the method to a small selected part of your accelerator under the obligations below. Full-processor formal verification remains an advanced extension and is not a general requirement of this 6 ECTS course.
 
-Formal verification and security evaluation are required by RA8. Use a small selected part of the accelerator with an instructor-provisioned formal environment, solver and starter harness. SymbiYosys distinguishes bounded checking, proof and cover tasks; select and report the corresponding scope [@hsdFormalTasks]. The dot-product reference now includes Yosys SAT bounded checks in the small container, with a reachable DONE witness and an early-completion counterexample. Its stated bounds do not establish an unbounded proof; SymbiYosys/solver extensions still require separately provisioned tools. See @sec-executable-project.
+Formal verification and security evaluation are required by RA8. Use a small selected part of the accelerator with an instructor-provisioned formal environment, solver and starter harness. SymbiYosys distinguishes bounded checking, proof and cover tasks; select and report the corresponding scope [@hsdFormalTasks]. The dot-product reference now includes Yosys SAT bounded checks in the small container, with a reachable DONE witness and an early-completion counterexample. An unbounded proof is a further step; SymbiYosys/solver extensions still require separately provisioned tools. See @sec-executable-project.
 
 Complete at least two meaningful properties: for example, stable AXI request payload while stalled, no DMA request for an invalid descriptor, or DONE only after successful result completion. Separate environment assumptions from design obligations and define initial/reset state. For bounded checking, report the bound; for an unbounded proof, report the model and assumptions. Use reachability/cover evidence to show that the interesting traffic is permitted. An environment that assumes away every request gives little useful evidence.
 

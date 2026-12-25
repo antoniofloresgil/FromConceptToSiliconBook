@@ -51,7 +51,7 @@ The documented branch builds and programs a full open bitstream on Nexys Video a
 
 ## Build the system and bring it up {#fpga-soc-implementation}
 
-**Recipe status: adaptation template.** The board workflow depends on the external pinned Wally checkout, toolchain/database, USB permissions and actual Nexys Video. The book's RTL simulation fixtures stop short of physical programming and DDR3 bring-up.
+**Adaptation template** ([what the labels mean](../../appendices/reproducible-labs.qmd)): it needs the external Wally branch, its toolchain and device database, and the board. The book's own simulations stop short of programming a device and starting its DDR3.
 
 **Online route without a board:** keep this implementation as the physical case study and follow the alternatives after the experiments below. Build/route/bitstream steps need the external tools and device data, but no connected FPGA. The checked real-Wally platform in @sec-executable-project supplies the functional firmware milestone; it has simulated RAM, a different reset vector/memory configuration and a direct interrupt route. It does not reproduce this board wrapper or simulate a `.bit`. @sec-no-board defines the report-analysis fallback when implementation resources are unavailable.
 

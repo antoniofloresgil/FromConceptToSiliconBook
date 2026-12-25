@@ -1,10 +1,10 @@
 # Wally RTL Coding Style
 
-This appendix summarizes the design conventions described in Section **4.3, Wally Style Guidelines**, of the supplied edition of *RISC-V System-on-Chip Design* [@harrisRiscvSoc]. They help explain the RTL's organization; they are project conventions rather than requirements of SystemVerilog.
+This appendix summarizes the design conventions of the Wally project, as described in *RISC-V System-on-Chip Design* [@harrisRiscvSoc] and visible in its RTL. They help explain the RTL's organization; they are project conventions rather than requirements of SystemVerilog.
 
 ## Signals and pipeline stages
 
-Use `clk` and `reset` for the pervasive clock/reset names. Ordinary signals use UpperCamelCase, while constants and parameters use uppercase names separated by underscores. Declare internal signals explicitly, including single-bit signals, and use `logic` for ordinary RTL signals, following the book's Guideline 4.8. Whether a signal represents combinational logic or storage depends on its driver, not on the type declaration. Packed buses use descending ranges such as `[31:0]`; this indexing convention does not by itself specify memory byte endianness.
+Use `clk` and `reset` for the pervasive clock/reset names. Ordinary signals use UpperCamelCase, while constants and parameters use uppercase names separated by underscores. Declare internal signals explicitly, including single-bit signals, and use `logic` for ordinary RTL signals. Whether a signal represents combinational logic or storage depends on its driver, not on the type declaration. Packed buses use descending ranges such as `[31:0]`; this indexing convention does not by itself specify memory byte endianness.
 
 Pipeline suffixes identify where a value belongs:
 
@@ -36,11 +36,11 @@ The generic ready/valid example in the SystemVerilog chapter is not styled as Wa
 
 Use spaces with two-space indentation. Align related declarations, add spaces around operators and after control keywords, and keep punctuation compact. Group related ports and connections rather than expanding every signal onto a separate line. Use `begin`/`end` where a compound statement is needed, with `begin` on the opening line where practical.
 
-The book's Wally style targets a maximum line length of 95 characters. Blank lines divide logical sections; large banner comments are used sparingly. Start files with identification, purpose, authorship, and licensing information. Comments should explain protocol intent, architecture, and nonobvious decisions rather than narrating each assignment.
+Wally's style targets a maximum line length of 95 characters. Blank lines divide logical sections; large banner comments are used sparingly. Start files with identification, purpose, authorship, and licensing information. Comments should explain protocol intent, architecture, and nonobvious decisions rather than narrating each assignment.
 
 ## Configuration
 
-Pass a typed configuration structure through the hierarchy. In the book's Wally examples, `cvw_t P` carries fields such as `P.XLEN` and supported-extension flags. Local module parameters remain useful for reusable components. Configuration headers are loaded at the boundary and translated into instance parameters.
+Pass a typed configuration structure through the hierarchy. In Wally, `cvw_t P` carries fields such as `P.XLEN` and supported-extension flags. Local module parameters remain useful for reusable components. Configuration headers are loaded at the boundary and translated into instance parameters.
 
 Keep the same ports when optional hardware is disabled, and drive unused outputs to defined values. Prefer elaboration-time selection over deleting interface signals with preprocessor conditionals. Name generate blocks that declare signals or instances, making hierarchical debug paths predictable. Wally's style omits optional `generate`/`endgenerate` delimiters; other projects may require them.
 

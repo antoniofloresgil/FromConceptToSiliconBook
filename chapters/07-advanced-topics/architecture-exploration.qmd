@@ -200,7 +200,7 @@ The ROI includes operand accesses, arithmetic, loop control and volatile result 
 
 [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-divider-reproduction .learning-activity}
 
-**Checked recipe:** the pinned RTL divider sweep and illustrative Python analysis. Cache/predictor/board extensions are exercises or adaptation templates. The later gem5 shell sketch requires a separately prepared environment/script and is not an executed package recipe.
+**Checked recipe:** the pinned RTL divider sweep and illustrative Python analysis. Cache/predictor/board extensions are exercises or adaptation templates. gem5 is not run in this book.
 
 Use the container in @sec-reproducible-labs and acquire Wally as in @sec-executable-project. From the repository/package root:
 
@@ -338,30 +338,9 @@ Select mechanisms appropriate to the question: locality, queues, bandwidth, late
 
 Syscall emulation supports an application environment without modelling the complete guest OS/platform. Full-system work includes platform/software. Neither accepts every bare-metal image unchanged. The supplied DSE ELF expects machine-mode CSRs and fixed physical RAM/mailboxes; it is not a Linux user program to insert into syscall emulation.
 
-### A disciplined workflow
+### Where to start
 
-Build/acquire a pinned simulator separately from the small teaching container. Follow that revision's official instructions and preserve compiler/dependency/binary identities [@dseGem5Build]. The standard-library tutorial demonstrates composing board, CPU, caches, memory and workload [@dseGem5Tutorial]. Begin with a compatible RISC-V workload and known configuration, then change one component.
-
-For each candidate:
-
-1. Record commit, script, workload and changed parameters.
-2. Verify ISA, environment, hierarchy and actual CPU model.
-3. Check correctness/termination before interpreting statistics.
-4. Preserve instantiated configuration/statistics and ROI policy.
-5. Compare mechanism tests and selected RTL observations.
-
-gem5 emits configuration and statistics records. Inspect instantiated defaults as well as overrides. Multiple dumps can occur; select the correct interval rather than the first matching line [@dseGem5Stats]. Separate simulated time from host throughput and record metric/event mappings.
-
-This shell sketch assumes a script/workload prepared for the pinned gem5 environment. Those inputs are not supplied or executed by this package:
-
-```bash
-for size in 4KiB 8KiB 16KiB; do
-  "$GEM5_BINARY" --outdir="results/l1-$size" \
-    study.py --l1-size="$size" --binary="$RISCV_WORKLOAD"
-done
-```
-
-Arguments after the script are its reviewed interface, not universal gem5 options. The book provides executed Wally/analysis exercises; compatible gem5 workloads, scripts and calibration are additional research infrastructure.
+This book does not run gem5: it needs its own workloads, scripts and calibration. If your question goes beyond what Wally's RTL can answer, build a pinned revision by following its instructions [@dseGem5Build], and begin with the tutorial that joins a board, a CPU, caches and a program [@dseGem5Tutorial]. Then change one component at a time. Keep the configuration that gem5 writes beside its statistics, because it shows the defaults you did not choose, and check that the statistics cover the interval you meant to measure [@dseGem5Stats].
 
 ### Calibration is not validation
 
