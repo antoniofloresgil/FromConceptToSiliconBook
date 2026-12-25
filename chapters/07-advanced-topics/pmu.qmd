@@ -282,7 +282,7 @@ Counters explain a program that runs slowly. They are little help with one that 
 ## Hands-on Experiments {#pmu-hands-on-experiments}
 
 1. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-01 .learning-activity} — Use the existing Wally simulation logger to collect `mcycle`, `minstret`, branch-prediction and cache events around a CoreMark or Embench region. Compute CPI and annotate the event definitions.
-2. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-02 .learning-activity} — Build an RV32 program that reads `mcycle` using the high-low-high sequence. Force a low-half wrap in simulation and verify that a naïve low/high read can fail.
+2. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-02 .learning-activity} — Build an RV32 program that reads `mcycle` using the high-low-high sequence. Force a low-half wrap in simulation and verify that a naïve low/high read can fail. Compare your answer with @sec-answer-counter-wrap.
 3. [Advanced · C0](../../learning-paths.qmd#sec-path-labels){#act-pmu-03 .learning-activity} — Define a five-counter FPGA PMU profile and write its event-ID table before changing RTL.
 4. [Advanced · C1 local / C2 system](../../learning-paths.qmd#sec-path-labels){#act-pmu-04 .learning-activity} — Implement one selector, one counter and one UART report first. Verify reset, inhibit and one selected event in simulation.
 5. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-pmu-05 .learning-activity} — Synthesize the PMU-enabled configuration for Nexys Video. Compare LUTs, flip-flops, maximum frequency and critical path with the baseline.

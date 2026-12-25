@@ -310,8 +310,11 @@ The review blocks now total about 4,600 words, near the C4 target.
   passes DRC and LVS, with area, longest path, hold repair and power.
 - [x] **G5. gem5.** It is orientation only. Reduce to a pointer or add an experiment.
   Reduced: the unexecuted script is gone.
-- [ ] **G6. Answers.** The book has 231 labelled activities. Provide worked
-  solutions for a selection, and an instructor set kept separately.
+- [x] **G6. Answers.** Appendix G answers 14 of the 232 labelled activities, at least
+  one per part. Each value was simulated, calculated or taken from a recorded lab
+  report. Only Preparation and Advanced exercises are answered.
+- [ ] **G6b. Instructor set.** Answers to Core and Core option exercises can be assessed
+  material, so they must not go into this public repository. Author decision.
 
 ## 9. Sequence and acceptance
 

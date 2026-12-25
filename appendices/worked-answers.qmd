@@ -1,0 +1,311 @@
+# Worked Answers to Selected Exercises {#sec-worked-answers}
+
+Try the exercise first. An answer read too early feels obvious and teaches little.
+
+Each answer below shows the reasoning as well as the result, because your numbers may differ and still be right. The selection covers preparation and advanced exercises. The ones labelled **Core** or **Core option** are left out on purpose: they can be assessed in the course of @sec-hsd-coursework.
+
+Most results come from running the book's own modules and models, or from reports already recorded in the labs. Where an answer is an estimate or an invented example, it says so.
+
+## Part I: Foundations
+
+### Decode a load and a branch {#sec-answer-isa-decode}
+
+*Exercise: [decode one load and one branch](../chapters/01-foundations/risc-v-isa.qmd#act-risc-v-isa-review), and predict the register and PC changes.*
+
+Take both from the loop of `isa_demo.S`, linked at `0x80000000`.
+
+| Field | `0x0002ae03` at `0x80000010` | `0xfe0318e3` at `0x80000020` |
+| --- | --- | --- |
+| Opcode | `0000011`, load | `1100011`, branch |
+| `funct3` | `010`, word | `001`, not equal |
+| `rs1` | 5, `t0` | 6, `t1` |
+| `rs2` | not present | 0, `zero` |
+| `rd` | 28, `t3` | not present |
+| Immediate | 0 | −16 |
+| Instruction | `lw t3, 0(t0)` | `bne t1, zero, loop` |
+
+: Fields of one load and one branch from the ISA example {#tbl-worked-answers-load-branch-fields}
+
+The load has a destination, so its immediate fits in one piece at the top of the word. The branch has none. Its immediate is scattered: bit 12 is 1, bit 11 is 1, bits 10:5 are `111111` and bits 4:1 are `1000`. With the implied zero at bit 0, that is −16.
+
+On the first pass, the load writes `0xfffffffd` into `t3`, which is −3, and the PC advances by four. When the branch executes, `t1` has gone from 4 to 3. It is not zero, so the PC becomes `0x80000020 − 16 = 0x80000010`, the address of the load. The branch changes no register.
+
+If you obtained +8,176 for the offset, you forgot to extend the sign.
+
+### Two registers, or only one {#sec-answer-nonblocking}
+
+*Exercise: [simulate `sample_pipeline`](../chapters/01-foundations/systemverilog.qmd#act-systemverilog-02) and compare it with a blocking version.*
+
+One new sample arrives per cycle, and the third cycle is disabled:
+
+| `Sample` | `Enable` | `StageOne`, `StageTwo` with `<=` | `StageOne`, `StageTwo` with `=` |
+| ---: | ---: | ---: | ---: |
+| 10 | 1 | 10, 0 | 10, 10 |
+| 20 | 1 | 20, 10 | 20, 20 |
+| 30 | 0 | 20, 10 | 20, 20 |
+| 40 | 1 | 40, 20 | 40, 40 |
+| 50 | 1 | 50, 40 | 50, 50 |
+
+: Simulated values after each clock edge, with nonblocking and blocking assignments {#tbl-worked-answers-nonblocking}
+
+With `<=`, both right-hand sides are read before either register changes, so `StageTwo` receives the old `StageOne`. With `=`, the first assignment finishes before the second one starts. The second stage copies the new sample, and the pipeline has lost a cycle of delay.
+
+Sample 30 never appears in either version, because a disabled cycle does not capture. In the correct version, asserting `reset` and `Enable` together gives zero in both stages: reset wins.
+
+A test that sent the same value every cycle would pass both versions. That is why the exercise asks for *distinct* samples.
+
+### Follow one multiplication {#sec-answer-iterative-multiplier}
+
+*Exercise: [trace an iterative multiplication](../chapters/01-foundations/microarchitecture.qmd#act-microarchitecture-review) from acceptance to completion.*
+
+Use `WIDTH = 4` to keep it short, and multiply 13 by 11. The request is accepted at edge $t$.
+
+| After edge | `remaining` | `multiplier` | `shifted` | `accumulator` | `out_valid` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $t$ | 4 | `1011` | 13 | 0 | 0 |
+| $t+1$ | 3 | `0101` | 26 | 13 | 0 |
+| $t+2$ | 2 | `0010` | 52 | 39 | 0 |
+| $t+3$ | 1 | `0001` | 104 | 39 | 0 |
+| $t+4$ | 0 | `0000` | 208 | 143 | 1 |
+
+: Simulated state of the iterative multiplier for 13 × 11 {#tbl-worked-answers-iterative-multiplier}
+
+There are four work updates, one per multiplier bit. The one that ends at $t+3$ examines a zero, so the accumulator stays at 39, but the cycle is still spent: this design takes the same time for every operand. The result is 143, valid after $t+4$, and the consumer can take it at $t+5$ at the earliest.
+
+The critical feedback operation is the addition. The accumulator feeds the adder, and the sum must return to the accumulator within one clock period. Widening the operands makes that path longer *and* adds cycles.
+
+## Part II: The Wally core
+
+### A load, a dependent add and a taken branch {#sec-answer-load-use-branch}
+
+*Exercise: [trace a load followed by a dependent add](../chapters/02-risc-v-cores/core-v-wally.qmd#act-core-v-wally-review), and mark what is forwarded, held and discarded.*
+
+Add a branch that uses the result of the add, and assume that it is taken. Memory answers in one cycle, as in @fig-wally-load-use-stall, and the branch is decided in Execute. The letters are the five stages, and *held* marks a repeated cycle.
+
+| Instruction | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `lw x5, 0(x1)` | F | D | E | M | W | | | |
+| `add x6, x5, x2` | | F | D | *held* | E | M | W | |
+| `bne x6, x0, target` | | | F | *held* | D | E | M | W |
+| next in sequence | | | | | F | D | *gone* | |
+| the one after | | | | | | F | *gone* | |
+| at `target` | | | | | | | F | D |
+
+: Pipeline chart of a load-use pair followed by a taken branch {#tbl-worked-answers-load-use-branch}
+
+- **Forwarded:** `x5` from Writeback to Execute in cycle 5, and `x6` from Memory to Execute in cycle 6. The second needs no stall, because the ALU result already exists.
+- **Held:** Decode and Fetch in cycle 4. A bubble enters Execute behind the load.
+- **Discarded:** the two instructions fetched after the branch. They become bubbles before they can write a register or memory.
+
+The sequence loses three cycles: one to the load and two to the branch. Forwarding could not have removed the first one. In cycle 4 the value was still being read from memory.
+
+## Part III: Verification
+
+### The shortest sequence that exposes the FIFO {#sec-answer-fifo-occupancy}
+
+*Exercise: [write the occupancy table](../chapters/03-simulation-verification/formal-verification.qmd#act-formal-verification-review) and find the smallest legal sequence that separates the faulty and repaired versions.*
+
+| Occupancy | `push` | `pop` | Correct next value | Faulty next value |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 1 | 0 | 1 | 1 |
+| 1 | 0 | 1 | 0 | 0 |
+| 1 | 1 | 0 | 2 | 2 |
+| **1** | **1** | **1** | **1** | **2** |
+| 2 | 0 | 1 | 1 | 1 |
+
+: Next occupancy of the two-entry FIFO, for each transfer that can occur {#tbl-worked-answers-fifo-occupancy}
+
+Rows that are missing cannot happen. An empty FIFO offers nothing to pop, and a full one refuses a push even if its consumer is ready. With no transfer, both versions hold.
+
+Only one row differs, and it needs occupancy one. So the shortest sequence after reset has two steps:
+
+1. Send one item, with the FIFO empty.
+2. Send another item while the consumer takes the first.
+
+The faulty version now claims two items and holds one. An exhaustive search over all input sequences confirms that no single step separates the versions. The recorded counterexample in @tbl-formal-verification-observations-recorded-counterexample is this same sequence with bytes chosen by the solver.
+
+A test that first fills the queue and then empties it never visits the bold row. It would pass both versions.
+
+## Part IV: The system
+
+### Three blocks and two ways {#sec-answer-cache-conflict}
+
+*Exercise: [the conflict workload](../chapters/04-soc-architecture/memories-caches.qmd#act-memories-caches-05). Predict its misses, then change the number of blocks and the associativity.*
+
+`Probe[0]`, `Probe[512]` and `Probe[1024]` are 2 KiB apart. The 4 KiB cache has 32 sets of two 64-byte lines, so addresses that differ by 2 KiB fall in the same set. Three blocks compete for two places.
+
+The teaching cache model of Lab 02, with 1,000 iterations, gives:
+
+| Organization, always 4 KiB | Misses with three blocks | Misses with two blocks |
+| --- | ---: | ---: |
+| Direct-mapped, 64 sets | 2,001 of 3,000 | 2 of 2,000 |
+| Two ways, 32 sets | **3,000 of 3,000** | 2 of 2,000 |
+| Four ways, 16 sets | 3 of 3,000 | 2 of 2,000 |
+
+: Misses of the conflict workload in the teaching cache model {#tbl-worked-answers-cache-conflict}
+
+With two ways, every access misses. Least-recently-used replacement always evicts the block that will be needed next. Four ways hold all three blocks, and only the first visits miss.
+
+The direct-mapped result is the surprise. Fewer ways do *better* here. With 64 sets, `Probe[512]` gets a set to itself and always hits after the first time. More associativity usually helps, but it is not a law.
+
+These counts say nothing about time. The model has no clock, bus or miss penalty. On Wally, measure cycles as well, and expect the initial stores to add writebacks.
+
+### Translate two addresses that share a page {#sec-answer-sv32}
+
+*Exercise: [calculate before executing](../chapters/04-soc-architecture/privileged-mmu.qmd#act-privileged-mmu-01).*
+
+Split each virtual address into 10, 10 and 12 bits:
+
+| Virtual address | VPN[1] | VPN[0] | Offset | Leaf entry | Physical address |
+| --- | ---: | ---: | --- | --- | --- |
+| `0x40000120` | 256 | 0 | `0x120` | `0x200048c7` | `0x80012120` |
+| `0x40001120` | 256 | 1 | `0x120` | `0x20004843` | `0x80012120` |
+
+: Two Sv32 translations that reach the same physical address {#tbl-worked-answers-sv32}
+
+To decode an entry, drop its ten low bits and multiply by 4,096. Both leaves give `0x80012000`. The root entry, `0x20004401`, gives `0x80011000`; its R, W and X bits are zero, so it points to a table and not to a page. `Root[512]`, `0x200000cf`, maps 4 MiB from `0x80000000` with R, W and X set.
+
+The low eight bits are the permissions, in the order D A G U X W R V:
+
+- `0xc7` is `11000111`: readable and writable, with A and D set.
+- `0x43` is `01000011`: readable only, with A set.
+
+In S-mode, a load succeeds through both addresses. A store succeeds through the first and causes a store page fault, cause 15, through the second. An instruction fetch faults through both, because X is zero.
+
+The same byte of memory is writable or not depending on the address used to reach it. Permissions belong to the mapping, not to the memory.
+
+## Part V: FPGA implementation
+
+### What an accumulator should become {#sec-answer-accumulator-synthesis}
+
+*Exercise: [account for storage and arithmetic](../chapters/05-fpga-implementation/yosys.qmd#act-yosys-review) in the synthesis of the accumulator.*
+
+Count before opening the report. The clocked block assigns `Sum`, `Valid` and `Overflow`: 16 + 1 + 1 = **18 flip-flops**. The expression adds three operands, so expect **two adders** of 17 bits before technology mapping. The clear and enable need selection logic or the control pins of the flip-flops. There should be **no latch**, because `next_sum` is assigned on every evaluation, and no memory.
+
+Yosys 0.33 agrees. Before mapping it reports two `$add` cells and three registers, 18 bits in total. After generic mapping it reports 207 cells, of which 18 are flip-flops. Sixteen of those, the bits of `Sum`, have an enable. `Valid` and `Overflow` do not, because they return to zero when the block is disabled. There is no latch.
+
+The 207 is a count of generic gates. A real FPGA merges many of them into lookup tables and uses its carry chains, so do not compare this number with a device report.
+
+Suppose that your report shows 17 flip-flops. Do not assume that the tool found something clever. Look for the output that lost its register, or for one that is constant because an input was tied off.
+
+### Why the 50 MHz failure matters {#sec-answer-failing-frequency}
+
+*Exercise: [request 50 MHz instead of 40 MHz](../chapters/05-fpga-implementation/nextpnr-timing.qmd#act-nextpnr-timing-02).*
+
+At 40 MHz a path has 25 ns. At 50 MHz it has 20 ns. Take an invented path that needs 22 ns in all: it has 3 ns to spare at 40 MHz and misses by 2 ns at 50 MHz. The circuit is the same. Only the promise has changed.
+
+The board may well seem to work at 50 MHz. A timing model is meant to leave room for slow silicon, high temperature and low voltage, and your board on a cool morning may be better than that. A different board, or the same one an hour later, may not be. The error will not look like a timing problem either: it will be a wrong value, now and then.
+
+A passing 40 MHz report supports a claim about 40 MHz. It says nothing about 50. So lower the clock, or shorten the path and run the whole flow again. Compare achieved frequencies with care too: the tool may stop improving once it meets the target you gave it.
+
+## Part VI: ASIC implementation
+
+### Predict the 0.85 ns run {#sec-answer-faster-accumulator}
+
+*Exercise: [run the whole flow, then ask for more speed](../chapters/06-asic-implementation/rtl-to-gdsii.qmd#act-rtl-to-layout).*
+
+At 1.00 ns the layout has 62.7 ps to spare. Take away 150 ps, and setup should fail unless the tools find something better. They almost do:
+
+| Check at 0.85 ns | Recorded result |
+| --- | --- |
+| Setup | **missed**, −8.8 ps |
+| Hold | met, +31.9 ps |
+| DRC | no violations |
+| LVS | match |
+| Same behavior as the RTL | proved |
+| Cell area | 309.4 µm², against 306.2 at 1.00 ns |
+
+: Recorded results of the accumulator at 0.85 ns, from Lab 26 {#tbl-worked-answers-faster-accumulator}
+
+Only setup depends directly on the period. DRC, LVS and equivalence ask other questions, so expect them to pass. Hold compares two events at the same clock edge. A shorter period does not change it directly, although a different layout can: it does fail at 0.80 ns.
+
+The longest path comes from one line of SystemVerilog:
+
+```systemverilog
+next_sum = {1'b0, Sum} + {1'b0, A} + {1'b0, B};
+```
+
+It starts at input `A[1]`, crosses both additions with their carry chain, and ends at `Overflow`, which needs the last carry.
+
+One possible change is to add `A + B` in a first cycle, store that 17-bit value, and add it to `Sum` in the next. Each result then appears **one cycle later**. The block still accepts one pair per cycle, because the feedback from `Sum` still closes in a single cycle. `Enable`, `Clear` and `Valid` must be delayed to match, or the control will act on the wrong pair. The new version needs its own tests: it is a different circuit, and a comparison that expects equal outputs in every cycle should reject it.
+
+This change is a proposal. It has not been built in the labs.
+
+## Part VII: Advanced topics
+
+### Read a 64-bit counter in two halves {#sec-answer-counter-wrap}
+
+*Exercise: [force a low-half wrap](../chapters/07-advanced-topics/pmu.qmd#act-pmu-02) and show that a naïve read can fail.*
+
+Preload `mcycle` just below the wrap, at `0x00000000_ffffffff`, and let it advance between the two reads.
+
+| Order of the reads | First read | Second read | Assembled value | Error |
+| --- | --- | --- | --- | --- |
+| High, then low | high = 0 | low = 0 | `0x00000000_00000000` | about 4.29 billion too small |
+| Low, then high | low = `0xffffffff` | high = 1 | `0x00000001_ffffffff` | about 4.29 billion too large |
+
+: Two naïve reads of a 64-bit counter that wraps between them, as a constructed example {#tbl-worked-answers-counter-wrap}
+
+Changing the order changes the sign of the error and does not remove it. The safe sequence reads high, low and high again, and repeats if the two high values differ. In the first row it would see 0 and then 1, and try again.
+
+Without the preload, a 50 MHz core reaches the wrap after about 86 seconds. A short simulation would never get there, and the naïve code would pass every test.
+
+### One program, three vector lengths {#sec-answer-vector-partition}
+
+*Exercise: [explain one partial chunk and one masked store](../chapters/07-advanced-topics/vector-processing.qmd#act-vector-processing-review).*
+
+Take 19 elements of 16 bits with LMUL = 1. The largest chunk, VLMAX, is `VLEN / 16`:
+
+| VLEN | VLMAX | Legal chunks for 19 elements |
+| ---: | ---: | --- |
+| 128 | 8 | 8, then 6 to 8, then the rest |
+| 256 | 16 | 10 to 16, then the rest |
+| 512 | 32 | 19 |
+
+: Legal partitions of a 19-element loop for three vector lengths {#tbl-worked-answers-vector-partition}
+
+The ranges are not a mistake. When more than one chunk but less than two remain, the specification lets the hardware take anything from half of the remainder, rounded up, to VLMAX. That is why the loop advances by the value in `t0`. Code that assumed VLMAX would skip elements on a machine that chose to balance the last two chunks.
+
+The final partial chunk needs no special code. The hardware returns a smaller `vl`, and the same instructions process fewer elements.
+
+For the masked store, suppose that the inputs are −3, 7 and 0. The comparison is *greater than zero*, so only 7 is written. The other two destinations keep the test's marker, −12345. The value 0 is worth including: a comparison written as *greater than or equal* would copy it, and a test with only positive and negative numbers would not notice.
+
+### Read a secret without reading it {#sec-answer-cache-side-channel}
+
+*Exercise: [the timing side-channel demonstration](../chapters/07-advanced-topics/hardware-security.qmd#act-hardware-security-04).*
+
+Let the secret be 5. The observer fills all sixteen sets, the victim makes one access, and the observer reads its own lines again:
+
+| Victim | Costs seen by the observer, sets 0 to 15 |
+| --- | --- |
+| Uses the secret as an index | `1 1 1 1 1 12 1 1 1 1 1 1 1 1 1 1` |
+| Touches every set | `12` in all sixteen positions |
+
+: Costs observed in the teaching cache model for a secret of 5 {#tbl-worked-answers-cache-side-channel}
+
+The single 12 is in position 5. The observer never read the victim's data, and memory protection would have found nothing to complain about. What leaked was *which* place the victim used.
+
+The second victim gives the same row for all sixteen secrets, so the row carries no information about them. The price is sixteen accesses instead of one.
+
+The defence is as narrow as the model. It removes this signal, in this cache, for an observer who sees only these costs. The costs of 1 and 12 are assigned, not measured. On real hardware you would have to find the signal in noisy measurements first, and then show that it is gone.
+
+### What the divider study supports {#sec-answer-divider-study}
+
+*Exercise: [review one divider result](../chapters/07-advanced-topics/architecture-exploration.qmd#act-architecture-exploration-review).*
+
+- **Controlled variable:** quotient bits per cycle: 1, 2 or 4. The program, operands and memory are the same.
+- **Measured outputs:** cycles and retired instructions in the measured region, plus the correctness of every answer.
+- **A check on the experiment:** all three retire 847 instructions. If that number had changed, the comparison would have mixed hardware and software.
+
+Now test the numbers. A 32-bit division at 1 bit per cycle needs about 32 steps, at 2 bits 16, and at 4 bits 8. The region has 256 divisions:
+
+| Change | Expected saving per division | Measured saving | Measured per division |
+| --- | ---: | ---: | ---: |
+| 1 to 2 bits | 16 cycles | 3,968 cycles | 15.5 |
+| 2 to 4 bits | 8 cycles | 1,984 cycles | 7.75 |
+
+: Expected and measured savings in the divider study {#tbl-worked-answers-divider-study}
+
+They agree well, which suggests that the divider explains the change. The same model leaves about 3,570 cycles that no divider can remove: loads, stores and loop control. By that estimate, even an instantaneous divider would make this region only 2.1 times as fast as the 2-bit version.
+
+**What it does not support:** that the 4-bit divider is the better product. Nothing here measures its area, its power or the clock it allows. If it forced the clock down by more than about 26 %, it would lose its entire advantage, even in this program, which does little but divide.

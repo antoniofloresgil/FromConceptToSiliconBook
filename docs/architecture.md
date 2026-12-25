@@ -39,6 +39,10 @@ The approved course identity and the proposed workload/rubric implementation are
 distinguished in [Appendix D](../appendices/hsd-coursework.qmd); do not restate
 the proposal as an independently approved institutional policy.
 
+Worked answers live in Appendix G and cover Preparation and Advanced activities only.
+Core and Core option activities can be assessed, so their solutions stay out of this
+public repository. When an exercise or a lab result changes, update its answer too.
+
 Hardware access and provisioning requirements are maintained in
 [accessibility.md](accessibility.md). The general routes and Core/Advanced views
 share one complete body of technical content.
