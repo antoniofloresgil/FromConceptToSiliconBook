@@ -6,7 +6,7 @@
 
 ## What it takes to put a processor on a board {#fpga-soc-concepts}
 
-The preceding chapters describe a generic open FPGA flow. This chapter follows a concrete and more demanding case: a reduced CORE-V Wally RISC-V SoC on Digilent's Nexys Video. The example is taken from the `opensource-fpga-bitstream` branch of CVW, where the entire FPGA build avoids Vivado dependencies [@cvwOpenSourceFpga].
+The preceding chapters describe a generic open FPGA flow. This chapter follows a concrete and more demanding case: a reduced CORE-V Wally RISC-V SoC on Digilent's Nexys Video. The example comes from the open FPGA branch of a CVW fork, since merged into its `main` branch. This chapter describes revision `3b30ba6`, where the entire FPGA build avoids Vivado dependencies [@cvwOpenSourceFpga].
 
 The board is useful because it has an Artix-7 `xc7a200t`, a 100 MHz oscillator, user LEDs, UART, DDR3 and a JTAG connection. The processor is useful because it exercises a realistic SoC boundary: parameterized RISC-V RTL, boot memories, timer/interrupt logic, GPIO, serial IO and an external-memory bus. The open flow does not cover every Wally configuration or every Nexys Video peripheral.
 
@@ -58,12 +58,13 @@ The documented branch builds and programs a full open bitstream on Nexys Video a
 
 ### Repository and board target
 
-Obtain exactly the branch used in this chapter:
+Obtain exactly the revision used in this chapter:
 
 ```sh
-git clone --branch opensource-fpga-bitstream \
-  https://github.com/antoniofloresgil/cvw.git
+git clone https://github.com/antoniofloresgil/cvw.git
 cd cvw
+git checkout 3b30ba6
+git submodule update --init --recursive
 ./bin/wally-tool-chain-install.sh
 source setup.sh
 cd fpga/generator

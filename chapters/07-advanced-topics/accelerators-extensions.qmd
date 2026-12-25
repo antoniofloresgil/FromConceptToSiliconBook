@@ -224,7 +224,7 @@ The protocol is as important as the FIR arithmetic. It prevents software from ch
 
 ### Coherence and ordering
 
-An accelerator that accesses a cacheable buffer is a coherence problem. If Wally's D-cache holds dirty source data, DMA can read stale memory. If DMA writes a destination that is cached by Wally, the core can read stale cache lines. RISC-V describes cacheability and coherence through physical memory attributes; non-coherent regions need platform-specific handling and are easy to treat as ordinary memory by accident [@riscvRvWmo].
+An accelerator that accesses a cacheable buffer is a coherence problem. If Wally's D-cache holds dirty source data, DMA can read stale memory. If DMA writes a destination that is cached by Wally, the core can read stale cache lines. RISC-V describes cacheability and coherence through physical memory attributes; non-coherent regions need platform-specific handling and are easy to treat as ordinary memory by accident [@riscvMachineMmu].
 
 For a first single-core FPGA prototype, choose one of these explicit policies:
 

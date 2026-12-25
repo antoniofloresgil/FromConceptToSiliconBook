@@ -343,6 +343,24 @@ A step is finished when:
 - a reader who has not seen the chapter can say what question it answered and
   what comes next.
 
+## Bibliography review (25 December 2026)
+
+- [x] Every address requested; eleven had moved or disappeared, including the
+  branch of the Wally fork that three clone commands also named.
+- [x] Wally sources cited at `3b30ba6`, the revision that the text describes,
+  and specifications and tools at a fixed version where one exists.
+- [x] Eight duplicate entries merged and one unused entry removed.
+- [x] Capitals of names such as RISC-V restored in the printed list; access
+  dates now shown for pages without a publication date.
+- [x] Claims checked against their sources, with three sentences corrected
+  (OpenROAD installation, two of them, and the first SKY130 shuttle) and one
+  citation moved to the chapter of the standard that supports it.
+- [x] Primary sources added: IEEE 1800 and 1149.1, AMBA APB and AHB, Hill,
+  gem5, OpenROAD, Yosys with nextpnr, Sail and Spike.
+- [ ] The FPGA chapter describes DDR3 at `3b30ba6` as unresolved, while the
+  current `main` of the fork documents Linux booting from it. Moving the
+  chapter to a newer revision is the author's decision.
+
 ## 10. Decisions for the author
 
 | # | Decision | Recommendation |

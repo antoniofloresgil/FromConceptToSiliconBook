@@ -150,7 +150,7 @@ Increasing associativity at fixed capacity reduces the number of sets. It change
 
 ### Miss classification and replacement
 
-The standard three-C classification distinguishes **compulsory** misses on first use, **capacity** misses from a working set exceeding storage, and **conflict** misses from constrained placement. A fully associative reference of comparable capacity helps distinguish placement effects from capacity effects under a declared replacement policy [@harrisRiscvSoc].
+The standard three-C classification [@hill1987] distinguishes **compulsory** misses on first use, **capacity** misses from a working set exceeding storage, and **conflict** misses from constrained placement. A fully associative reference of comparable capacity helps distinguish placement effects from capacity effects under a declared replacement policy [@harrisRiscvSoc].
 
 A larger cache does not remove the first miss to a new block. Associativity cannot keep an arbitrarily large working set. A stream with no reuse may have a low hit benefit from added capacity, even though neighboring words still benefit from line fetching.
 
@@ -386,7 +386,7 @@ Each cacheway contains tag/data storage and validity. Its hit qualifies the phys
 
 The inspected controller sequences ACCESS, WRITEBACK, FETCH, WRITE_LINE and ADDRESS_SETUP states, with additional maintenance states. The address-setup state handles array timing after operations rather than treating a refill as a combinational hit. CacheCommitted marks work that cannot be casually interrupted [@cvwCacheFsm].
 
-Although named cacheLRU, the replacement unit implements tree pseudo-LRU and prefers invalid ways before a tree-selected victim when needed. Its forwarding path supplies recently updated replacement state to a following lookup. [@cvwCacheLru].
+Although named cacheLRU, the replacement unit implements tree pseudo-LRU and prefers invalid ways before a tree-selected victim when needed. Its forwarding path supplies recently updated replacement state to a following lookup [@cvwCacheLru].
 
 ### Geometry and configuration units in Wally
 

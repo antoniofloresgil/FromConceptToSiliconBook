@@ -6,7 +6,7 @@ A tool that only prints pass or fail would leave you there. To repair such a lay
 
 ## One database, many small steps {#openroad-concepts}
 
-OpenROAD is an open-source application for the physical implementation of digital integrated circuits. Its purpose is to take a synthesizable hardware design and the views supplied by a technology, then produce a placed and routed layout that can be checked for manufacturing. The project was launched in June 2018 within DARPA's IDEA programme; its name expands to *Foundations and Realization of Open, Accessible Design*. The original objective was ambitious: an autonomous, no-human-in-the-loop RTL-to-GDSII flow with a turnaround close to 24 hours [@openroadProject].
+OpenROAD is an open-source application for the physical implementation of digital integrated circuits. Its purpose is to take a synthesizable hardware design and the views supplied by a technology, then produce a placed and routed layout that can be checked for manufacturing. The project was launched in June 2018 within DARPA's IDEA programme; its name expands to *Foundations and Realization of Open, Accessible Design*. The original objective was ambitious: an autonomous, no-human-in-the-loop RTL-to-GDSII flow with a turnaround close to 24 hours [@openroadProject; @openroadPaper].
 
 That goal explains an important design choice. OpenROAD is not simply a collection of shell commands. Its physical-design engines share one process and one OpenDB database, and users control them mainly with Tcl commands. A command modifies the same in-memory design that subsequent commands analyze. This avoids repeatedly exporting and importing incomplete representations of the design, and makes it possible to stop at any stage, inspect the database in the GUI, change one constraint, and continue [@openroadApplication].
 
@@ -90,7 +90,7 @@ SDC constraints ─────────────────────�
 
 The installation and hardening listings below are **adaptation templates** ([what the labels mean](../../appendices/reproducible-labs.qmd)). For a flow that was executed and measured, failures included, see @sec-openroad-study.
 
-The project currently recommends, in order, prebuilt binaries, Docker images, source builds using Bazel, and only then the legacy CMake build. CMake is deprecated for new installations. The following choices separate a quick learning environment from a development environment [@openroadInstall].
+The project recommends, in order, prebuilt binaries, Docker images and building from source with Bazel. The following choices separate a quick learning environment from a development environment [@openroadInstall].
 
 ### Recommended environments
 
@@ -138,7 +138,7 @@ The project recommends its `setup.sh` script from OpenROAD-flow-scripts to insta
 bazelisk run --//:platform=gui //:install
 ```
 
-It installs `openroad` and its required runfiles under the repository's installation tree. A headless build can omit the GUI platform option if the current build documentation provides that variant. Add `--config=release` when a release version string is required in the binary [@openroadInstall].
+It installs `openroad` and its required runfiles under the repository's installation tree. A headless build can omit the GUI platform option if the current build documentation provides that variant. Add `--config=release` to stamp the OpenSTA commit in the binary [@openroadInstall].
 
 After installation, confirm both the command and Tcl help:
 

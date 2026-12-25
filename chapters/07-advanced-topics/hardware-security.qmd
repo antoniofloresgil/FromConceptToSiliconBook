@@ -122,7 +122,7 @@ Address choices must also compose across mechanisms. The isolated PMP demonstrat
 
 An address window prevents some unauthorized accesses, but does not authenticate which process owns a permitted buffer. A trusted driver may need per-request buffer ownership, IOMMU mappings or a narrower hardware allocation. A compromised bus master requires a firewall/IOMMU outside that master; its internal descriptor guard cannot be the only trusted protection.
 
-Linux's DMA API distinguishes CPU addresses and device addresses and supplies synchronization/mapping rules [@bootLinuxDma]. Permission and coherency remain separate. A permitted DMA write can still be invisible to a CPU reading a stale cache line; a coherent write can still be unauthorized. Completion, cleanup and reset must preserve both contracts.
+Linux's DMA API distinguishes CPU addresses and device addresses and supplies synchronization/mapping rules [@multicoreDmaGuide]. Permission and coherency remain separate. A permitted DMA write can still be invisible to a CPU reading a stale cache line; a coherent write can still be unauthorized. Completion, cleanup and reset must preserve both contracts.
 
 @sec-linux-accelerator makes this boundary concrete with a reserved pool, validation of the returned DMA address, a root-only ioctl interface and quarantine after an unconfirmed timeout. Its QEMU negative controls test software error handling, not the RTL aperture.
 
@@ -434,7 +434,7 @@ The proof uses twenty cycles. A separate two-step SAT query obtains an authorize
 
 The bounded proof is not an unbounded invariant proof, a cryptographic authentication proof or an analog fault model. Authentication and lifecycle values are authoritative inputs, and the RTL transition relation excludes arbitrary corruption of internal state. All claims must retain those assumptions. The project's existing DMA bounds similarly constrain a specified implementation/horizon rather than certifying arbitrary AXI masters.
 
-As a negative control, remove the sticky-lock term from a student variant while leaving the property intact. Expect a counterexample after a lock request has been removed. Inspect the trace; relaxing the property to make the mutant pass would defeat the control. Yosys supplies the SAT command/property machinery; match options to the installed version [@securityYosysSat].
+As a negative control, remove the sticky-lock term from a student variant while leaving the property intact. Expect a counterexample after a lock request has been removed. Inspect the trace; relaxing the property to make the mutant pass would defeat the control. Yosys supplies the SAT command/property machinery; match options to the installed version [@formalYosysSat].
 
 ### Release evidence and the final security review
 

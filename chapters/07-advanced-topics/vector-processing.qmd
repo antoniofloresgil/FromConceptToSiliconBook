@@ -203,7 +203,7 @@ The raw register payload to save grows with VLEN: 512, 1024 and 2048 bytes for V
 
 ### What the Wally baseline provides
 
-The pinned Wally revision `3b30ba6` constructs `MISA` in `config/shared/config-shared.vh` with the V position hardwired to zero [@cvwRepository]. The scalar configurations used by this book are therefore not targets for this RVV executable. A coverage file with a name such as `VLEN512` does not mean there is an implemented vector datapath or an enabled V ISA bit.
+The pinned Wally revision `3b30ba6` constructs `MISA` in `config/shared/config-shared.vh` with the V position hardwired to zero [@cvwSharedConfig]. The scalar configurations used by this book are therefore not targets for this RVV executable. A coverage file with a name such as `VLEN512` does not mean there is an implemented vector datapath or an enabled V ISA bit.
 
 Enabling a parameter or advertising V in `misa` cannot replace the register file, decode, execution, memory, trap and context-state mechanisms needed by the extension. A later branch or an external vector coprocessor requires its own evidence.
 
