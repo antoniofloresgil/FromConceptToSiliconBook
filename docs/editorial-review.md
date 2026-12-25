@@ -227,10 +227,14 @@ chapter" wording follow it.
 
 Apply while editing each chapter, not as separate passes.
 
-**Progress.** Parts I, II and III are trimmed for R5, C4, C5, C7 and C8. Counts are
+**Progress.** Parts I to IV are trimmed for R5, C4, C5, C7 and C8. Counts are
 prose words, without code, tables or link targets: Part I from 15,905 to about 14,000
 (12%), with clocking below its 4,000-word target; Part II from 12,285 to about 11,450
-(7%); Part III from 16,228 to about 14,750 (9%). The review block keeps key ideas,
+(7%); Part III from 16,228 to about 14,750 (9%); Part IV, whose pipelines chapter counts in
+Part II, from 29,193 to about 27,650 (5%). The boot chapter falls from 6,952 to about
+6,480 and stays above its 5,000-word target: what remains is not repeated, so the
+length is accepted. The Wally Linux port stays in the chapter by the author's decision;
+do not move it to an appendix. The review block keeps key ideas,
 common mistakes, try it yourself and the Wally connection. No activity, table or figure
 was removed; one code excerpt that repeated the clock-enable example was. C1, C2, C3 and
 C6 are not applied yet in these parts, and no item is closed until every part is done.
