@@ -47,16 +47,11 @@ Treat the following claims differently:
 
 ![Six claims about the open FPGA target and the evidence each one needs. A bitstream that configures the part is a different milestone from a validated external-memory system.](../../figures/fpga-evidence-ladder.svg){#fig-fpga-evidence-ladder width=100% fig-alt="Six claims from RTL compiles to Linux and DDR3 work, each linked to its evidence"}
 
-The documented branch builds and programs a full open bitstream on Nexys Video and reports timing at 40 MHz. At the stated snapshot, DDR3 hardware bring-up remains unresolved: the LiteDRAM service CPU does not yet execute its initialization firmware, so `init_done` and `init_error` stay low. That is valuable engineering information, and the book reports it openly. A generated bitstream is a different milestone from a validated external-memory system [@cvwLiteDram].
-
-### Board validation is an additional integration level
-
-The methodology in @sec-verification-methodology adds physical programming, oscillator/reset, I/O, memory-controller and firmware checks after RTL and routed-design checks. Record board revision, bitstream hash, clock/voltage conditions and the expected observable result. Begin with a small known-good interface before a full workload, then test timeouts and recovery. The Wally AXI/DMA simulation fixture supplies useful functional tests but does not contain this chapter's real board fabric or establish DDR3 calibration/timing. FPGA operation also does not qualify an ASIC's layout or fabrication test.
-
+The documented branch builds and programs a full open bitstream on Nexys Video and reports timing at 40 MHz. At the stated snapshot, DDR3 hardware bring-up remains unresolved: the LiteDRAM service CPU does not yet execute its initialization firmware, so `init_done` and `init_error` stay low [@cvwLiteDram].
 
 ## Implementation {#fpga-soc-implementation}
 
-**Recipe status: adaptation template.** The board workflow depends on the external pinned Wally checkout, toolchain/database, USB permissions and actual Nexys Video. The book's RTL simulation fixtures stop short of physical programming and DDR3 bring-up. Board observations and unresolved integration tasks remain exercises with explicit evidence.
+**Recipe status: adaptation template.** The board workflow depends on the external pinned Wally checkout, toolchain/database, USB permissions and actual Nexys Video. The book's RTL simulation fixtures stop short of physical programming and DDR3 bring-up.
 
 **Online route without a board:** keep this implementation as the physical case study and follow the alternatives after the experiments below. Build/route/bitstream steps need the external tools and device data, but no connected FPGA. The checked real-Wally platform in @sec-executable-project supplies the functional firmware milestone; it has simulated RAM, a different reset vector/memory configuration and a direct interrupt route. It does not reproduce this board wrapper or simulate a `.bit`. @sec-no-board defines the report-analysis fallback when implementation resources are unavailable.
 
@@ -98,7 +93,7 @@ The wrapper has three responsibilities:
 2. Form a reset sequence that keeps Wally inactive until its dependencies are ready.
 3. Connect the configured Wally SoC to on-chip memories and, when enabled, the external-memory bridge.
 
-Editing the wrapper is only one step of adding a new peripheral. Add RTL, define its address-map and reset behavior, verify it in simulation, expose a port with the correct direction/IO standard, update the XDC and then run the complete physical flow. Board IO is part of the hardware interface specification.
+Editing the wrapper is only one step of adding a new peripheral. Add RTL, define its address-map and reset behavior, verify it in simulation, expose a port with the correct direction/IO standard, update the XDC and then run the complete physical flow.
 
 ### Why LiteDRAM replaces MIG
 
@@ -119,13 +114,13 @@ The cost is area, an additional embedded firmware dependency and a critical cali
 
 ![Original architecture of the open Nexys Video target described in this chapter [@cvwOpenSourceFpga; @cvwLiteDram]. Blue follows Wally's memory requests, green follows DDR service and memory paths, and dashed orange shows the reset-release dependency. PHY clocks are a separate constraint obligation.](../../figures/architecture-nexys-domains.svg){#fig-nexys-clock-memory fig-alt="100 MHz oscillator drives LiteDRAM clock generation, shared 40 MHz Wally and Wishbone fabric, DDR service CPU, memory controller and Artix-7 DDR PHY; initialization gates Wally reset" width=100%}
 
-In @fig-nexys-clock-memory, the service CPU is an initialization dependency, not an additional application hart. Follow its reset, ROM fetch and CSR accesses before investigating Wally's memory traffic. The diagram records the intended integration: the unresolved service-firmware/calibration milestone described above remains unresolved.
+In @fig-nexys-clock-memory, the service CPU is an initialization dependency, not an additional application hart. Follow its reset, ROM fetch and CSR accesses before investigating Wally's memory traffic. The diagram shows the intended integration, including the calibration milestone that is still unresolved.
 
 The open configuration deliberately avoids overlapping the boot ROM. It maps the on-chip instruction ROM at `0x80000000` and assigns a 128 MiB DDR3 region beginning at `0x40000000`. The processor therefore boots from known on-chip storage even while DDR3 is unavailable.
 
 The bridge accepts Wally's external AHB transactions and creates Wishbone cycles for LiteDRAM. The design supports single `NONSEQ` transfers in the selected cache-disabled configuration. It takes byte enables from `HWSTRB`, waits for Wishbone acknowledgment and returns AHB `OKAY` responses. Its region select is registered, avoiding a combinational loop through Wally's bus state machine and address decoder.
 
-These details illustrate an important FPGA-prototype principle: an adapter is not merely a signal renaming block. Handshaking, ordering, address translation, byte lanes, reset behavior and error response are architectural behavior. Verify the bridge separately with a SystemVerilog or cocotb testbench before using its result to diagnose board hardware.
+An adapter does more than rename signals: handshaking, ordering, address translation, byte lanes, reset behavior and error response are architectural behavior. Verify the bridge separately with a SystemVerilog or cocotb testbench before using its result to diagnose board hardware.
 
 ### Clock and reset plan
 
@@ -135,7 +130,7 @@ The board clock enters through the 100 MHz constrained port. LiteDRAM creates a 
 
 ![Reset release when Wally depends on DDR3. LiteDRAM must finish initialization and report init_done without init_error before the reset of Wally is released; a PLL lock alone is too early. A test that uses only internal ROM and RAM may choose a documented mode that does not wait, and the two cases must be kept apart.](../../figures/fpga-reset-release-chain.svg){#fig-fpga-reset-release-chain width=100% fig-alt="A chain of eight steps from board power to a software milestone with two side notes"}
 
-If Wally will use DDR3 immediately, a PLL lock alone is too early to release it. Conversely, a test that only uses internal ROM/RAM may choose an explicitly documented mode that does not wait for DDR. Keep the two cases separate: a reset workaround can make a blink test pass while invalidating the intended memory-system test.
+A reset workaround can make a blink test pass while invalidating the intended memory-system test.
 
 ### Build products and checkpoints
 
@@ -166,7 +161,7 @@ openFPGALoader --board nexys_video \
 
 Use the actual board name reported by the locally installed version. Watch the board's DONE indication, then connect a serial terminal at the baud rate configured by the design (the conventional example is often 115200, but verify the generated clock/baud configuration). Record the terminal device, baud rate and power/reset sequence in the lab log.
 
-The source bitstream should remain a volatile load while development is changing daily. Flash programming belongs to a separately reviewed board procedure and should use a known hash. The programming chapter provides the distinction between these paths.
+Use volatile loads while the design changes daily; flash programming belongs to a separately reviewed board procedure with a known hash.
 
 ### Diagnosing the current DDR3 limitation
 
@@ -288,7 +283,7 @@ An FPGA offers a fixed set of resources and asks you to fit them. An ASIC lets y
 
 The wrapper/UART/bridge benches are student adaptations; the package does not supply a complete Nexys Video simulation. If primitive simulation models are unavailable, test the generic logic separately and list primitive/clock/IO qualification as unresolved. In particular, the checked accelerator fixture does not validate the AHB-to-Wishbone DDR bridge. Use its runnable core/IP path for the project demonstration while retaining the bridge exercise's own scope. The [common alternative guide](../../labs/NO-FPGA.md) defines equivalent coursework evidence and instructor-provided report requirements.
 
-This case study completes the path from SystemVerilog to physical hardware while keeping the source, toolchain, constraints and observed board behavior available for review. The same structure applies to other boards, but their FPGA part, device database, pin constraints, clocking and programming method must be treated as new implementation inputs.
+The same structure applies to other boards, but their FPGA part, device database, pin constraints, clocking and programming method must be treated as new implementation inputs.
 
 <!-- chapter-review:fpga-soc -->
 
@@ -296,10 +291,6 @@ This case study completes the path from SystemVerilog to physical hardware while
 
 - Board integration combines RTL, memory controllers, clocks, firmware and pins.
 - Each bring-up checkpoint supports a narrower claim than a complete working SoC.
-
-## What you should now be able to explain {#review-fpga-soc-explain .unnumbered .unlisted}
-
-Explain the Nexys Video boot/console path and why a DDR calibration or transaction failure is an integration-level problem.
 
 ## Common mistakes {#review-fpga-soc-mistakes .unnumbered .unlisted}
 
@@ -316,7 +307,3 @@ Use the chapter checkpoint table to classify available build/board evidence and 
 ::: {.callout-note title="Wally Connection" icon=false}
 Trace the board-specific connections in [fpga/src/fpgaOpenSource.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/src/fpgaOpenSource.sv) and generation choices in [fpga/generator/build-opensource.sh](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/generator/build-opensource.sh). Retain the documented DDR validation limitations.
 :::
-
-## Further reading {#review-fpga-soc-reading .unnumbered .unlisted}
-
-Revisit @sec-boot-stack and the [reproduction appendix](../../appendices/reproducible-labs.qmd). Follow the chapter sources [@cvwOpenSourceFpga; @cvwLiteDram].

@@ -26,7 +26,7 @@ JSON netlist + XDC constraints
  openFPGALoader -> volatile SRAM or nonvolatile flash
 ```
 
-**Packing** groups logical cells into legal FPGA sites; **placement** chooses sites; **routing** selects programmable interconnect; and **static timing analysis (STA)** evaluates delays in the resulting implementation. These are not separate decorations. A valid location may introduce a long route; a change in placement can alter both slack and congestion.
+**Packing** groups logical cells into legal FPGA sites; **placement** chooses sites; **routing** selects programmable interconnect; and **static timing analysis (STA)** evaluates delays in the resulting implementation. A valid location may introduce a long route; a change in placement can alter both slack and congestion.
 
 ### Constraints are part of the design {#nextpnr-timing-constraints-are-part-of-the-design}
 
@@ -58,16 +58,11 @@ For a same-clock register-to-register path, the available time is the period aft
 
 : Timing results, their interpretation and the action for each {#tbl-nextpnr-timing-timing-results-interpretation-action}
 
-Timing closure shows that the paths meet their constraints, and functional correctness, CDC safety and DDR calibration are separate questions. In the other direction, an RTL simulation with correct behavior says nothing about delay through an actual FPGA. A trustworthy result needs both forms of evidence.
-
-### Routed FPGA verification and timing closure
-
-Use @sec-verification-methodology to review clocks, I/O constraints, routed resources and all applicable timing paths. Check setup and hold, generated clocks, unconstrained endpoints and justified exceptions. Tie the timing report to the actual routed design and emitted bitstream. A completed place-and-route command only means the tool finished, and the report says whether the selected clock target was met. Configuration changes, debug instrumentation and routing seeds can change results, so record their identities and repeat the affected checks instead of reusing an old frequency claim.
-
+Timing closure shows that the paths meet their constraints; functional correctness, CDC safety and DDR calibration are separate questions. Configuration changes, debug instrumentation and routing seeds can all move the result, so repeat the affected checks instead of reusing an old frequency.
 
 ## Implementation {#nextpnr-timing-implementation}
 
-**Recipe status: adaptation template.** Provide the pinned XC7 tools/database, generated netlist, constraints and firmware described by the selected Wally snapshot. Routing and bitstream commands require those external inputs, and their success is a build result that says nothing yet about board operation. Timing-budget modifications are exercises with their own reports.
+**Recipe status: adaptation template.** Provide the pinned XC7 tools/database, generated netlist, constraints and firmware described by the selected Wally snapshot. Routing and bitstream commands require those external inputs.
 
 
 ### nextpnr-xilinx and Project X-Ray
@@ -140,15 +135,13 @@ The CVW Nexys Video implementation reports the principal `HCLK`, `clk100` and ID
 
 The open configuration runs Wally and the LiteDRAM controller in one shared system clock domain. The arrangement avoids an AHB-to-Wishbone CDC bridge: a bus transfer carries address, write data, byte enables and response semantics, so a two-flop synchronizer would be invalid. Wally remains in reset until the DDR initialization path reports successful completion.
 
-This is a good integration decision for a first hardware prototype. It does not remove the need to analyze asynchronous inputs, the JTAG/UART boundaries, resets and generated clocks. In particular:
+This is a good integration decision for a first hardware prototype. It does not remove the need to analyze asynchronous inputs, the JTAG/UART boundaries, resets and generated clocks. Following @sec-clocking-timing:
 
 - Synchronize a pushbutton/reset release and any asynchronous peripheral input.
 - State how the board oscillator reaches a global buffer and clock primitive.
 - Use clock enables for slow functions, and keep LUT-gated clocks out of the design.
 - Describe every clock domain and its relationship to every other domain.
 - Put exceptions next to the CDC protocol that justifies them; a false path is never the answer to an ordinary failing register path.
-
-The clocking and timing foundations chapter explains the relevant setup/hold and CDC principles in detail.
 
 ### From FASM to `.bit`
 
@@ -200,7 +193,7 @@ Use short feedback loops:
 6. Enable external-memory and peripheral tests one at a time.
 7. Preserve the successful bitstream, logs, source commit and observations.
 
-The CVW branch maps five user LEDs to bring-up telemetry, including input-clock activity, LiteDRAM initialization state, service-CPU activity and UART activity. This is a sensible replacement for unavailable internal logic-analyzer infrastructure during an open-flow first bring-up; remove or gate diagnostic logic before collecting performance/resource results.
+The CVW branch maps five user LEDs to bring-up telemetry, described in the next chapter. Remove or gate such diagnostic logic before collecting performance/resource results.
 
 ### Timing closure method
 
@@ -287,18 +280,12 @@ For experiment 3, implement a self-checking heartbeat RTL bench with reset asser
 
 For experiment 5, submit the expected SRAM/flash power-cycle sequence and explain configuration retention separately from application reset. A digital reset bench cannot establish flash persistence. For experiment 6, produce a bring-up plan with expected DONE/UART/LED observations, recorded build hashes and the first diagnostic action for each missing checkpoint. Mark physical observations as `not_run`; use the real-Wally firmware result from @sec-executable-project for the executable software milestone, identifying its different fixture. Submit the report analysis, waveform/checker, constraint audit and remaining physical tests under the same coursework rubric.
 
-The following chapter applies this complete flow to CORE-V Wally. It identifies what the open Nexys Video configuration implements, how LiteDRAM replaces closed Vivado MIG IP, and which hardware claims are currently supported by evidence.
-
 <!-- chapter-review:nextpnr-timing -->
 
 ## Key ideas {#review-nextpnr-timing-ideas .unnumbered .unlisted}
 
 - Placement, routing and timing connect a netlist to a selected FPGA device.
 - A bitstream, successful programming and validated board behavior are distinct checkpoints.
-
-## What you should now be able to explain {#review-nextpnr-timing-explain .unnumbered .unlisted}
-
-Explain how constraints and device data affect the physical result, then distinguish temporary JTAG loading from persistent configuration.
 
 ## Common mistakes {#review-nextpnr-timing-mistakes .unnumbered .unlisted}
 
@@ -315,9 +302,3 @@ Review one existing implementation report against its pin/clock constraints. Lis
 ::: {.callout-note title="Wally Connection" icon=false}
 Compare [fpga/constraints/opensource-NexysVideo.xdc](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/constraints/opensource-NexysVideo.xdc) with [fpga/src/fpgaOpenSource.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/fpga/src/fpgaOpenSource.sv). Their clock/pin contract links the generic physical-flow steps to this board integration.
 :::
-
-## Further reading {#review-nextpnr-timing-reading .unnumbered .unlisted}
-
-Continue with the [Wally FPGA chapter](fpga-soc.qmd) and @sec-clocking-timing. Follow the chapter sources [@nextpnrRepository; @projectXray].
-
-For a completed `xc7a200tsbg484-1` implementation of the book's accelerator, inspect @sec-nexys-complete-case: actual pin assignments, placement, routed timing, the rejected DSP-enabled attempt and the measured 85.42 MHz `-nodsp` result. Its serial fixture is separate from the full Wally/DDR board platform.
