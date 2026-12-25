@@ -347,7 +347,9 @@ The arithmetic from @sec-accelerator-arithmetic needs a datapath and a controlle
 
 : The accelerator's four steps for each pair {#tbl-accelerator-steps}
 
-After the last pair, `WRITE` and `RESPONSE` run twice, because the 64-bit result takes two 32-bit writes. `IDLE` completes the seven states. @fig-dotproduct-complete-architecture shows the finished block with its registers and buses.
+After the last pair, `WRITE` and `RESPONSE` run twice, because the 64-bit result takes two 32-bit writes. `IDLE` completes the seven states. @fig-accelerator-datapath shows where each step works; @fig-dotproduct-complete-architecture shows the finished block with its registers and buses.
+
+![The engine's datapath for one pair, following the RTL of Lab 10. Circled numbers match the steps in the table. Bus handshakes, the controller and the final result writes are left out.](../../figures/accelerator-datapath.svg){#fig-accelerator-datapath width=100% fig-alt="Memory feeds the operand_a register and the multiplier. The product goes straight to a 64-bit adder and the accumulator, which returns the sum so far to the adder. Step four covers the multiplier and the adder"}
 
 This is multicycle scheduling at work. A pair takes at least four cycles, and longer when memory is slow. The multiplier is used in only one of them. A second multiplier would therefore gain nothing: memory supplies one number at a time.
 

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="515" viewBox="0 0 960 515" role="img" aria-labelledby="title desc">
+<title id="title">A load, a stall and the bubble it leaves behind</title><desc id="desc">Teaching pipeline, memory answers in one cycle • each column is one clock cycle</desc>
+<defs>
+<marker id="data" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#24577a"/></marker>
+<marker id="event" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a34624"/></marker>
+<marker id="memory" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#28705c"/></marker>
+</defs>
+<rect width="960" height="515" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172b3a">
+<text x="28" y="33" font-size="26" text-anchor="start" fill="#172b3a" font-weight="bold">A load, a stall and the bubble it leaves behind</text>
+<text x="28" y="62" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">Teaching pipeline, memory answers in one cycle • each column is one clock cycle</text>
+<text x="301" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">1</text>
+<text x="385" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">2</text>
+<text x="469" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">3</text>
+<text x="553" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">4</text>
+<text x="637" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">5</text>
+<text x="721" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">6</text>
+<text x="805" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">7</text>
+<text x="889" y="108" font-size="19" text-anchor="middle" fill="#172b3a" font-weight="bold">8</text>
+<text x="28" y="108" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">Clock cycle →</text>
+<text x="28" y="153" font-size="20" text-anchor="start" fill="#172b3a" font-weight="bold">lw  x5, 0(x1)</text>
+<text x="28" y="174" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">load</text>
+<rect x="262" y="128" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="301" y="159" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Fetch</text>
+<rect x="346" y="128" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="385" y="159" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Decode</text>
+<rect x="430" y="128" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="469" y="159" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Execute</text>
+<rect x="514" y="128" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="553" y="159" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Memory</text>
+<rect x="598" y="128" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="637" y="159" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Write</text>
+<text x="28" y="215" font-size="20" text-anchor="start" fill="#172b3a" font-weight="bold">sub x6, x5, x2</text>
+<text x="28" y="236" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">needs x5</text>
+<rect x="346" y="190" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="385" y="221" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Fetch</text>
+<rect x="430" y="190" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="469" y="221" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Decode</text>
+<rect x="514" y="190" width="78" height="48" rx="10" fill="#fff3e9" stroke="#a34624" stroke-width="2" stroke-dasharray="none"/>
+<text x="553" y="211" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Decode</text>
+<text x="553" y="232" font-size="18" text-anchor="middle" fill="#a34624" font-weight="normal">held</text>
+<rect x="598" y="190" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="637" y="221" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Execute</text>
+<rect x="682" y="190" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="721" y="221" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Memory</text>
+<rect x="766" y="190" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="805" y="221" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Write</text>
+<text x="28" y="277" font-size="20" text-anchor="start" fill="#172b3a" font-weight="bold">or  x7, x3, x4</text>
+<text x="28" y="298" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">independent</text>
+<rect x="430" y="252" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="469" y="283" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Fetch</text>
+<rect x="514" y="252" width="78" height="48" rx="10" fill="#fff3e9" stroke="#a34624" stroke-width="2" stroke-dasharray="none"/>
+<text x="553" y="273" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Fetch</text>
+<text x="553" y="294" font-size="18" text-anchor="middle" fill="#a34624" font-weight="normal">held</text>
+<rect x="598" y="252" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="637" y="283" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Decode</text>
+<rect x="682" y="252" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="721" y="283" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Execute</text>
+<rect x="766" y="252" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="805" y="283" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Memory</text>
+<rect x="850" y="252" width="78" height="48" rx="10" fill="#eef5fa" stroke="#24577a" stroke-width="2" stroke-dasharray="none"/>
+<text x="889" y="283" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Write</text>
+<text x="28" y="339" font-size="20" text-anchor="start" fill="#172b3a" font-weight="bold">bubble</text>
+<text x="28" y="360" font-size="18" text-anchor="start" fill="#172b3a" font-weight="normal">an empty slot</text>
+<rect x="514" y="314" width="78" height="48" rx="10" fill="white" stroke="#172b3a" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="553" y="345" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Execute</text>
+<rect x="598" y="314" width="78" height="48" rx="10" fill="white" stroke="#172b3a" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="637" y="345" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Memory</text>
+<rect x="682" y="314" width="78" height="48" rx="10" fill="white" stroke="#172b3a" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="721" y="345" font-size="18" text-anchor="middle" fill="#172b3a" font-weight="normal">Write</text>
+<path d="M637 176V190" fill="none" stroke="#28705c" stroke-width="2.5" stroke-dasharray="none" marker-end="url(#memory)"/>
+<text x="692" y="150" font-size="18" text-anchor="start" fill="#28705c" font-weight="normal">x5 is ready: it goes</text>
+<text x="692" y="172" font-size="18" text-anchor="start" fill="#28705c" font-weight="normal">straight to Execute</text>
+<rect x="28" y="392" width="904" height="103" rx="10" fill="#f2f4f6" stroke="#172b3a" stroke-width="2" stroke-dasharray="none"/>
+<text x="44" y="420" font-size="19" text-anchor="start" fill="#172b3a" font-weight="normal">In cycle 3 the hazard unit sees that sub needs a value that lw has not read yet.</text>
+<text x="44" y="445" font-size="19" text-anchor="start" fill="#172b3a" font-weight="normal">In cycle 4 it holds Fetch and Decode, and sends a bubble into Execute.</text>
+<text x="44" y="470" font-size="19" text-anchor="start" fill="#172b3a" font-weight="normal">One cycle is lost. No instruction is lost and none is repeated.</text>
+</g></svg>

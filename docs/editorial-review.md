@@ -265,13 +265,16 @@ C6 are not applied yet in these parts, and no item is closed until every part is
 
 ## 8. Phase 5: content gaps
 
-- [ ] **G1. Figures**, in the existing diagram style, by priority:
-  1. Accelerator datapath, reused and annotated in T4, T9 and T13.
-  2. A stall and a bubble moving through a pipeline.
+- [x] **G1. Figures**, in the existing diagram style, by priority:
+  1. Accelerator datapath, reused and annotated in T4, T9 and T13: done
+     (`accelerator-datapath`, `accelerator-datapath-registered`).
+  2. A stall and a bubble moving through a pipeline: done
+     (`core-v-wally-load-use-stall`).
   3. Address translation: done (`mmu-sv32-two-level-walk`, `mmu-pte-bits`).
   4. ISA register use and memory layout: done (`isa-register-map`,
      `isa-load-store-bytes`).
-  5. SystemVerilog: blocking against nonblocking assignment on a time axis.
+  5. SystemVerilog: blocking against nonblocking assignment on a time axis:
+     done (`systemverilog-blocking-nonblocking`).
   6. Setup and hold: done (`clocking-setup-hold-timing`).
   7. Debug connection: done in O10.
   8. PMU event path and Yosys stages: done (`pmu-counter-path`,

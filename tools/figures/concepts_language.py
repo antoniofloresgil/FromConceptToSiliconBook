@@ -159,4 +159,119 @@ def execution_time_bars():
     d.save()
 
 
-FIGURES = [register_map, load_store_bytes, width_and_shift, packed_layout, datapath_dependencies, execution_time_bars]
+def blocking_nonblocking():
+    d = Drawing('systemverilog-blocking-nonblocking', 'One character apart: <= keeps two stages, = keeps one',
+                'Both registers start at 0 • each box shows the value after that clock edge', 600)
+    x0, step = 330, 100
+    d.text(28, 108, 'Clock edge →', size=18)
+    for c in range(6):
+        x = x0 + c * step
+        d.text(x + 47, 108, 'start' if c == 0 else str(c), size=19, bold=True, anchor='middle')
+    def lane(y, label, values, color, bold=False):
+        d.text(28, y + 27, label, size=20, bold=bold)
+        for c, v in enumerate(values):
+            d.rect(x0 + c * step, y, 94, 40, color, fill=None if v not in ('0', '–') else 'white')
+            d.text(x0 + c * step + 47, y + 27, v, size=20, bold=True, anchor='middle')
+    lane(124, 'Sample at the edge', ['–', 'A', 'B', 'C', 'D', 'E'], INK)
+    d.text(28, 206, 'Nonblocking', size=21, bold=True, color=BLUE)
+    d.text(190, 206, 'StageOne <= Sample;   StageTwo <= StageOne;', size=20)
+    lane(222, 'StageOne', ['0', 'A', 'B', 'C', 'D', 'E'], BLUE)
+    lane(290, 'StageTwo', ['0', '0', 'A', 'B', 'C', 'D'], BLUE)
+    for c in range(1, 5):
+        d.path(f'M{x0 + c * step + 70} 262L{x0 + (c + 1) * step + 28} 290', BLUE)
+    d.text(28, 372, 'Blocking', size=21, bold=True, color=ORANGE)
+    d.text(190, 372, 'StageOne = Sample;   StageTwo = StageOne;', size=20)
+    lane(388, 'StageOne', ['0', 'A', 'B', 'C', 'D', 'E'], ORANGE)
+    lane(456, 'StageTwo', ['0', 'A', 'B', 'C', 'D', 'E'], ORANGE)
+    for c in range(1, 6):
+        d.path(f'M{x0 + c * step + 47} 428V456', ORANGE)
+    d.note(520, 'With <=, StageTwo reads the old StageOne, so each item arrives one edge later.',
+           'With =, StageOne changes first and StageTwo copies the new value at the same edge:',
+           'the second stage has disappeared.')
+    d.save()
+
+
+def clock_mark(d, x, y, color):
+    d.parts.append(f'<path d="M{x} {y}l9 -13l9 13" fill="none" stroke="{color}" stroke-width="2"/>')
+
+
+def accelerator_datapath(registered):
+    name = 'accelerator-datapath' + ('-registered' if registered else '')
+    title = 'Inside the accelerator: ' + ('a register splits the long step' if registered else 'one pair, four steps')
+    d = Drawing(name, title, 'dotproduct_engine • circled numbers show when each part works • triangles mark registers', 600)
+
+    def step(x, y, n, color=INK):
+        d.parts.append(f'<circle cx="{x}" cy="{y}" r="14" fill="white" stroke="{color}" stroke-width="2"/>')
+        d.text(x, y + 7, str(n), size=18, bold=True, anchor='middle', color=color)
+    # source and operands
+    d.box(28, 190, 150, 90, 'Memory', 'read data', color=GREEN, kind='memory')
+    d.box(238, 120, 160, 76, 'operand_a', '16 bits')
+    clock_mark(d, 248, 196, BLUE)
+    d.path('M178 215H206V158H238', GREEN); step(206, 128, 2)
+    mul, add, acc = (462, 580, 760) if not registered else (440, 640, 780)
+    # multiplier, adder, accumulator
+    d.box(mul, 170, 96 if not registered else 84, 90, '×', '16 × 16', color=ORANGE)
+    mw = 96 if not registered else 84
+    d.path(f'M398 158H{mul - 30}V195H{mul}', ORANGE)
+    d.path(f'M178 250H{mul}', GREEN)
+    d.text(290, 242, 'b[i], direct', size=18, anchor='middle', color=GREEN)
+    if registered:
+        d.box(548, 170, 72, 90, 'P', '32 bits')
+        clock_mark(d, 556, 260, BLUE)
+        d.path(f'M{mul + mw} 215H548', ORANGE)
+        d.path('M620 215H652', ORANGE)
+        add, aw = 652, 84
+    else:
+        add, aw = 618, 96
+        d.path(f'M{mul + mw} 215H{add}', ORANGE)
+        d.text((mul + mw + add) / 2, 205, '32', size=18, anchor='middle')
+    d.box(add, 170, aw, 90, '+', '64 bits', color=ORANGE)
+    d.box(772, 170, 160, 90, 'accumulator', '64 bits')
+    clock_mark(d, 782, 260, BLUE)
+    d.path(f'M{add + aw} 215H772', ORANGE)
+    d.path(f'M852 170V118H{add + aw / 2}V170')
+    d.text((add + aw / 2 + 852) / 2, 108, 'sum so far', size=18, anchor='middle')
+    step(mul + mw / 2, 146, 4, ORANGE)
+    step(add + aw / 2 - 30 if registered else add + aw / 2 - 34, 146, 5 if registered else 4, ORANGE)
+    # address and result
+    d.box(238, 300, 300, 76, 'Address', 'start of a or b, plus 4 × i', color=GREEN)
+    d.path('M238 338H103V280', GREEN); step(208, 338, 1); step(168, 338, 3)
+    d.box(652, 300, 280, 76, 'Result', 'low word, then high word', color=GREEN)
+    d.path('M852 260V300', GREEN)
+    # steps
+    y = 420
+    d.text(28, y, 'What happens for each pair', size=21, bold=True)
+    steps = [('1', 'Ask for a[i]', ''), ('2', 'Store a[i]', 'in operand_a'), ('3', 'Ask for b[i]', '')]
+    steps += ([('4', 'Multiply', 'store it in P'), ('5', 'Add', 'store sum')] if registered
+              else [('4', 'Multiply, add', 'store the sum')])
+    gap, n = 12, len(steps)
+    widths = [(904 - gap * (n - 1)) / n] * n
+    x = 28
+    for (num, a, b), w in zip(steps, widths):
+        hot = num in ('4', '5')
+        color = ORANGE if hot else BLUE
+        d.rect(x, y + 14, w, 84, color)
+        step(x + 24, y + 38, num, color)
+        d.text(x + 46, y + 45, a, size=18, bold=True)
+        if b:
+            d.text(x + 46, y + 74, b, size=18)
+        x += w + gap
+    if registered:
+        d.note(540, 'P holds the product, so multiplying and adding no longer share one clock cycle.',
+               'Each path is shorter, but every pair takes one step more.')
+    else:
+        d.note(540, 'Step 4 is the long one: operand_a, the multiplier, the adder and the accumulator',
+               'must all fit in a single clock cycle. The other three steps do much less.')
+    d.save()
+
+
+def accelerator_datapath_one_cycle():
+    accelerator_datapath(False)
+
+
+def accelerator_datapath_registered():
+    accelerator_datapath(True)
+
+
+FIGURES = [register_map, load_store_bytes, width_and_shift, packed_layout, datapath_dependencies, execution_time_bars,
+           blocking_nonblocking, accelerator_datapath_one_cycle, accelerator_datapath_registered]

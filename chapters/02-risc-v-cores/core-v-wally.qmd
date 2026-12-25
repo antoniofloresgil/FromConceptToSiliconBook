@@ -83,6 +83,10 @@ Pipelining creates hazards because stages overlap.
 
 A stall holds selected pipeline registers and prevents side effects from being duplicated. A flush replaces an instruction with a benign bubble by clearing its controls. The two actions solve different problems: holding a wrong-path instruction keeps the bug alive, while flushing a valid load response throws data away. Define enables and clears per pipeline register and verify them with short instruction sequences before running large programs.
 
+@fig-wally-load-use-stall shows both actions at once. The load-use check holds Fetch and Decode for one cycle and clears the controls entering Execute, so a bubble moves down the pipeline in the gap.
+
+![A load followed at once by an instruction that needs its result, in a teaching pipeline whose data memory answers in one cycle. The boxes marked held are the stall; the dashed boxes are the bubble. The green arrow forwards the loaded value within cycle 5. A cache miss or a slow bus would hold the pipeline longer.](../../figures/core-v-wally-load-use-stall.svg){#fig-wally-load-use-stall width=100% fig-alt="Pipeline chart over eight clock cycles. The load advances one stage per cycle. The dependent subtraction stays in Decode for cycles three and four, the next instruction stays in Fetch, and a bubble passes through Execute, Memory and Write"}
+
 ## What the Simplified Version Omits
 
 The privileged state, Sv32 translation and precise page faults omitted here are developed in @sec-privileged-mmu. Its executable example requires a full core/reference model with the selected privileged capabilities.

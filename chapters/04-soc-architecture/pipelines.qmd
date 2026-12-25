@@ -515,7 +515,9 @@ Inspect `src/ebu/ebu.sv` and its controller-input instances. Trace simultaneous 
 
 The accelerator multiplies and adds in a single cycle (@sec-accelerator-datapath). If that proves too slow, the usual remedy is a register between the two operations: store the product, then add it in the next cycle. What would that cost?
 
-In this design, it costs one cycle for every pair. The controller gains a state, `ACCUMULATE`, and does nothing else while the addition takes place. The path is shorter, but no work overlaps, so latency and initiation interval grow together.
+In this design, it costs one cycle for every pair. The controller gains a state, `ACCUMULATE`, and does nothing else while the addition takes place. The path is shorter, but no work overlaps, so latency and initiation interval grow together. Compare @fig-accelerator-datapath-registered with @fig-accelerator-datapath.
+
+![The same datapath with a product register, P, between the multiplier and the adder. Step 4 now ends at P, and a new step 5 adds the stored product. Bus handshakes and the controller are left out.](../../figures/accelerator-datapath-registered.svg){#fig-accelerator-datapath-registered width=100% fig-alt="The datapath of the accelerator with a 32-bit register P after the multiplier. Multiplication is step four and addition is step five, so each pair takes five steps"}
 
 Put a number on it. In the simulated Wally system, going from 128 pairs to 256 takes 1,215 more cycles, or about 9.5 cycles per pair including memory waits. One extra cycle makes that about 10.5. For a long vector, the new version finishes sooner only if its clock is **at least a tenth faster**. For the same clock, it is simply slower.
 

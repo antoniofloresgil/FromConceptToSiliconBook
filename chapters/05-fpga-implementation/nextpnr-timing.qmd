@@ -262,7 +262,7 @@ The accelerator passes its tests, and firmware uses it on Wally in simulation (@
 
 The critical path explains why. In a single cycle, a product leaves the multiplier and ripples through the carry chain of the adder: about 7.1 ns of logic and 3.8 ns of routing, in a 10 ns period. Better placement could trim the routing, but the logic alone fills most of the period. The RTL is the place to act.
 
-The repair is the extra register of @sec-accelerator-registered-product: store the product and add it one cycle later. All 512 length tests still pass, and the new route reaches **98.19 MHz**. That is much better, and it still fails.
+The repair is the extra register of @sec-accelerator-registered-product, P in @fig-accelerator-datapath-registered: store the product and add it one cycle later. All 512 length tests still pass, and the new route reaches **98.19 MHz**. That is much better, and it still fails.
 
 Read the new report before adding another register. The slowest path is no longer arithmetic. It now runs through the other path you were asked to suspect, the check that the destination address is allowed, with 3.6 ns of logic and 6.0 ns of routing. A second pipeline stage in the multiplier would leave it untouched. The bottleneck has moved, which is what a successful repair often looks like.
 

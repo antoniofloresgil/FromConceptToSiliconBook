@@ -164,7 +164,9 @@ Within `always_comb`, use blocking assignments (`=`), set defaults, and cover al
 
 ### Registers, reset, and assignment scheduling
 
-Use `always_ff @(posedge clk)` to describe rising-edge storage and nonblocking assignments (`<=`) to update it. Right-hand sides are evaluated when the process runs; updates occur later in the simulation time step. Thus, two chained nonblocking assignments can preserve two distinct pipeline stages.
+Use `always_ff @(posedge clk)` to describe rising-edge storage and nonblocking assignments (`<=`) to update it. Right-hand sides are evaluated when the process runs; updates occur later in the simulation time step. Thus, two chained nonblocking assignments can preserve two distinct pipeline stages. @fig-sv-blocking-nonblocking follows five samples through both versions.
+
+![The same two assignments written with each operator, inside one clocked process and in the order shown. A to E are successive samples; reset is over and the registers are always enabled. Slanted arrows cross to the next edge; vertical arrows stay within one.](../../figures/systemverilog-blocking-nonblocking.svg){#fig-sv-blocking-nonblocking width=100% fig-alt="With nonblocking assignment StageTwo repeats StageOne one clock edge later. With blocking assignment both registers hold the same value after every edge"}
 
 A synchronous reset is tested inside a clock-only process. An asynchronous reset also appears as an event in the sensitivity list. Reset polarity, assertion, release, and priority relative to enable or clear are part of the interface contract. An omitted clocked assignment retains state; an omitted combinational assignment can infer unwanted storage.
 

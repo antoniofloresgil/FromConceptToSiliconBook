@@ -46,6 +46,8 @@ transfers. They are protocol examples, not recorded simulation waveforms.
 | Security | Proposed enforcement architecture; not a claim that all guards or a root of trust exist in pinned Wally |
 | RVV | Architectural VLEN/SEW/LMUL example and separately labelled optional banking; not a Wally vector implementation |
 | Dot product | Actual `labs/10-dotproduct/rtl/{dotproduct_axi,dotproduct_engine,dotproduct_mac}.sv`; Linux/Wally MMIO extension at `0x10080000` |
+| Accelerator steps | `labs/10-dotproduct/rtl/dotproduct_engine.sv`; the version with register P follows the `ACCUMULATE` engine of Lab 21; handshakes and controller omitted |
+| Load-use stall | Teaching pipeline with one-cycle memory; the stall and flush follow `LoadStallD` in `src/hazard/hazard.sv` at the same revision |
 | OpenROAD | Actual new floorplan prefix replay plus unchanged Lab 16 placement / CTS / routed captures |
 
 ## Reproduce the actual floorplan panel
