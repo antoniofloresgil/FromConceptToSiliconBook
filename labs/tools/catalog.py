@@ -86,6 +86,7 @@ LABS = {
     "async-fifo": {"folder": "24-async-fifo", "mode": "guided", "goal": "Dual-clock Gray-pointer FIFO, local full/empty and coordinated reset epochs; actual clock/phase/backpressure tests, synthesized pointer chains and rejected defects"},
     "hardware-ci": {"folder": "25-hardware-ci", "mode": "guided", "goal": "Six-stage accelerator contract/regression gate, bounded proof/witness, generic-cell budget and four rejected RTL mutations; separate explicit physical regression"},
     "rtl-to-layout": {"folder": "26-rtl-to-layout", "mode": "guided", "goal": "Complete small ASIC flow: 28-line accumulator to GDSII with area, longest path, repaired hold, activity-based power, equivalence, DRC, LVS and rejected defects"},
+    "librelane": {"folder": "27-librelane", "mode": "guided", "goal": "Accumulator through LibreLane Classic on SKY130: a green run with slow edges, a strict gate, its repair, a missed 8 ns target and an RTL/gates proof"},
 }
 
 WALLY_REVISION = "3b30ba6b6519bd2c26c1437e6d61f632a35cef6c"

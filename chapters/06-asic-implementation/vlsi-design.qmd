@@ -1,6 +1,6 @@
 # Digital VLSI Design Fundamentals {#sec-vlsi-design}
 
-## Concepts {#vlsi-design-concepts}
+## Where area, delay and power come from {#vlsi-design-concepts}
 
 The previous chapter mapped the route from RTL to GDSII; this one explains the physics that makes each step necessary. An RTL description specifies state and transformations. A silicon implementation must realize them using transistors, wires, supplies and clocks that have finite resistance, capacitance and manufacturing variation. This chapter connects the microarchitectural choices made earlier in the book to those physical costs.
 
@@ -164,7 +164,7 @@ Macro placement is a floorplan decision. Leave routing access around pins, reser
 
 Hierarchical design hardens blocks independently and integrates their abstracts at a higher level. A hardened block needs a timing model and an interface budget, not just a rectangle and GDS. Constraints assumed when hardening the block must agree with the surrounding implementation. This is the next step beyond the accumulator: a Wally core plus SRAMs, buses and peripherals needs budgets between blocks and validation at the assembled level.
 
-## Implementation {#vlsi-design-implementation}
+## Turning the theory into choices {#vlsi-design-implementation}
 
 ### Read one technology cell before running a flow
 
@@ -217,6 +217,8 @@ With 0.06 ns clock-to-Q, 0.04 ns minimum data delay, 0.05 ns hold and 0.03 ns un
 Choose one controlled change: clock target, core utilization, register placement constraint or architecture. Preserve tool and PDK versions, interface loads and activity assumptions. Revalidate behavior for an RTL change, and rerun the relevant physical stages. Classify the result as a verified baseline, a failed candidate or an incomplete experiment.
 
 For example, compare the original accumulator with a pipelined arithmetic implementation. The latter changes result latency and may need additional handling of feedback dependencies; inserting a register into the feedback sum no longer gives one accumulated update per cycle. State the new protocol and verify it before comparing PPA. An area or frequency improvement is irrelevant if the two circuits perform different work.
+
+Area, delay and power now have causes, and improving one usually costs another. The next chapter uses OpenROAD to make those choices on a real layout.
 
 ## Hands-on Experiments {#vlsi-design-hands-on-experiments}
 

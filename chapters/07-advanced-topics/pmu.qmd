@@ -1,6 +1,10 @@
 # Performance Monitoring Units {#sec-pmu}
 
-## Concepts {#pmu-concepts}
+In simulation, Wally needed 21,000 cycles to compute a dot product of 256 pairs in software (@sec-accelerator-firmware). That is about 82 cycles per pair. Where did they go: fetching instructions, waiting for data, or doing arithmetic? The cycle counter cannot tell. It reports how long the program took and gives no reason.
+
+A performance monitoring unit counts the reasons. This chapter explains the counters that RISC-V defines and the ones that Wally already has. It then **proposes** a small unit for an FPGA version of Wally. That unit is a design to build and check: it has not been implemented for this book, and no measurement in the chapter comes from it.
+
+## What a counter can explain {#pmu-concepts}
 
 []{#ref-pmu-concepts .reference-destination}
 
@@ -131,7 +135,7 @@ For FPGA experiments, the target should be explicit:
 
 ## Proposed FPGA PMU for Wally
 
-The following is an integration plan and says nothing about the current upstream FPGA bitstream. It keeps Wally's existing CSR machinery where possible and adds only the missing configuration, semantics and export path.
+The following is an integration plan; the current upstream FPGA bitstream does not contain it. It keeps Wally's existing CSR machinery where possible and adds only the missing configuration, semantics and export path.
 
 ### Step 1: choose a realistic PMU profile
 
@@ -239,7 +243,7 @@ Each 64-bit counter costs flip-flops plus an incrementer. Event multiplexers add
 
 Expose counters deliberately. User-mode access can help benchmarking but may reveal cache or branch behavior across protection boundaries. On a single-core teaching FPGA this may be an acceptable documented choice; on a system running mutually untrusted software, leave counters machine-only or implement access policy and filtering. Treat PMU access as part of the threat model, alongside debug enablement.
 
-## Verification {#pmu-verification}
+## Checking that the counters count {#pmu-verification}
 
 ### Directed RTL tests
 
@@ -273,10 +277,12 @@ Run the same bare-metal benchmark in Wally simulation and on the synthesized boa
 
 If numbers differ, first check that the two builds use the same cache, branch-predictor, memory and reset configuration. Then inspect firmware placement and external-memory behavior. A single unrepeatable FPGA result is not a basis for tuning RTL.
 
+Counters explain a program that runs slowly. They are little help with one that does not run at all, and that is where the next chapter begins.
+
 ## Hands-on Experiments {#pmu-hands-on-experiments}
 
 1. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-01 .learning-activity} — Use the existing Wally simulation logger to collect `mcycle`, `minstret`, branch-prediction and cache events around a CoreMark or Embench region. Compute CPI and annotate the event definitions.
-2. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-02 .learning-activity} — Build an RV32 program that reads `mcycle` using the high-low-high sequence. Force a low-half wrap in simulation and verify that a naïve low/high read can fail.
+2. [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-pmu-02 .learning-activity} — Build an RV32 program that reads `mcycle` using the high-low-high sequence. Force a low-half wrap in simulation and verify that a naïve low/high read can fail. Compare your answer with @sec-answer-counter-wrap.
 3. [Advanced · C0](../../learning-paths.qmd#sec-path-labels){#act-pmu-03 .learning-activity} — Define a five-counter FPGA PMU profile and write its event-ID table before changing RTL.
 4. [Advanced · C1 local / C2 system](../../learning-paths.qmd#sec-path-labels){#act-pmu-04 .learning-activity} — Implement one selector, one counter and one UART report first. Verify reset, inhibit and one selected event in simulation.
 5. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-pmu-05 .learning-activity} — Synthesize the PMU-enabled configuration for Nexys Video. Compare LUTs, flip-flops, maximum frequency and critical path with the baseline.

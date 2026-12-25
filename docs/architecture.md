@@ -24,6 +24,12 @@ VII, before architectural exploration, because it depends on caches, buses and
 implementation cost. The order lives in `_quarto.yml`; file paths and section
 identifiers do not follow it, so published links stay valid.
 
+Each part opens with a short page in `parts/`: the question the part answers and
+what the accelerator gains in it. Keep that page in step with the episodes and with
+the thread table in `intro.qmd`. Chapters open with a problem before any definition,
+and their technical text ends by leading into the next chapter; revise both when
+the chapter order changes.
+
 Multicore integration is advanced material in Part VII, after the accelerator
 and security chapters and before architectural exploration. RVV, deeper PMU/security studies, larger Linux/RTL
 campaigns and extended physical closure are selections for the Advanced Reference
@@ -32,6 +38,10 @@ adoption. New extensions must not silently increase its compulsory workload.
 The approved course identity and the proposed workload/rubric implementation are
 distinguished in [Appendix D](../appendices/hsd-coursework.qmd); do not restate
 the proposal as an independently approved institutional policy.
+
+Worked answers live in Appendix G and cover Preparation and Advanced activities only.
+Core and Core option activities can be assessed, so their solutions stay out of this
+public repository. When an exercise or a lab result changes, update its answer too.
 
 Hardware access and provisioning requirements are maintained in
 [accessibility.md](accessibility.md). The general routes and Core/Advanced views
@@ -209,6 +219,11 @@ Lab 26 is the complete introductory flow; Lab 16 deliberately keeps the same
 accumulator unrepaired. Keep the two results distinct. A power figure states the
 switching activity behind it, and a recorded activity counts only when the tool
 reports that it annotated the netlist.
+
+Lab 27 takes that accumulator through LibreLane on SKY130. Its lesson is that an exit
+code of zero depends on which checks the configuration turns into errors, so keep the
+permissive, strict and repaired runs together. Its library, period and constraints
+differ from Labs 16 and 26; do not present the results as a comparison of tools.
 
 Report area, frequency and power with units, technology, boundary, constraints
 and measurement/estimation method. Preserve `null` or an explicit unestimated

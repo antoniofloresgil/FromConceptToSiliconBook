@@ -1,6 +1,6 @@
 # Privileged Architecture and the MMU {#sec-privileged-mmu}
 
-## Concepts {#privileged-mmu-concepts}
+## Who may do what, and where {#privileged-mmu-concepts}
 
 The simplified processor in @sec-core-v-wally executes instructions without the privileged machinery of a complete Wally core. The buses chapter introduces machine-mode interrupts, while the memory chapter introduces translation and protection where they interact with caches. This chapter completes the connection: who may execute an operation, how virtual addresses become physical addresses, and how a rejected operation transfers control to privileged software.
 
@@ -203,7 +203,7 @@ The experiment installs an unlocked TOR region from zero to `0x80400000`, with R
 
 Translation state and PMP policy both belong in a configuration record. Testing only PTE permissions while leaving all lower-mode physical accesses denied would produce access faults before the intended example can execute.
 
-## Implementation {#privileged-mmu-implementation}
+## Follow a translation through Wally {#privileged-mmu-implementation}
 
 ### Follow the Wally RTL
 
@@ -309,6 +309,8 @@ The project's platform disables the caches, so fences are enough. With caches th
 [Advanced · C2 build / C1 run](../../learning-paths.qmd#sec-path-labels){#act-privileged-mmu-01 .learning-activity}
 
 Decode all four PTE values in the worked table. Compute the translations of `0x40000120` and `0x40001120`, then classify S-mode load/store/fetch permissions. Verify the expected signature using the complete program. Deliver your address calculation, disassembly and simulator/tool identities.
+
+Compare your answer with @sec-answer-sv32.
 
 ### Experiment 2: prove that the checks detect a change
 

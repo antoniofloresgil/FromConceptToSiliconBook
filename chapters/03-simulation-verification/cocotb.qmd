@@ -1,6 +1,10 @@
 # Verification with cocotb
 
-## Concepts {#cocotb-concepts}
+The last chapter closed its gaps with three vectors written by hand, after we already knew which faults had escaped. In a real project nobody tells you. Could a computer find such cases by trying values at random?
+
+Partly. In this chapter the same accumulator gets 100 random cycles after its 14 fixed ones, from a test written in Python. They catch one of the two faults that escaped before. They miss the other, which appears for only one operand in 65,536. Knowing which kind of fault you face matters more than the language of the test.
+
+## A Python test around a real simulator {#cocotb-concepts}
 
 ### What cocotb is
 
@@ -28,9 +32,9 @@ A rising-edge event indicates that the clock changed; in an event-driven simulat
 
 Inputs are driven on the falling edge, leaving them stable before the next rising edge. After checking in the read-only phase, the test waits for the next falling edge before writing again. This avoids attempts to modify signals in a phase that forbids writes. These rules follow the [cocotb timing model](https://docs.cocotb.org/en/v2.0.1/timing_model.html).
 
-## Implementation {#cocotb-implementation}
+## Write and run the Python test {#cocotb-implementation}
 
-**Recipe status:** the supplied accumulator test is a **checked recipe** with cocotb 2.0.1 and Icarus 12.0. Its standalone Python minimum is 3.9; the laboratory runner requires 3.10+. Other simulator/install choices are **adaptation templates**. Preserve the example tree and run Make from `examples/cocotb/` with its environment active.
+**Checked recipe** with cocotb 2.0.1 and Icarus 12.0 ([what the labels mean](../../appendices/reproducible-labs.qmd)). The test needs Python 3.9 or later, and the laboratory runner 3.10. Run Make from `examples/cocotb/` with its environment active. Other simulators are templates to adapt.
 
 ### Download the example files {#cocotb-download-the-example-files}
 

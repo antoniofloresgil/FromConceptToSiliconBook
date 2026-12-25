@@ -65,7 +65,7 @@ For a native Linux installation of the same tools:
 WALLY_ROOT=../cvw LAB_BUILD_DIR=labs/build/wally-platform python labs/run.py run dotproduct-wally
 ```
 
-This commit belongs to `antoniofloresgil/cvw`, a fork of `openhwgroup/cvw`;
+This commit belongs to `antoniofloresgil/cvw`, a fork of `openhwfoundation/cvw`;
 fetch it from that fork, not from the upstream repository. The runner exports
 the pinned revision, preserves its license and source
 headers, records file hashes, compiles RV32IM/Zicsr firmware with Clang/LLD,

@@ -1,6 +1,10 @@
 # Hardware Debug for RISC-V {#sec-riscv-debug}
 
-## Concepts {#debug-concepts}
+The board has power, the configuration light is on, and the serial port is silent. In simulation you would open a waveform. Here there is none. The processor may be stopped in reset, running in a loop, or waiting for a memory that never answers, and from the outside all three look the same.
+
+To tell them apart, something must be able to stop the processor, read its registers and look at memory, even when no software is working. That ability has to be designed into the chip before it is needed. This chapter shows how RISC-V does it, and why such a powerful door also needs a lock.
+
+## Stopping a processor from outside {#debug-concepts}
 
 Hardware debug gives an external agent controlled access to a running RISC-V system. It can stop one or more harts, inspect and modify registers, examine memory, execute small debug programs, reset selected harts and resume execution. That capability is essential for board bring-up, firmware development, post-silicon diagnosis and laboratory teaching. It is also a privileged access path that can bypass normal software privilege and protection mechanisms, so it must be designed as both a functional and a security feature.
 
@@ -185,7 +189,7 @@ The integration plan must define:
 - JTAG pin multiplexing, pull resistors, voltage reference and production availability.
 - Lifecycle policy: development, production, return/service and permanently disabled states.
 
-CORE-V Wally configurations should be evaluated against their actual RTL debug capability and selected build options. NEORV32, CV32E40P and `riscv-dbg` are all RISC-V designs, and that alone says nothing about their compatibility.
+CORE-V Wally configurations should be evaluated against their actual RTL debug capability and selected build options. NEORV32, CV32E40P and `riscv-dbg` are all RISC-V designs, and their debug interfaces can still be incompatible.
 
 ### Example control sequence
 
@@ -278,6 +282,8 @@ Run-control debug, scan/BIST and trace solve different problems:
 
 Their access paths can overlap, and each must respect the security lifecycle. A halted processor snapshot may not explain a transient cache, bus or clock problem, and trace and performance counters complement debug.
 
+A debugger can now stop the processor and see everything in it. So can anyone else who reaches the same connector. The next chapter asks who should be allowed to.
+
 ## Hands-on Experiments {#debug-hands-on-experiments}
 
 ### Experiment 1: capability inventory
@@ -334,5 +340,5 @@ Use the chapter feature table to classify the referenced implementation, then li
 ## Where this appears in Wally {#review-debug-wally .unnumbered .unlisted}
 
 ::: {.callout-note title="Wally Connection" icon=false}
-Use [src/wally/wallypipelinedsoc.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv) as the proposed integration boundary. The principal debug example is NEORV32; this chapter does not establish a complete Debug 1.0 implementation in the pinned Wally platform.
+Use [src/wally/wallypipelinedsoc.sv](https://github.com/antoniofloresgil/cvw/blob/3b30ba6b6519bd2c26c1437e6d61f632a35cef6c/src/wally/wallypipelinedsoc.sv) as the proposed integration boundary. The principal debug example is NEORV32; this chapter has not examined how much of Debug 1.0 the pinned Wally platform implements.
 :::

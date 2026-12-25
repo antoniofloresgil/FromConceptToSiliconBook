@@ -57,7 +57,7 @@ The wrapper, UART decoder, DDR bridge bench and modified full-SoC scenarios abov
 
 [Lab 25](25-hardware-ci/README.md) runs the accelerator's lint, elaboration, simulation, bounded formal checks, generic synthesis and report gate without a board. Its four deliberately rejected changes demonstrate continuous regression checks. The separate manual physical campaign uses implementation tools and reference technology; it does not require programming an FPGA or establish board qualification.
 
-[Lab 26](26-rtl-to-layout/README.md) takes a 28-line accumulator from SystemVerilog to a checked layout. It needs no board, and the recorded reports answer its questions when the ASIC tools are unavailable.
+[Lab 26](26-rtl-to-layout/README.md) takes a 28-line accumulator from SystemVerilog to a checked layout. It needs no board, and the recorded reports answer its questions when the ASIC tools are unavailable. [Lab 27](27-librelane/README.md) does the same through LibreLane.
 
 If XC7 tools/databases or local compute are unavailable, the instructor supplies a review bundle before P5: source revision and parameters, FPGA part, tool/database versions, XDC/clock definitions, synthesis utilization, route/timing logs including warnings and constraint coverage, and hashes of generated artifacts. Include one baseline and one changed timing target or configuration for comparison. Supply a failing report or constraint case for diagnosis. If no bitstream was produced, record that explicitly. A screenshot of utilization alone is insufficient.
 

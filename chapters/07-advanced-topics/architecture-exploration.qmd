@@ -1,6 +1,6 @@
 # Architectural Design Exploration {#sec-architecture-exploration}
 
-## Concepts {#architecture-exploration-concepts}
+## Choosing what to compare {#architecture-exploration-concepts}
 
 Architectural design-space exploration (DSE) selects among implementable processor and SoC alternatives under defined objectives and constraints. A useful result connects a design decision to verified behavior, a workload, measured performance and implementation cost. A configuration table is a starting point; a defensible choice requires a controlled comparison and an explanation of its limits.
 
@@ -200,7 +200,7 @@ The ROI includes operand accesses, arithmetic, loop control and volatile result 
 
 [Advanced · C2](../../learning-paths.qmd#sec-path-labels){#act-divider-reproduction .learning-activity}
 
-**Checked recipe:** the pinned RTL divider sweep and illustrative Python analysis. Cache/predictor/board extensions are exercises or adaptation templates. The later gem5 shell sketch requires a separately prepared environment/script and is not an executed package recipe.
+**Checked recipe:** the pinned RTL divider sweep and illustrative Python analysis. Cache/predictor/board extensions are exercises or adaptation templates. gem5 is not run in this book.
 
 Use the container in @sec-reproducible-labs and acquire Wally as in @sec-executable-project. From the repository/package root:
 
@@ -239,7 +239,7 @@ These measurements used seed 2026, pinned source and the teaching environment (V
 
 Equal retired counts and one binary support an isolated unit comparison. Reduction agrees with the hypothesis for this operand distribution/ROI. It is not divider-only latency: loads, stores, control and instrumentation remain. Sequential counter reads are not atomic multi-counter capture; this is an instrumented-window CPI.
 
-None is physically implemented by this experiment. The simulation clock says nothing about FPGA frequency, resources, energy or timing closure. Four bits/cycle wins the cycle comparison; the deployable choice remains open until physical costs and application workloads are measured. The finite experiment falls short of complete ISA qualification.
+None is physically implemented by this experiment. FPGA frequency, resources, energy and timing closure need an implementation. Four bits/cycle wins the cycle comparison; the deployable choice remains open until physical costs and application workloads are measured. The finite experiment falls short of complete ISA qualification.
 
 ### Extend without silently changing the question
 
@@ -266,7 +266,7 @@ S_{j,k}=T_{\mathrm{base},k}/T_{j,k},\qquad
 G_j=\exp\left(\frac{1}{K}\sum_{k=1}^{K}\ln S_{j,k}\right).
 $$
 
-The equal-weight geometric mean aggregates ratios without a long workload dominating through raw duration. It says nothing about production prevalence. Use justified weights or direct service-time objectives for a known mix. Show per-workload effects and worst regression too.
+The equal-weight geometric mean aggregates ratios without a long workload dominating through raw duration. It weights the programs equally, whatever their share of real use. Use justified weights or direct service-time objectives for a known mix. Show per-workload effects and worst regression too.
 
 A good mean can hide a deadline violation. Add deadlines as constraints. Latency distributions and worst-case timing need separate treatment; a finite benchmark's worst observation is not a formal worst-case execution-time bound.
 
@@ -338,30 +338,9 @@ Select mechanisms appropriate to the question: locality, queues, bandwidth, late
 
 Syscall emulation supports an application environment without modelling the complete guest OS/platform. Full-system work includes platform/software. Neither accepts every bare-metal image unchanged. The supplied DSE ELF expects machine-mode CSRs and fixed physical RAM/mailboxes; it is not a Linux user program to insert into syscall emulation.
 
-### A disciplined workflow
+### Where to start
 
-Build/acquire a pinned simulator separately from the small teaching container. Follow that revision's official instructions and preserve compiler/dependency/binary identities [@dseGem5Build]. The standard-library tutorial demonstrates composing board, CPU, caches, memory and workload [@dseGem5Tutorial]. Begin with a compatible RISC-V workload and known configuration, then change one component.
-
-For each candidate:
-
-1. Record commit, script, workload and changed parameters.
-2. Verify ISA, environment, hierarchy and actual CPU model.
-3. Check correctness/termination before interpreting statistics.
-4. Preserve instantiated configuration/statistics and ROI policy.
-5. Compare mechanism tests and selected RTL observations.
-
-gem5 emits configuration and statistics records. Inspect instantiated defaults as well as overrides. Multiple dumps can occur; select the correct interval rather than the first matching line [@dseGem5Stats]. Separate simulated time from host throughput and record metric/event mappings.
-
-This shell sketch assumes a script/workload prepared for the pinned gem5 environment. Those inputs are not supplied or executed by this package:
-
-```bash
-for size in 4KiB 8KiB 16KiB; do
-  "$GEM5_BINARY" --outdir="results/l1-$size" \
-    study.py --l1-size="$size" --binary="$RISCV_WORKLOAD"
-done
-```
-
-Arguments after the script are its reviewed interface, not universal gem5 options. The book provides executed Wally/analysis exercises; compatible gem5 workloads, scripts and calibration are additional research infrastructure.
+This book does not run gem5: it needs its own workloads, scripts and calibration. If your question goes beyond what Wally's RTL can answer, build a pinned revision by following its instructions [@dseGem5Build], and begin with the tutorial that joins a board, a CPU, caches and a program [@dseGem5Tutorial]. Then change one component at a time. Keep the configuration that gem5 writes beside its statistics, because it shows the defaults you did not choose, and check that the statistics cover the interval you meant to measure [@dseGem5Stats].
 
 ### Calibration is not validation
 
@@ -379,9 +358,11 @@ The community maintains **XS-GEM5**, the `OpenXiangShan/GEM5` fork. Its document
 
 The architecture guide separates Python configuration, C++ timing mechanisms and observability. It identifies an RTL-aligned Kunminghu configuration and an ideal/performance-oriented configuration [@dseXsGem5Architecture]. An ideal model explores opportunities, and its gain may not be realizable. Keep the exact configuration with each result so that it is not named simply “XiangShan.”
 
-The transferable lesson is a maintained mapping between model choices, RTL mechanisms and calibration. Functional differential checking and performance alignment are complementary: correct answers say nothing about scheduling, prediction or cache timing, and calibrated speed says nothing about the correctness or feasibility of a new RTL change.
+The transferable lesson is a maintained mapping between model choices, RTL mechanisms and calibration. Functional differential checking and performance alignment are complementary: the first checks answers, the second checks scheduling, prediction and cache timing, and a new RTL change needs both.
 
 A master's extension can reproduce a reduced model/RTL comparison, vary a mechanism and confirm one candidate. A complete campaign needs the project's toolchain, compatible checkpoints/workloads and compute. This package contains neither that campaign nor a validated Wally gem5 port.
+
+A design choice can now rest on a controlled comparison, with its limits stated beside the numbers. The experiments ask you to make one. The final summary then returns to the sentence with which the accelerator began.
 
 ## Hands-on Experiments and the Decision
 
@@ -433,6 +414,8 @@ Two shortcuts spoil a design-space study. Mismatched configurations compare diff
 [Advanced · C0](../../learning-paths.qmd#sec-path-labels){#act-architecture-exploration-review .learning-activity}
 
 Review one existing divider-sweep result. Identify the controlled variable, measured outputs and integration/physical limits of the conclusion.
+
+Compare your answer with @sec-answer-divider-study.
 
 ## Where this appears in Wally {#review-architecture-exploration-wally .unnumbered .unlisted}
 

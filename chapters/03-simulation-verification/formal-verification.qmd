@@ -1,10 +1,10 @@
 # Formal Verification of RTL: Properties, Proofs, and Counterexamples {#sec-formal-verification}
 
-## Concepts {#formal-verification-concepts}
+## What a solver can and cannot promise {#formal-verification-concepts}
 
 A ready/valid FIFO can pass thousands of random cycles and still mishandle the one edge on which an item arrives while another leaves. Formal verification lets us ask whether *any* legal sequence can violate a precisely stated rule. The useful result includes the RTL, initial-state model, assumptions, properties, completed solver task and evidence. A green result without those boundaries is difficult to interpret.
 
-This chapter develops one small component into a checked communication contract. We state safety properties, search bounded traces, construct an inductive proof, inspect a real defect, repair it and retain its regression. A second implementation then provides a sequential-equivalence exercise. The complete files are in [Lab 15](../../labs/15-formal/README.md). No FPGA, PDK, external processor repository or commercial formal tool is required.
+This chapter develops one small component into a checked communication contract. The component is a FIFO because its rule is easy to state, everything that enters leaves once and in order, and its few states let the solver finish a complete proof. We state safety properties, search bounded traces, construct an inductive proof, inspect a real defect, repair it and retain its regression. A second implementation then provides a sequential-equivalence exercise. The complete files are in [Lab 15](../../labs/15-formal/README.md). No FPGA, PDK, external processor repository or commercial formal tool is required.
 
 The checked backend is Yosys's built-in SAT engine, already installed in the teaching container. SymbiYosys is another driver for Yosys-based formal tasks; its BMC, prove and cover modes are useful vocabulary, but this experiment does not need it [@formalYosysSat; @formalSbyOverview].
 
@@ -60,7 +60,7 @@ Induction adds a different argument. A base case establishes the properties from
 
 Induction may explore states that are unreachable from reset. For example, two FIFOs can have equal occupancies while the ring pointers address unrelated data. Output equality alone may not be inductive. We strengthen the invariant with the relationship between occupancy, pointers and the two representations' occupied slots. These are additional assertions to prove, not assumptions inserted to hide a mismatch.
 
-## Implementation {#formal-verification-implementation}
+## Checking a FIFO with a solver {#formal-verification-implementation}
 
 ### Start with a one-slot channel
 
@@ -270,8 +270,10 @@ Formal tools reward careful reading of what they actually proved. Assuming away 
 
 Write the next-state occupancy table independently, then predict the smallest legal sequence that distinguishes the faulty and repaired revisions before opening the witness.
 
+Compare your answer with @sec-answer-fifo-occupancy.
+
 ## Where this appears in Wally {#review-formal-verification-wally .unnumbered .unlisted}
 
 ::: {.callout-note title="Wally Connection" icon=false}
-The course's Wally-controlled accelerator uses retained AXI payloads, descriptor stability and write-response ordering in its bounded checks. Carry this chapter's assumption/witness discipline into that harness. It does not establish a full formal proof of Wally, its AHB fabric or the accelerator.
+The course's Wally-controlled accelerator uses retained AXI payloads, descriptor stability and write-response ordering in its bounded checks. Carry this chapter's assumption/witness discipline into that harness. A full formal proof of Wally, its AHB fabric or the accelerator is a much larger project.
 :::

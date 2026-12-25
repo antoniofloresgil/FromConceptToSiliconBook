@@ -317,7 +317,7 @@
       "locations": [
         {
           "page": "chapters/06-asic-implementation/rtl-to-gdsii.qmd",
-          "heading": "Implementation",
+          "heading": "The same stages in a larger flow",
           "anchor": "ref-rtl-to-gdsii-implementation"
         }
       ]
@@ -513,7 +513,7 @@
       "locations": [
         {
           "page": "chapters/07-advanced-topics/pmu.qmd",
-          "heading": "Concepts",
+          "heading": "What a counter can explain",
           "anchor": "ref-pmu-concepts"
         }
       ]
@@ -573,7 +573,7 @@
       "locations": [
         {
           "page": "chapters/01-foundations/systemverilog.qmd",
-          "heading": "Concepts",
+          "heading": "Describing hardware, not steps",
           "anchor": "ref-systemverilog-concepts"
         }
       ]
@@ -588,7 +588,7 @@
       "locations": [
         {
           "page": "chapters/07-advanced-topics/vector-processing.qmd",
-          "heading": "Concepts",
+          "heading": "One instruction, many elements",
           "anchor": "ref-vector-processing-concepts"
         }
       ]
@@ -810,7 +810,7 @@
       "locations": [
         {
           "page": "chapters/05-fpga-implementation/nextpnr-timing.qmd",
-          "heading": "Concepts",
+          "heading": "Distance, delay and the slowest path",
           "anchor": "ref-nextpnr-timing-concepts"
         }
       ]
@@ -1416,11 +1416,12 @@
     },
     "chapters/06-asic-implementation/librelane.qmd": {
       "title": "Integrated ASIC Flow with LibreLane",
-      "tools": "LibreLane; technology-specific PDK/tool image",
+      "tools": "LibreLane 3.0.20; SKY130 process files",
       "requires": "pinned flow configuration, top, libraries and constraints",
       "contract": "flow reports, target-specific checks and reproducible handoff",
       "labs": [
-        "07-implementation"
+        "07-implementation",
+        "27-librelane"
       ],
       "requirements": [
         "DP-PHYSICAL"
@@ -2085,6 +2086,19 @@
         {
           "page": "chapters/06-asic-implementation/rtl-to-gdsii.qmd",
           "label": "From SystemVerilog RTL to GDSII"
+        }
+      ]
+    },
+    {
+      "folder": "27-librelane",
+      "title": "The accumulator through LibreLane",
+      "tools": "LibreLane; Yosys; Python",
+      "requires": "pinned LibreLane image and SKY130 files, or the recorded reports",
+      "contract": "exit codes compared with timing, electrical, DRC and LVS reports of four runs",
+      "reading": [
+        {
+          "page": "chapters/06-asic-implementation/librelane.qmd",
+          "label": "Integrated ASIC Flow with LibreLane"
         }
       ]
     }

@@ -1,6 +1,10 @@
 # Reference Models: Spike and Sail
 
-## Concepts {#spike-sail-concepts}
+A program runs on your processor and leaves the wrong number in a register. There are three suspects: the program, the processor, and your own reading of the instruction-set manual. Looking at the waveform again will not separate them, because you would judge it with the same reading of the manual.
+
+You need a second opinion from something that did not come from your RTL. This chapter introduces two: Spike, a fast simulator of RISC-V programs, and Sail, a formal description of the instruction set that can itself be executed.
+
+## What a reference model knows {#spike-sail-concepts}
 
 ### Architectural simulation and its purpose
 
@@ -8,37 +12,37 @@ An instruction-set simulator (ISS) executes a program according to the architect
 
 An ISS can tell us what an instruction should write, but it does not normally tell us how many clock cycles a particular pipeline needs, which forwarding path is used, or whether a cache misses. Spike and the Sail simulator are functional models, not cycle-accurate implementations of Wally.
 
-This chapter draws on *RISC-V System-on-Chip Design* [@harrisRiscvSoc], principally Sections 3.3, 3.5 and 3.7 and the comparison methodology of Section 5.6. The worked program is an original exercise for this book.
+The way of comparing models in this chapter follows *RISC-V System-on-Chip Design* [@harrisRiscvSoc], where the results of Wally are compared with those of Sail. The worked program is original.
 
 A reference model is also not an infallible oracle. Its revision, configuration, assumptions, and supported specification versions matter. When a disagreement appears, first establish whether the models are executing the same program in the same architectural environment. Only then classify it as an RTL defect, a reference-model issue, or a legal implementation difference.
 
 ### Spike: a practical functional model
 
-Spike is an open-source RISC-V ISS originally developed at Berkeley. It can model one or more harts, where a hart is an independently executing architectural context. The book uses a single hart for introductory exercises, selecting it as hart 0 in debugger commands. Spike executes machine-code instructions and offers an interactive monitor for inspecting registers, memory, and control flow.
+Spike is an open-source RISC-V ISS originally developed at Berkeley. It can model one or more harts, where a hart is an independently executing architectural context. The examples here use a single hart, which debugger commands call hart 0. Spike executes machine-code instructions and offers an interactive monitor for inspecting registers, memory, and control flow.
 
-Spike historically served as the principal RISC-V reference model; in the workflow the textbook describes, Sail supplies the formal executable reference. Spike remains convenient for learning assembly and debugging small programs. Its command-line monitor allows a student to stop at a specific program counter, inspect an intermediate result, and continue without building a SystemVerilog testbench.
+Spike served for years as the principal RISC-V reference model. The formal reference is now the Sail model, and Spike remains convenient for learning assembly and debugging small programs. Its command-line monitor allows a student to stop at a specific program counter, inspect an intermediate result, and continue without building a SystemVerilog testbench.
 
 Spike is not a compiler: GCC produces the RISC-V executable, and Spike consumes it. An executable that runs on the host computer is not interchangeable with a RISC-V executable, even when both use the ELF container format.
 
 ### Sail: language, specification, and simulator
 
-The name Sail refers to three related things. First, Sail is a language for specifying instruction-set behavior. Second, the RISC-V Sail model describes the ISA in that language. Third, an executable simulator is generated from that description and is commonly called the Sail simulator. The supplied edition names this executable `sail_riscv_sim`, while some older environments provide separate `riscv_sim_RV32` and `riscv_sim_RV64` binaries.
+The name Sail refers to three related things. First, Sail is a language for specifying instruction-set behavior. Second, the RISC-V Sail model describes the ISA in that language. Third, an executable simulator is generated from that description and is commonly called the Sail simulator. This chapter uses the name `sail_riscv_sim` for the executable; some older environments provide separate `riscv_sim_RV32` and `riscv_sim_RV64` binaries.
 
 Running a RISC-V executable through the Sail simulator does not mean writing a program in Sail. The test program remains assembly or C compiled into RISC-V instructions.
 
-Section 3.5 presents Sail as a precise, executable architectural specification. An instruction definition specifies operand interpretation, extension, arithmetic or logical operation, destination update, and completion. Similar-looking instructions can differ in exactly these details, such as how an immediate is sign-extended.
+A Sail description is both precise and executable. An instruction definition specifies operand interpretation, extension, arithmetic or logical operation, destination update, and completion. Similar-looking instructions can differ in exactly these details, such as how an immediate is sign-extended.
 
 The specification can generate an emulator and definitions used by theorem provers. Sharing a semantic source reduces duplication between documentation and executable behavior. It does not automatically prove a complex processor correct: the implementation, environment, and proof obligations still have to be related to that specification.
 
 ### ELF, ISA, and ABI must agree
 
-The book builds executable files using the GNU RISC-V cross-toolchain. Select the intended instruction set with `-march` and calling convention with `-mabi`, as in @sec-riscv-isa. Simulator configuration must support the instructions actually emitted, including compressed instructions or CSR accesses introduced by the toolchain.
+The examples are built with the GNU RISC-V cross-toolchain. Select the intended instruction set with `-march` and calling convention with `-mabi`, as in @sec-riscv-isa. Simulator configuration must support the instructions actually emitted, including compressed instructions or CSR accesses introduced by the toolchain.
 
 ELF holds entry-point information, loadable segments, code/data sections, and symbols. The linker places those objects into an address map and resolves references. A bare-metal image needs a valid entry point and any required startup state; a simulator does not magically initialize a software stack or provide the C library's services. Use `readelf` to inspect metadata and `objdump -d` to inspect instructions. Disassembling all sections with `-D` can misleadingly interpret ordinary data as instructions.
 
 ### Completion and signatures
 
-Small bare-metal programs often end in a loop so that execution cannot fall into unrelated memory. That loop is a safe stopping location for manual debugging, but an automated test needs a completion mechanism. The book uses the host-target interface (HTIF), with an aligned, eight-byte object named `tohost`. Writing 1 signals successful completion in this convention; writing 3 reports failure.
+Small bare-metal programs often end in a loop so that execution cannot fall into unrelated memory. That loop is a safe stopping location for manual debugging, but an automated test needs a completion mechanism. The examples use the host-target interface (HTIF), with an aligned, eight-byte object named `tohost`. Writing 1 signals successful completion in this convention; writing 3 reports failure.
 
 HTIF is a test-environment convention, not an instruction in the RISC-V ISA or an automatic peripheral of every SoC. The ELF symbol table lets the simulator locate the mailbox. A warning about missing `tohost`/`fromhost` symbols can be tolerable for a deliberately interactive exercise, but it is a problem when a batch test depends on that mailbox to finish. Hosted programs may instead use a proxy kernel or another runtime to supply services.
 
@@ -46,11 +50,11 @@ A signature is a designated memory region containing test results. Labels `begin
 
 ### Counters and performance claims
 
-The book's `sumtest` exercise sums integers from 1 through 4, writes the result and a retired-instruction count into a signature, and signals completion through HTIF. For the particular assembly listing and measurement boundaries shown there, the results are 10 and 29, hexadecimal `0A` and `1D`. Those counts depend on the exact instruction sequence, including the call and counter-reading boundary; they are not universal values for every implementation of a summation.
+A program can read its own instruction count and store it in the signature beside its result. The count then belongs to that exact listing: another compiler, or a different place to read the counter, gives another number for the same computation.
 
-The `instret` CSR counts retired instructions, while `cycle` represents a cycle counter. The textbook warns that Spike advances these in a simplified functional execution model. An ISS instruction count can help explain algorithmic work, but it cannot establish Wally's CPI or the benefit of a cache configuration.
+The `instret` CSR counts retired instructions, while `cycle` represents a cycle counter. Spike advances both with a simplified functional model, with no pipeline behind it. An ISS instruction count can help explain algorithmic work, but it cannot establish Wally's CPI or the benefit of a cache configuration.
 
-The textbook also reports that Sail was substantially slower than Spike in its test-generation environment. Treat that as context for choosing a model, not a portable benchmark.
+Speed also differs between models. Harris et al. found Sail substantially slower than Spike when generating tests [@harrisRiscvSoc]; measure it with your own programs before you choose.
 
 ### From reference execution to differential verification
 
@@ -60,19 +64,19 @@ Example 3 builds the comparison on a stand-in for the processor and stops short 
 
 ![The same ELF runs on the functional reference models and on the RTL under test, and a comparator reports the first differing signature word or retired instruction. The RTL box stands for the log that a testbench writes at its commit point.](../../figures/reference-model-comparison.svg){#fig-reference-comparison width=100% fig-alt="One ELF feeding Spike, a Sail model and the RTL under test, each feeding a comparator"}
 
-## Implementation {#spike-sail-implementation}
+## Comparing models fairly {#spike-sail-implementation}
 
 ### Configure equivalent environments
 
 Before comparing models, record XLEN, ISA extensions, privilege support, memory map, entry point, hart count, CSR behavior, and external inputs. Defaults are convenient for a first demonstration but unsuitable as an undocumented reference configuration. The same instruction may trap in one configuration and execute normally in another.
 
-The supplied edition describes a JSON configuration for `sail_riscv_sim`. Its default configuration can be printed and used as a starting point. The current [Sail RISC-V documentation](https://github.com/riscv/sail-riscv) also describes JSON configuration and the generated simulator. A Wally configuration file must correspond to the checked-out model's schema; copying a file across incompatible releases can introduce errors.
+`sail_riscv_sim` reads its configuration from a JSON file. The default can be printed and used as a starting point, as the [Sail RISC-V documentation](https://github.com/riscv/sail-riscv) describes. A Wally configuration file must correspond to the checked-out model's schema; copying a file across incompatible releases can introduce errors.
 
 For Spike, `--isa` selects the architectural instruction set. For Sail, use the installed binary's help and configuration mechanism. A model that supports a superset of the exercise's instructions is adequate for demonstrating results, but a processor conformance experiment must also verify that unsupported instructions are rejected.
 
 ### Reading an instruction trace
 
-A useful trace associates each executed instruction with its PC, encoding, privilege context, and architectural updates. Sail's trace in Section 3.5 displays integer-register writes, CSR operations, and memory transactions. The summation trace connects the loaded input, loop iterations, returned result, signature stores, and HTIF completion.
+A useful trace associates each executed instruction with its PC, encoding, privilege context, and architectural updates. A Sail trace can show integer-register writes, CSR operations and memory transactions. Read together, they connect the input a program loads with its loop iterations, its result, the signature it stores and its HTIF completion.
 
 Compare traces at architectural boundaries. Wally may have several instructions in flight and speculative instructions that are later discarded. A pipeline cycle therefore cannot be matched against one ISS step. For a retired instruction, identify its PC, destination register/value, memory effect, and any trap. If the final signature differs, find the first divergent instruction rather than starting from the final incorrect value.
 
@@ -80,11 +84,13 @@ Interrupts and peripheral inputs need special treatment. A lockstep reference mu
 
 ### Architectural tests and their limits
 
-Section 3.7 describes the book's RISCOF workflow: select tests compatible with a declared ISA, compile them, run reference models, and compare signatures. The resulting ELF, disassembly, and memory image can support the RTL testbench.
+The RISCOF framework automates the comparison: it selects tests compatible with a declared ISA, compiles them, runs the reference model and compares signatures. The resulting ELF, disassembly, and memory image can support the RTL testbench.
 
-The book distinguishes architectural tests from additional Wally tests for privilege, memory management, and peripherals. In its described setup, not every peripheral behavior is represented by Sail, so some expected outputs are supplied separately. When expected data is written by hand, have someone review it independently, because the reference model cannot catch a wrong prediction that it never computed.
+Wally adds its own tests for privilege, memory management and peripherals. Sail does not represent every peripheral behavior, so some of their expected outputs are supplied separately [@harrisRiscvSoc]. When expected data is written by hand, have someone review it independently, because the reference model cannot catch a wrong prediction that it never computed.
 
 A finite suite that passes shows the tested behavior is right, and complete ISA correctness is a larger claim. A signature may omit important flags, traps or side effects, so combine instruction tests with retirement-state comparison, assertions, and system scenarios.
+
+The processor can now be judged against an opinion that did not come from its own RTL. So far its programs have lived in a memory that answers at once. Part IV looks at what happens when it does not.
 
 ## Hands-on Experiments {#spike-sail-hands-on-experiments}
 
@@ -165,9 +171,9 @@ The `until` condition stops when the loop's result reaches hexadecimal 15. At th
 
 [Advanced · C2 build / C1 run](../../learning-paths.qmd#sec-path-labels){#act-sail-example .learning-activity}
 
-**Adaptation template:** the modern `sail_riscv_sim` command was not executed in the recorded environment. The older RV64 executable recipe below was checked; use only the CLI/options supported by the selected installation.
+This example has two forms. The one for an older Sail, at the end, is a **checked recipe**. The first, for `sail_riscv_sim`, is **for reading**: it has not been run for this book, so check each option against the help of your version.
 
-For the `sail_riscv_sim` interface used in the supplied edition, inspect help and save its default configuration before running:
+With `sail_riscv_sim`, inspect the help and save the default configuration before running:
 
 ```bash
 set -euo pipefail
@@ -195,7 +201,7 @@ diff -i expected.signature sail.sig
 diff -i spike.sig sail.sig
 ```
 
-The shared program was compiled and run successfully using Spike 1.1.1-dev and this older Sail executable in the local Wally toolchain container. Both produced the expected three-word signature. The newer `sail_riscv_sim` command documents the PDF's workflow and was not executed in that container.
+The shared program was compiled and run successfully using Spike 1.1.1-dev and this older Sail executable in the local Wally toolchain container. Both produced the expected three-word signature.
 
 Signature formatting matters: different granularities may split or reverse groups within a wider word. Use matching eight-byte granularity here. For other tools, compare decoded values using the documented byte ordering; rearranging lines until the text matches hides real differences.
 

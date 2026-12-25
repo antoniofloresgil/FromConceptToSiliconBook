@@ -4,7 +4,7 @@ Many of the first bugs in SystemVerilog are not syntax errors: a latch where a w
 
 The small modules in it, a word selector, an enabled sample pipeline, a request controller, an elastic slice and an instruction decoder, are exercised by `python labs/run.py run foundations` in the [laboratory package](../../appendices/reproducible-labs.qmd).
 
-## Concepts {#systemverilog-concepts}
+## Describing hardware, not steps {#systemverilog-concepts}
 
 []{#ref-systemverilog-concepts .reference-destination}
 
@@ -192,7 +192,7 @@ Reusable RTL describes hardware with an explicit contract: interface widths, leg
 
 A ready/valid channel transfers an item when both signals are high at the sampling clock edge. The producer owns data and valid; the consumer owns ready. Once valid is asserted, the producer must retain valid and the payload until acceptance. Backpressure changes when a transaction completes, not its contents.
 
-## Implementation {#systemverilog-implementation}
+## Building blocks you will reuse {#systemverilog-implementation}
 
 ### A parameterized combinational block
 
@@ -453,7 +453,7 @@ The arithmetic is settled, but it is only a formula. Something must fetch the nu
 ### Fundamentals exercises
 
 1. [Preparation · P0 · C1](../../learning-paths.qmd#sec-path-labels){#act-systemverilog-01 .learning-activity} — Draw the hardware implied by `word_select`, then test both select values and boundary payloads.
-2. [Preparation · P0 · C1](../../learning-paths.qmd#sec-path-labels){#act-systemverilog-02 .learning-activity} — Simulate `sample_pipeline` with distinct samples. Check reset priority, disabled cycles, and the two successive register captures. Compare blocking and nonblocking versions as an intentionally incorrect experiment.
+2. [Preparation · P0 · C1](../../learning-paths.qmd#sec-path-labels){#act-systemverilog-02 .learning-activity} — Simulate `sample_pipeline` with distinct samples. Check reset priority, disabled cycles, and the two successive register captures. Compare blocking and nonblocking versions as an intentionally incorrect experiment. Compare your answer with @sec-answer-nonblocking.
 3. [Preparation · P0 · C1](../../learning-paths.qmd#sec-path-labels){#act-systemverilog-03 .learning-activity} — Test `request_control` against a transition table, including start while busy and reset while active.
 4. [Preparation · P0 · C1](../../learning-paths.qmd#sec-path-labels){#act-systemverilog-04 .learning-activity} — Describe a small RAM with synchronous read and byte writes. Define the collision policy before writing a scoreboard; inspect whether the target tool infers memory or registers.
 5. [Preparation · P0 · C1](../../learning-paths.qmd#sec-path-labels){#act-systemverilog-05 .learning-activity} — Elaborate two widths and one disabled optional feature. Confirm interface stability and absence of undriven outputs.

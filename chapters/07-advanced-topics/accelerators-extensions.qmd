@@ -4,7 +4,7 @@
 
 An accelerator is worthwhile only when it improves the complete workload. Replacing ten arithmetic instructions by one fast hardware operation is not useful if moving operands, starting the unit, waiting for it and copying the result cost more than the saved execution. The starting point is therefore a measured software profile, a reference implementation and a clear contract for correctness.
 
-This chapter uses CORE-V Wally as the integration context and a finite-impulse-response (FIR) filter as a practical case. The FIR is deliberately modest: it has repeated multiply-accumulate work, a streaming memory-access pattern, a software reference model and a natural mapping to FPGA DSP blocks. The architecture and RTL described as an **implementation proposal** are not claimed to be part of the current Wally repository.
+This chapter uses CORE-V Wally as the integration context and a finite-impulse-response (FIR) filter as a practical case. A FIR filter is a dot product repeated at every sample, so it takes the idea of the book's accelerator to data that never stops arriving. It is deliberately modest: it has repeated multiply-accumulate work, a streaming memory-access pattern, a software reference model and a natural mapping to FPGA DSP blocks. The architecture and RTL described as an **implementation proposal** are not claimed to be part of the current Wally repository.
 
 ### The design-space choices
 

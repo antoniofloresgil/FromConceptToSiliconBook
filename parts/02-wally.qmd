@@ -1,0 +1,9 @@
+# II. The Wally Core and Its Pipelines
+
+**How does a real processor keep several instructions moving without mixing them up?**
+
+Part I explained the pipeline on paper. This part opens the source of CORE-V Wally, a configurable RISC-V processor, and follows instructions through it: where they wait, where they are cancelled and which signals make that decision. The second chapter then takes the same idea out of the processor. Any circuit that passes data from one stage to the next needs rules for waiting, and so does any circuit that passes data between two clocks.
+
+Learn to find your way around Wally rather than to remember it. The later parts return to the same modules with new questions.
+
+**What the accelerator gains.** A place beside a real processor, outside its pipeline, and a second version of its circuit with one more register. That register costs a cycle for every pair. Whether it is worth the price cannot be decided yet, and Part V will settle it with a routed design.

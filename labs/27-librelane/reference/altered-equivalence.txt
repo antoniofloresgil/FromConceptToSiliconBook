@@ -1,0 +1,922 @@
+
+-- Running command `read_verilog -sv /work/labs/07-implementation/rtl/accumulator.sv; hierarchy -check -top accumulator; flatten; proc; opt; select -set inner w:* x:* %d; rename -hide @inner; select -clear; rename accumulator gold; design -stash gold; read_liberty -ignore_miss_func /pdk/ciel/sky130/versions/8afc8346a57fe1ab7934ba5a6056ea8b43078e71/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib; read_verilog /work/labs/build/librelane/altered.v; delete t:sky130_fd_sc_hd__tapvpwrvgnd_* t:sky130_fd_sc_hd__fill_*; hierarchy -check -top accumulator; flatten; proc; opt; select -set inner w:* x:* %d; rename -hide @inner; select -clear; rename accumulator gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_induct -seq 5; equiv_status -assert' --
+
+1. Executing Verilog-2005 frontend: /work/labs/07-implementation/rtl/accumulator.sv
+Parsing SystemVerilog input from `/work/labs/07-implementation/rtl/accumulator.sv' to AST representation.
+Generating RTLIL representation for module `\accumulator'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \accumulator
+
+2.2. Analyzing design hierarchy..
+Top module:  \accumulator
+Removed 0 unused modules.
+
+3. Executing FLATTEN pass (flatten design).
+
+4. Executing PROC pass (convert processes to netlists).
+
+4.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+4.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 2 switch rules as full_case in process $proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4 in module accumulator.
+Removed a total of 0 dead cases.
+
+4.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 2 redundant assignments.
+Promoted 1 assignment to connection.
+
+4.4. Executing PROC_INIT pass (extract init attributes).
+
+4.5. Executing PROC_ARST pass (detect async resets in processes).
+
+4.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~2 debug messages>
+
+4.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4'.
+     1/3: $0\Overflow[0:0]
+     2/3: $0\Valid[0:0]
+     3/3: $0\Sum[15:0]
+Creating decoders for process `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:13$1'.
+
+4.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `\accumulator.\next_sum' from process `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:13$1'.
+
+4.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\accumulator.\Sum' using process `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4'.
+  created $dff cell `$procdff$24' with positive edge clock.
+Creating register for signal `\accumulator.\Valid' using process `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4'.
+  created $dff cell `$procdff$25' with positive edge clock.
+Creating register for signal `\accumulator.\Overflow' using process `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4'.
+  created $dff cell `$procdff$26' with positive edge clock.
+
+4.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+4.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 2 empty switches in `\accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4'.
+Removing empty process `accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:14$4'.
+Removing empty process `accumulator.$proc$/work/labs/07-implementation/rtl/accumulator.sv:13$1'.
+Cleaned up 2 empty switches.
+
+4.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+5. Executing OPT pass (performing simple optimizations).
+
+5.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+5.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\accumulator'.
+Computing hashes of 12 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Removed a total of 0 cells.
+
+5.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \accumulator..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~9 debug messages>
+
+5.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \accumulator.
+Performed a total of 0 changes.
+
+5.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\accumulator'.
+Computing hashes of 12 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Removed a total of 0 cells.
+
+5.6. Executing OPT_DFF pass (perform DFF optimizations).
+Adding SRST signal on $procdff$24 ($dff) from module accumulator (D = $procmux$19_Y, Q = \Sum, rval = 16'0000000000000000).
+Adding EN signal on $auto$ff.cc:337:slice$27 ($sdff) from module accumulator (D = \next_sum [15:0], Q = \Sum).
+Adding SRST signal on $procdff$25 ($dff) from module accumulator (D = $procmux$13_Y, Q = \Valid, rval = 1'0).
+Adding SRST signal on $procdff$26 ($dff) from module accumulator (D = \next_sum [16], Q = \Overflow, rval = 1'0).
+
+5.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \accumulator..
+Removed 5 unused cells and 16 unused wires.
+<suppressed ~6 debug messages>
+
+5.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+5.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+5.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \accumulator..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~2 debug messages>
+
+5.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \accumulator.
+Performed a total of 0 changes.
+
+5.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\accumulator'.
+Computing hashes of 9 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Removed a total of 0 cells.
+
+5.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+5.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \accumulator..
+
+5.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+5.16. Finished fast OPT passes. (There is nothing left to do.)
+Renaming module \accumulator to \gold.
+
+6. Executing Liberty frontend: /pdk/ciel/sky130/versions/8afc8346a57fe1ab7934ba5a6056ea8b43078e71/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+Ignoring cell sky130_fd_sc_hd__dlclkp_1 with missing function on output GCLK.
+Ignoring cell sky130_fd_sc_hd__dlclkp_2 with missing function on output GCLK.
+Ignoring cell sky130_fd_sc_hd__dlclkp_4 with missing function on output GCLK.
+Ignoring cell sky130_fd_sc_hd__sdlclkp_1 with missing function on output GCLK.
+Ignoring cell sky130_fd_sc_hd__sdlclkp_2 with missing function on output GCLK.
+Ignoring cell sky130_fd_sc_hd__sdlclkp_4 with missing function on output GCLK.
+Imported 422 cell types from liberty file.
+
+7. Executing Verilog-2005 frontend: /work/labs/build/librelane/altered.v
+Parsing Verilog input from `/work/labs/build/librelane/altered.v' to AST representation.
+Generating RTLIL representation for module `\accumulator'.
+Successfully finished Verilog frontend.
+
+8. Executing HIERARCHY pass (managing design hierarchy).
+
+8.1. Analyzing design hierarchy..
+Top module:  \accumulator
+Used module:     \sky130_fd_sc_hd__nand2_2
+Used module:     \sky130_fd_sc_hd__a21oi_2
+Used module:     \sky130_fd_sc_hd__o21ai_2
+Used module:     \sky130_fd_sc_hd__xnor2_2
+Used module:     \sky130_fd_sc_hd__o221a_2
+Used module:     \sky130_fd_sc_hd__o22a_2
+Used module:     \sky130_fd_sc_hd__nor2_2
+Used module:     \sky130_fd_sc_hd__or2_2
+Used module:     \sky130_fd_sc_hd__a21o_2
+Used module:     \sky130_fd_sc_hd__inv_2
+Used module:     \sky130_fd_sc_hd__and2_2
+Used module:     \sky130_fd_sc_hd__nand3_2
+Used module:     \sky130_fd_sc_hd__o21ba_2
+Used module:     \sky130_fd_sc_hd__nand2b_2
+Used module:     \sky130_fd_sc_hd__o211a_2
+Used module:     \sky130_fd_sc_hd__a211oi_2
+Used module:     \sky130_fd_sc_hd__xor2_2
+Used module:     \sky130_fd_sc_hd__and2b_2
+Used module:     \sky130_fd_sc_hd__o31a_2
+Used module:     \sky130_fd_sc_hd__a221oi_2
+Used module:     \sky130_fd_sc_hd__a211o_2
+Used module:     \sky130_fd_sc_hd__o21a_2
+Used module:     \sky130_fd_sc_hd__a2bb2o_2
+Used module:     \sky130_fd_sc_hd__o31ai_2
+Used module:     \sky130_fd_sc_hd__and3_2
+Used module:     \sky130_fd_sc_hd__o32a_2
+Used module:     \sky130_fd_sc_hd__a21bo_2
+Used module:     \sky130_fd_sc_hd__nand4_2
+Used module:     \sky130_fd_sc_hd__a31o_2
+Used module:     \sky130_fd_sc_hd__a21boi_2
+Used module:     \sky130_fd_sc_hd__o311a_2
+Used module:     \sky130_fd_sc_hd__or3b_2
+Used module:     \sky130_fd_sc_hd__o21bai_2
+Used module:     \sky130_fd_sc_hd__dfxtp_2
+Used module:     \sky130_fd_sc_hd__decap_3
+Used module:     \sky130_fd_sc_hd__clkbuf_16
+Used module:     \sky130_fd_sc_hd__clkbuf_4
+Used module:     \sky130_fd_sc_hd__clkdlybuf4s25_1
+Used module:     \sky130_fd_sc_hd__dlygate4sd3_1
+
+8.2. Analyzing design hierarchy..
+Top module:  \accumulator
+Used module:     \sky130_fd_sc_hd__nand2_2
+Used module:     \sky130_fd_sc_hd__a21oi_2
+Used module:     \sky130_fd_sc_hd__o21ai_2
+Used module:     \sky130_fd_sc_hd__xnor2_2
+Used module:     \sky130_fd_sc_hd__o221a_2
+Used module:     \sky130_fd_sc_hd__o22a_2
+Used module:     \sky130_fd_sc_hd__nor2_2
+Used module:     \sky130_fd_sc_hd__or2_2
+Used module:     \sky130_fd_sc_hd__a21o_2
+Used module:     \sky130_fd_sc_hd__inv_2
+Used module:     \sky130_fd_sc_hd__and2_2
+Used module:     \sky130_fd_sc_hd__nand3_2
+Used module:     \sky130_fd_sc_hd__o21ba_2
+Used module:     \sky130_fd_sc_hd__nand2b_2
+Used module:     \sky130_fd_sc_hd__o211a_2
+Used module:     \sky130_fd_sc_hd__a211oi_2
+Used module:     \sky130_fd_sc_hd__xor2_2
+Used module:     \sky130_fd_sc_hd__and2b_2
+Used module:     \sky130_fd_sc_hd__o31a_2
+Used module:     \sky130_fd_sc_hd__a221oi_2
+Used module:     \sky130_fd_sc_hd__a211o_2
+Used module:     \sky130_fd_sc_hd__o21a_2
+Used module:     \sky130_fd_sc_hd__a2bb2o_2
+Used module:     \sky130_fd_sc_hd__o31ai_2
+Used module:     \sky130_fd_sc_hd__and3_2
+Used module:     \sky130_fd_sc_hd__o32a_2
+Used module:     \sky130_fd_sc_hd__a21bo_2
+Used module:     \sky130_fd_sc_hd__nand4_2
+Used module:     \sky130_fd_sc_hd__a31o_2
+Used module:     \sky130_fd_sc_hd__a21boi_2
+Used module:     \sky130_fd_sc_hd__o311a_2
+Used module:     \sky130_fd_sc_hd__or3b_2
+Used module:     \sky130_fd_sc_hd__o21bai_2
+Used module:     \sky130_fd_sc_hd__dfxtp_2
+Used module:     \sky130_fd_sc_hd__decap_3
+Used module:     \sky130_fd_sc_hd__clkbuf_16
+Used module:     \sky130_fd_sc_hd__clkbuf_4
+Used module:     \sky130_fd_sc_hd__clkdlybuf4s25_1
+Used module:     \sky130_fd_sc_hd__dlygate4sd3_1
+Removing unused module `\sky130_fd_sc_hd__xor3_4'.
+Removing unused module `\sky130_fd_sc_hd__xor3_2'.
+Removing unused module `\sky130_fd_sc_hd__xor3_1'.
+Removing unused module `\sky130_fd_sc_hd__xor2_4'.
+Removing unused module `\sky130_fd_sc_hd__xor2_1'.
+Removing unused module `\sky130_fd_sc_hd__xnor3_4'.
+Removing unused module `\sky130_fd_sc_hd__xnor3_2'.
+Removing unused module `\sky130_fd_sc_hd__xnor3_1'.
+Removing unused module `\sky130_fd_sc_hd__xnor2_4'.
+Removing unused module `\sky130_fd_sc_hd__xnor2_1'.
+Removing unused module `\sky130_fd_sc_hd__sedfxtp_4'.
+Removing unused module `\sky130_fd_sc_hd__sedfxtp_2'.
+Removing unused module `\sky130_fd_sc_hd__sedfxtp_1'.
+Removing unused module `\sky130_fd_sc_hd__sedfxbp_2'.
+Removing unused module `\sky130_fd_sc_hd__sedfxbp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfxtp_4'.
+Removing unused module `\sky130_fd_sc_hd__sdfxtp_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfxtp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfxbp_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfxbp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfstp_4'.
+Removing unused module `\sky130_fd_sc_hd__sdfstp_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfstp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfsbp_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfsbp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfrtp_4'.
+Removing unused module `\sky130_fd_sc_hd__sdfrtp_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfrtp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfrtn_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfrbp_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfrbp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfbbp_1'.
+Removing unused module `\sky130_fd_sc_hd__sdfbbn_2'.
+Removing unused module `\sky130_fd_sc_hd__sdfbbn_1'.
+Removing unused module `\sky130_fd_sc_hd__probec_p_8'.
+Removing unused module `\sky130_fd_sc_hd__probe_p_8'.
+Removing unused module `\sky130_fd_sc_hd__or4bb_4'.
+Removing unused module `\sky130_fd_sc_hd__or4bb_2'.
+Removing unused module `\sky130_fd_sc_hd__or4bb_1'.
+Removing unused module `\sky130_fd_sc_hd__or4b_4'.
+Removing unused module `\sky130_fd_sc_hd__or4b_2'.
+Removing unused module `\sky130_fd_sc_hd__or4b_1'.
+Removing unused module `\sky130_fd_sc_hd__or4_4'.
+Removing unused module `\sky130_fd_sc_hd__or4_2'.
+Removing unused module `\sky130_fd_sc_hd__or4_1'.
+Removing unused module `\sky130_fd_sc_hd__or3b_4'.
+Removing unused module `\sky130_fd_sc_hd__or3b_1'.
+Removing unused module `\sky130_fd_sc_hd__or3_4'.
+Removing unused module `\sky130_fd_sc_hd__or3_2'.
+Removing unused module `\sky130_fd_sc_hd__or3_1'.
+Removing unused module `\sky130_fd_sc_hd__or2b_4'.
+Removing unused module `\sky130_fd_sc_hd__or2b_2'.
+Removing unused module `\sky130_fd_sc_hd__or2b_1'.
+Removing unused module `\sky130_fd_sc_hd__or2_4'.
+Removing unused module `\sky130_fd_sc_hd__or2_1'.
+Removing unused module `\sky130_fd_sc_hd__or2_0'.
+Removing unused module `\sky130_fd_sc_hd__o41ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o41ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o41ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o41a_4'.
+Removing unused module `\sky130_fd_sc_hd__o41a_2'.
+Removing unused module `\sky130_fd_sc_hd__o41a_1'.
+Removing unused module `\sky130_fd_sc_hd__o32ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o32ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o32ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o32a_4'.
+Removing unused module `\sky130_fd_sc_hd__o32a_1'.
+Removing unused module `\sky130_fd_sc_hd__o31ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o31ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o31a_4'.
+Removing unused module `\sky130_fd_sc_hd__o31a_1'.
+Removing unused module `\sky130_fd_sc_hd__o311ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o311ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o311ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o311ai_0'.
+Removing unused module `\sky130_fd_sc_hd__o311a_4'.
+Removing unused module `\sky130_fd_sc_hd__o311a_1'.
+Removing unused module `\sky130_fd_sc_hd__o2bb2ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o2bb2ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o2bb2ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o2bb2a_4'.
+Removing unused module `\sky130_fd_sc_hd__o2bb2a_2'.
+Removing unused module `\sky130_fd_sc_hd__o2bb2a_1'.
+Removing unused module `\sky130_fd_sc_hd__o22ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o22ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o22ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o22a_4'.
+Removing unused module `\sky130_fd_sc_hd__o22a_1'.
+Removing unused module `\sky130_fd_sc_hd__o221ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o221ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o221ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o221a_4'.
+Removing unused module `\sky130_fd_sc_hd__o221a_1'.
+Removing unused module `\sky130_fd_sc_hd__o21bai_4'.
+Removing unused module `\sky130_fd_sc_hd__o21bai_1'.
+Removing unused module `\sky130_fd_sc_hd__o21ba_4'.
+Removing unused module `\sky130_fd_sc_hd__o21ba_1'.
+Removing unused module `\sky130_fd_sc_hd__o21ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o21ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o21ai_0'.
+Removing unused module `\sky130_fd_sc_hd__o21a_4'.
+Removing unused module `\sky130_fd_sc_hd__o21a_1'.
+Removing unused module `\sky130_fd_sc_hd__o211ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o211ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o211ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o211a_4'.
+Removing unused module `\sky130_fd_sc_hd__o211a_1'.
+Removing unused module `\sky130_fd_sc_hd__o2111ai_4'.
+Removing unused module `\sky130_fd_sc_hd__o2111ai_2'.
+Removing unused module `\sky130_fd_sc_hd__o2111ai_1'.
+Removing unused module `\sky130_fd_sc_hd__o2111a_4'.
+Removing unused module `\sky130_fd_sc_hd__o2111a_2'.
+Removing unused module `\sky130_fd_sc_hd__o2111a_1'.
+Removing unused module `\sky130_fd_sc_hd__nor4bb_4'.
+Removing unused module `\sky130_fd_sc_hd__nor4bb_2'.
+Removing unused module `\sky130_fd_sc_hd__nor4bb_1'.
+Removing unused module `\sky130_fd_sc_hd__nor4b_4'.
+Removing unused module `\sky130_fd_sc_hd__nor4b_2'.
+Removing unused module `\sky130_fd_sc_hd__nor4b_1'.
+Removing unused module `\sky130_fd_sc_hd__nor4_4'.
+Removing unused module `\sky130_fd_sc_hd__nor4_2'.
+Removing unused module `\sky130_fd_sc_hd__nor4_1'.
+Removing unused module `\sky130_fd_sc_hd__nor3b_4'.
+Removing unused module `\sky130_fd_sc_hd__nor3b_2'.
+Removing unused module `\sky130_fd_sc_hd__nor3b_1'.
+Removing unused module `\sky130_fd_sc_hd__nor3_4'.
+Removing unused module `\sky130_fd_sc_hd__nor3_2'.
+Removing unused module `\sky130_fd_sc_hd__nor3_1'.
+Removing unused module `\sky130_fd_sc_hd__nor2b_4'.
+Removing unused module `\sky130_fd_sc_hd__nor2b_2'.
+Removing unused module `\sky130_fd_sc_hd__nor2b_1'.
+Removing unused module `\sky130_fd_sc_hd__nor2_8'.
+Removing unused module `\sky130_fd_sc_hd__nor2_4'.
+Removing unused module `\sky130_fd_sc_hd__nor2_1'.
+Removing unused module `\sky130_fd_sc_hd__nand4bb_4'.
+Removing unused module `\sky130_fd_sc_hd__nand4bb_2'.
+Removing unused module `\sky130_fd_sc_hd__nand4bb_1'.
+Removing unused module `\sky130_fd_sc_hd__nand4b_4'.
+Removing unused module `\sky130_fd_sc_hd__nand4b_2'.
+Removing unused module `\sky130_fd_sc_hd__nand4b_1'.
+Removing unused module `\sky130_fd_sc_hd__nand4_4'.
+Removing unused module `\sky130_fd_sc_hd__nand4_1'.
+Removing unused module `\sky130_fd_sc_hd__nand3b_4'.
+Removing unused module `\sky130_fd_sc_hd__nand3b_2'.
+Removing unused module `\sky130_fd_sc_hd__nand3b_1'.
+Removing unused module `\sky130_fd_sc_hd__nand3_4'.
+Removing unused module `\sky130_fd_sc_hd__nand3_1'.
+Removing unused module `\sky130_fd_sc_hd__nand2b_4'.
+Removing unused module `\sky130_fd_sc_hd__nand2b_1'.
+Removing unused module `\sky130_fd_sc_hd__nand2_8'.
+Removing unused module `\sky130_fd_sc_hd__nand2_4'.
+Removing unused module `\sky130_fd_sc_hd__nand2_1'.
+Removing unused module `\sky130_fd_sc_hd__mux4_4'.
+Removing unused module `\sky130_fd_sc_hd__mux4_2'.
+Removing unused module `\sky130_fd_sc_hd__mux4_1'.
+Removing unused module `\sky130_fd_sc_hd__mux2i_4'.
+Removing unused module `\sky130_fd_sc_hd__mux2i_2'.
+Removing unused module `\sky130_fd_sc_hd__mux2i_1'.
+Removing unused module `\sky130_fd_sc_hd__mux2_8'.
+Removing unused module `\sky130_fd_sc_hd__mux2_4'.
+Removing unused module `\sky130_fd_sc_hd__mux2_2'.
+Removing unused module `\sky130_fd_sc_hd__mux2_1'.
+Removing unused module `\sky130_fd_sc_hd__maj3_4'.
+Removing unused module `\sky130_fd_sc_hd__maj3_2'.
+Removing unused module `\sky130_fd_sc_hd__maj3_1'.
+Removing unused module `\sky130_fd_sc_hd__macro_sparecell'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_tap_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_tap_2'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_tap_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_isowell_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_hl_isowell_tap_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_hl_isowell_tap_2'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_lsbuf_lh_hl_isowell_tap_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_isobufsrckapwr_16'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_isobufsrc_8'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_isobufsrc_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_isobufsrc_2'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_isobufsrc_16'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_isobufsrc_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_inputisolatch_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_inputiso1p_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_inputiso1n_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_inputiso0p_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_inputiso0n_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_decapkapwr_8'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_decapkapwr_6'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_decapkapwr_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_decapkapwr_3'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_decapkapwr_12'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkinvkapwr_8'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkinvkapwr_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkinvkapwr_2'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkinvkapwr_16'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkinvkapwr_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkbufkapwr_8'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkbufkapwr_4'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkbufkapwr_2'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkbufkapwr_16'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_clkbufkapwr_1'.
+Removing unused module `\sky130_fd_sc_hd__lpflow_bleeder_1'.
+Removing unused module `\sky130_fd_sc_hd__inv_8'.
+Removing unused module `\sky130_fd_sc_hd__inv_6'.
+Removing unused module `\sky130_fd_sc_hd__inv_4'.
+Removing unused module `\sky130_fd_sc_hd__inv_16'.
+Removing unused module `\sky130_fd_sc_hd__inv_12'.
+Removing unused module `\sky130_fd_sc_hd__inv_1'.
+Removing unused module `\sky130_fd_sc_hd__ha_4'.
+Removing unused module `\sky130_fd_sc_hd__ha_2'.
+Removing unused module `\sky130_fd_sc_hd__ha_1'.
+Removing unused module `\sky130_fd_sc_hd__fahcon_1'.
+Removing unused module `\sky130_fd_sc_hd__fahcin_1'.
+Removing unused module `\sky130_fd_sc_hd__fah_1'.
+Removing unused module `\sky130_fd_sc_hd__fa_4'.
+Removing unused module `\sky130_fd_sc_hd__fa_2'.
+Removing unused module `\sky130_fd_sc_hd__fa_1'.
+Removing unused module `\sky130_fd_sc_hd__einvp_8'.
+Removing unused module `\sky130_fd_sc_hd__einvp_4'.
+Removing unused module `\sky130_fd_sc_hd__einvp_2'.
+Removing unused module `\sky130_fd_sc_hd__einvp_1'.
+Removing unused module `\sky130_fd_sc_hd__einvn_8'.
+Removing unused module `\sky130_fd_sc_hd__einvn_4'.
+Removing unused module `\sky130_fd_sc_hd__einvn_2'.
+Removing unused module `\sky130_fd_sc_hd__einvn_1'.
+Removing unused module `\sky130_fd_sc_hd__einvn_0'.
+Removing unused module `\sky130_fd_sc_hd__edfxtp_1'.
+Removing unused module `\sky130_fd_sc_hd__edfxbp_1'.
+Removing unused module `\sky130_fd_sc_hd__ebufn_8'.
+Removing unused module `\sky130_fd_sc_hd__ebufn_4'.
+Removing unused module `\sky130_fd_sc_hd__ebufn_2'.
+Removing unused module `\sky130_fd_sc_hd__ebufn_1'.
+Removing unused module `\sky130_fd_sc_hd__dlymetal6s6s_1'.
+Removing unused module `\sky130_fd_sc_hd__dlymetal6s4s_1'.
+Removing unused module `\sky130_fd_sc_hd__dlymetal6s2s_1'.
+Removing unused module `\sky130_fd_sc_hd__dlygate4sd2_1'.
+Removing unused module `\sky130_fd_sc_hd__dlygate4sd1_1'.
+Removing unused module `\sky130_fd_sc_hd__dlxtp_1'.
+Removing unused module `\sky130_fd_sc_hd__dlxtn_4'.
+Removing unused module `\sky130_fd_sc_hd__dlxtn_2'.
+Removing unused module `\sky130_fd_sc_hd__dlxtn_1'.
+Removing unused module `\sky130_fd_sc_hd__dlxbp_1'.
+Removing unused module `\sky130_fd_sc_hd__dlxbn_2'.
+Removing unused module `\sky130_fd_sc_hd__dlxbn_1'.
+Removing unused module `\sky130_fd_sc_hd__dlrtp_4'.
+Removing unused module `\sky130_fd_sc_hd__dlrtp_2'.
+Removing unused module `\sky130_fd_sc_hd__dlrtp_1'.
+Removing unused module `\sky130_fd_sc_hd__dlrtn_4'.
+Removing unused module `\sky130_fd_sc_hd__dlrtn_2'.
+Removing unused module `\sky130_fd_sc_hd__dlrtn_1'.
+Removing unused module `\sky130_fd_sc_hd__dlrbp_2'.
+Removing unused module `\sky130_fd_sc_hd__dlrbp_1'.
+Removing unused module `\sky130_fd_sc_hd__dlrbn_2'.
+Removing unused module `\sky130_fd_sc_hd__dlrbn_1'.
+Removing unused module `\sky130_fd_sc_hd__diode_2'.
+Removing unused module `\sky130_fd_sc_hd__dfxtp_4'.
+Removing unused module `\sky130_fd_sc_hd__dfxtp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfxbp_2'.
+Removing unused module `\sky130_fd_sc_hd__dfxbp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfstp_4'.
+Removing unused module `\sky130_fd_sc_hd__dfstp_2'.
+Removing unused module `\sky130_fd_sc_hd__dfstp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfsbp_2'.
+Removing unused module `\sky130_fd_sc_hd__dfsbp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfrtp_4'.
+Removing unused module `\sky130_fd_sc_hd__dfrtp_2'.
+Removing unused module `\sky130_fd_sc_hd__dfrtp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfrtn_1'.
+Removing unused module `\sky130_fd_sc_hd__dfrbp_2'.
+Removing unused module `\sky130_fd_sc_hd__dfrbp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfbbp_1'.
+Removing unused module `\sky130_fd_sc_hd__dfbbn_2'.
+Removing unused module `\sky130_fd_sc_hd__dfbbn_1'.
+Removing unused module `\sky130_fd_sc_hd__decap_8'.
+Removing unused module `\sky130_fd_sc_hd__decap_6'.
+Removing unused module `\sky130_fd_sc_hd__decap_4'.
+Removing unused module `\sky130_fd_sc_hd__decap_12'.
+Removing unused module `\sky130_fd_sc_hd__conb_1'.
+Removing unused module `\sky130_fd_sc_hd__clkinvlp_4'.
+Removing unused module `\sky130_fd_sc_hd__clkinvlp_2'.
+Removing unused module `\sky130_fd_sc_hd__clkinv_8'.
+Removing unused module `\sky130_fd_sc_hd__clkinv_4'.
+Removing unused module `\sky130_fd_sc_hd__clkinv_2'.
+Removing unused module `\sky130_fd_sc_hd__clkinv_16'.
+Removing unused module `\sky130_fd_sc_hd__clkinv_1'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s50_2'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s50_1'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s25_2'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s18_2'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s18_1'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s15_2'.
+Removing unused module `\sky130_fd_sc_hd__clkdlybuf4s15_1'.
+Removing unused module `\sky130_fd_sc_hd__clkbuf_8'.
+Removing unused module `\sky130_fd_sc_hd__clkbuf_2'.
+Removing unused module `\sky130_fd_sc_hd__clkbuf_1'.
+Removing unused module `\sky130_fd_sc_hd__bufinv_8'.
+Removing unused module `\sky130_fd_sc_hd__bufinv_16'.
+Removing unused module `\sky130_fd_sc_hd__bufbuf_8'.
+Removing unused module `\sky130_fd_sc_hd__bufbuf_16'.
+Removing unused module `\sky130_fd_sc_hd__buf_8'.
+Removing unused module `\sky130_fd_sc_hd__buf_6'.
+Removing unused module `\sky130_fd_sc_hd__buf_4'.
+Removing unused module `\sky130_fd_sc_hd__buf_2'.
+Removing unused module `\sky130_fd_sc_hd__buf_16'.
+Removing unused module `\sky130_fd_sc_hd__buf_12'.
+Removing unused module `\sky130_fd_sc_hd__buf_1'.
+Removing unused module `\sky130_fd_sc_hd__and4bb_4'.
+Removing unused module `\sky130_fd_sc_hd__and4bb_2'.
+Removing unused module `\sky130_fd_sc_hd__and4bb_1'.
+Removing unused module `\sky130_fd_sc_hd__and4b_4'.
+Removing unused module `\sky130_fd_sc_hd__and4b_2'.
+Removing unused module `\sky130_fd_sc_hd__and4b_1'.
+Removing unused module `\sky130_fd_sc_hd__and4_4'.
+Removing unused module `\sky130_fd_sc_hd__and4_2'.
+Removing unused module `\sky130_fd_sc_hd__and4_1'.
+Removing unused module `\sky130_fd_sc_hd__and3b_4'.
+Removing unused module `\sky130_fd_sc_hd__and3b_2'.
+Removing unused module `\sky130_fd_sc_hd__and3b_1'.
+Removing unused module `\sky130_fd_sc_hd__and3_4'.
+Removing unused module `\sky130_fd_sc_hd__and3_1'.
+Removing unused module `\sky130_fd_sc_hd__and2b_4'.
+Removing unused module `\sky130_fd_sc_hd__and2b_1'.
+Removing unused module `\sky130_fd_sc_hd__and2_4'.
+Removing unused module `\sky130_fd_sc_hd__and2_1'.
+Removing unused module `\sky130_fd_sc_hd__and2_0'.
+Removing unused module `\sky130_fd_sc_hd__a41oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a41oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a41oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a41o_4'.
+Removing unused module `\sky130_fd_sc_hd__a41o_2'.
+Removing unused module `\sky130_fd_sc_hd__a41o_1'.
+Removing unused module `\sky130_fd_sc_hd__a32oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a32oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a32oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a32o_4'.
+Removing unused module `\sky130_fd_sc_hd__a32o_2'.
+Removing unused module `\sky130_fd_sc_hd__a32o_1'.
+Removing unused module `\sky130_fd_sc_hd__a31oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a31oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a31oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a31o_4'.
+Removing unused module `\sky130_fd_sc_hd__a31o_1'.
+Removing unused module `\sky130_fd_sc_hd__a311oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a311oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a311oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a311o_4'.
+Removing unused module `\sky130_fd_sc_hd__a311o_2'.
+Removing unused module `\sky130_fd_sc_hd__a311o_1'.
+Removing unused module `\sky130_fd_sc_hd__a2bb2oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a2bb2oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a2bb2oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a2bb2o_4'.
+Removing unused module `\sky130_fd_sc_hd__a2bb2o_1'.
+Removing unused module `\sky130_fd_sc_hd__a22oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a22oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a22oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a22o_4'.
+Removing unused module `\sky130_fd_sc_hd__a22o_2'.
+Removing unused module `\sky130_fd_sc_hd__a22o_1'.
+Removing unused module `\sky130_fd_sc_hd__a222oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a221oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a221oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a221o_4'.
+Removing unused module `\sky130_fd_sc_hd__a221o_2'.
+Removing unused module `\sky130_fd_sc_hd__a221o_1'.
+Removing unused module `\sky130_fd_sc_hd__a21oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a21oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a21o_4'.
+Removing unused module `\sky130_fd_sc_hd__a21o_1'.
+Removing unused module `\sky130_fd_sc_hd__a21boi_4'.
+Removing unused module `\sky130_fd_sc_hd__a21boi_1'.
+Removing unused module `\sky130_fd_sc_hd__a21boi_0'.
+Removing unused module `\sky130_fd_sc_hd__a21bo_4'.
+Removing unused module `\sky130_fd_sc_hd__a21bo_1'.
+Removing unused module `\sky130_fd_sc_hd__a211oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a211oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a211o_4'.
+Removing unused module `\sky130_fd_sc_hd__a211o_1'.
+Removing unused module `\sky130_fd_sc_hd__a2111oi_4'.
+Removing unused module `\sky130_fd_sc_hd__a2111oi_2'.
+Removing unused module `\sky130_fd_sc_hd__a2111oi_1'.
+Removing unused module `\sky130_fd_sc_hd__a2111oi_0'.
+Removing unused module `\sky130_fd_sc_hd__a2111o_4'.
+Removing unused module `\sky130_fd_sc_hd__a2111o_2'.
+Removing unused module `\sky130_fd_sc_hd__a2111o_1'.
+Removed 383 unused modules.
+
+9. Executing FLATTEN pass (flatten design).
+Deleting now unused module sky130_fd_sc_hd__xnor2_2.
+Deleting now unused module sky130_fd_sc_hd__and2_2.
+Deleting now unused module sky130_fd_sc_hd__inv_2.
+Deleting now unused module sky130_fd_sc_hd__o21ai_2.
+Deleting now unused module sky130_fd_sc_hd__o32a_2.
+Deleting now unused module sky130_fd_sc_hd__xor2_2.
+Deleting now unused module sky130_fd_sc_hd__nand3_2.
+Deleting now unused module sky130_fd_sc_hd__decap_3.
+Deleting now unused module sky130_fd_sc_hd__or3b_2.
+Deleting now unused module sky130_fd_sc_hd__a221oi_2.
+Deleting now unused module sky130_fd_sc_hd__o21a_2.
+Deleting now unused module sky130_fd_sc_hd__nand2b_2.
+Deleting now unused module sky130_fd_sc_hd__dfxtp_2.
+Deleting now unused module sky130_fd_sc_hd__o31ai_2.
+Deleting now unused module sky130_fd_sc_hd__dlygate4sd3_1.
+Deleting now unused module sky130_fd_sc_hd__a21oi_2.
+Deleting now unused module sky130_fd_sc_hd__nor2_2.
+Deleting now unused module sky130_fd_sc_hd__o221a_2.
+Deleting now unused module sky130_fd_sc_hd__a21o_2.
+Deleting now unused module sky130_fd_sc_hd__nand2_2.
+Deleting now unused module sky130_fd_sc_hd__or2_2.
+Deleting now unused module sky130_fd_sc_hd__a21boi_2.
+Deleting now unused module sky130_fd_sc_hd__o311a_2.
+Deleting now unused module sky130_fd_sc_hd__o21bai_2.
+Deleting now unused module sky130_fd_sc_hd__a31o_2.
+Deleting now unused module sky130_fd_sc_hd__a21bo_2.
+Deleting now unused module sky130_fd_sc_hd__clkdlybuf4s25_1.
+Deleting now unused module sky130_fd_sc_hd__o211a_2.
+Deleting now unused module sky130_fd_sc_hd__a211oi_2.
+Deleting now unused module sky130_fd_sc_hd__o31a_2.
+Deleting now unused module sky130_fd_sc_hd__a211o_2.
+Deleting now unused module sky130_fd_sc_hd__o21ba_2.
+Deleting now unused module sky130_fd_sc_hd__nand4_2.
+Deleting now unused module sky130_fd_sc_hd__and3_2.
+Deleting now unused module sky130_fd_sc_hd__clkbuf_4.
+Deleting now unused module sky130_fd_sc_hd__o22a_2.
+Deleting now unused module sky130_fd_sc_hd__and2b_2.
+Deleting now unused module sky130_fd_sc_hd__clkbuf_16.
+Deleting now unused module sky130_fd_sc_hd__a2bb2o_2.
+<suppressed ~447 debug messages>
+
+10. Executing PROC pass (convert processes to netlists).
+
+10.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+10.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+10.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+10.4. Executing PROC_INIT pass (extract init attributes).
+
+10.5. Executing PROC_ARST pass (detect async resets in processes).
+
+10.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+10.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+10.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+10.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+10.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+10.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+10.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+<suppressed ~2 debug messages>
+
+11. Executing OPT pass (performing simple optimizations).
+
+11.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+11.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\accumulator'.
+Computing hashes of 1232 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Computing hashes of 1082 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Computing hashes of 1077 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+<suppressed ~465 debug messages>
+Removed a total of 155 cells.
+
+11.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \accumulator..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+11.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \accumulator.
+Performed a total of 0 changes.
+
+11.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\accumulator'.
+Computing hashes of 1077 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Removed a total of 0 cells.
+
+11.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+11.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \accumulator..
+Removed 2 unused cells and 545 unused wires.
+<suppressed ~5 debug messages>
+
+11.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+11.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+11.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \accumulator..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+11.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \accumulator.
+Performed a total of 0 changes.
+
+11.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\accumulator'.
+Computing hashes of 1075 cells of `\accumulator'.
+Finding duplicate cells in `\accumulator'.
+Removed a total of 0 cells.
+
+11.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+11.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \accumulator..
+
+11.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module accumulator.
+
+11.16. Finished fast OPT passes. (There is nothing left to do.)
+Renaming module \accumulator to \gate.
+
+12. Executing EQUIV_MAKE pass (creating equiv checking module).
+Presumably equivalent wires: A_gold (\A_gold), A_gate (\A_gate) -> A
+Presumably equivalent wires: B_gold (\B_gold), B_gate (\B_gate) -> B
+Presumably equivalent wires: Clear_gold (\Clear_gold), Clear_gate (\Clear_gate) -> Clear
+Presumably equivalent wires: Clk_gold (\Clk_gold), Clk_gate (\Clk_gate) -> Clk
+Presumably equivalent wires: Enable_gold (\Enable_gold), Enable_gate (\Enable_gate) -> Enable
+Presumably equivalent wires: Overflow_gold (\Overflow_gold), Overflow_gate ($auto$rename.cc:497:execute$5655_gate) -> Overflow
+Presumably equivalent wires: Reset_gold (\Reset_gold), Reset_gate (\Reset_gate) -> Reset
+Presumably equivalent wires: Sum_gold (\Sum_gold), Sum_gate ({ $auto$rename.cc:497:execute$5646_gate $auto$rename.cc:497:execute$5641_gate $auto$rename.cc:497:execute$5636_gate $auto$rename.cc:497:execute$5631_gate $auto$rename.cc:497:execute$5626_gate $auto$rename.cc:497:execute$5621_gate $auto$rename.cc:497:execute$5616_gate $auto$rename.cc:497:execute$5611_gate $auto$rename.cc:497:execute$5606_gate $auto$rename.cc:497:execute$5601_gate $auto$rename.cc:497:execute$5596_gate $auto$rename.cc:497:execute$5591_gate $auto$rename.cc:497:execute$5586_gate $auto$rename.cc:497:execute$5581_gate $auto$rename.cc:497:execute$5576_gate $auto$rename.cc:497:execute$5571_gate }) -> Sum
+Presumably equivalent wires: Valid_gold (\Valid_gold), Valid_gate ($auto$rename.cc:497:execute$5651_gate) -> Valid
+Changing input B of cell $flatten\_198_.$auto$liberty.cc:124:parse_func_reduce$972_gate ($_OR_): $auto$rename.cc:497:execute$5571_gate -> \Sum [0]
+Changing input A of cell $flatten\_200_.$auto$liberty.cc:61:parse_func_reduce$2434_gate ($_NOT_): $auto$rename.cc:497:execute$5571_gate -> \Sum [0]
+Changing input A of cell $flatten\_204_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5576_gate -> \Sum [1]
+Changing input A of cell $flatten\_210_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5576_gate -> \Sum [1]
+Changing input A of cell $flatten\_213_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5581_gate -> \Sum [2]
+Changing input A of cell $flatten\_214_.$auto$liberty.cc:61:parse_func_reduce$348_gate ($_NOT_): $auto$rename.cc:497:execute$5576_gate -> \Sum [1]
+Changing input A of cell $flatten\_218_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5581_gate -> \Sum [2]
+Changing input A of cell $flatten\_219_.$auto$liberty.cc:61:parse_func_reduce$348_gate ($_NOT_): $auto$rename.cc:497:execute$5581_gate -> \Sum [2]
+Changing input A of cell $flatten\_222_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5586_gate -> \Sum [3]
+Changing input A of cell $flatten\_229_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5586_gate -> \Sum [3]
+Changing input A of cell $flatten\_235_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5591_gate -> \Sum [4]
+Changing input A of cell $flatten\_235_.$auto$liberty.cc:61:parse_func_reduce$4184_gate ($_NOT_): $auto$rename.cc:497:execute$5591_gate -> \Sum [4]
+Changing input A of cell $flatten\_236_.$auto$liberty.cc:61:parse_func_reduce$348_gate ($_NOT_): $auto$rename.cc:497:execute$5586_gate -> \Sum [3]
+Changing input A of cell $flatten\_242_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5591_gate -> \Sum [4]
+Changing input A of cell $flatten\_246_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5596_gate -> \Sum [5]
+Changing input A of cell $flatten\_246_.$auto$liberty.cc:61:parse_func_reduce$4184_gate ($_NOT_): $auto$rename.cc:497:execute$5596_gate -> \Sum [5]
+Changing input A of cell $flatten\_250_.$auto$liberty.cc:108:parse_func_reduce$3030_gate ($_AND_): $auto$rename.cc:497:execute$5596_gate -> \Sum [5]
+Changing input A of cell $flatten\_250_.$auto$liberty.cc:108:parse_func_reduce$3042_gate ($_AND_): $auto$rename.cc:497:execute$5596_gate -> \Sum [5]
+Changing input A of cell $flatten\_253_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5601_gate -> \Sum [6]
+Changing input A of cell $flatten\_253_.$auto$liberty.cc:61:parse_func_reduce$4184_gate ($_NOT_): $auto$rename.cc:497:execute$5601_gate -> \Sum [6]
+Changing input A of cell $flatten\_263_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5601_gate -> \Sum [6]
+Changing input A of cell $flatten\_267_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5606_gate -> \Sum [7]
+Changing input A of cell $flatten\_267_.$auto$liberty.cc:61:parse_func_reduce$4184_gate ($_NOT_): $auto$rename.cc:497:execute$5606_gate -> \Sum [7]
+Changing input A of cell $flatten\_274_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5606_gate -> \Sum [7]
+Changing input A of cell $flatten\_277_.$auto$liberty.cc:61:parse_func_reduce$2374_gate ($_NOT_): $auto$rename.cc:497:execute$5611_gate -> \Sum [8]
+Changing input B of cell $flatten\_278_.$auto$liberty.cc:124:parse_func_reduce$328_gate ($_OR_): $auto$rename.cc:497:execute$5611_gate -> \Sum [8]
+Changing input A of cell $flatten\_293_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5611_gate -> \Sum [8]
+Changing input A of cell $flatten\_297_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5616_gate -> \Sum [9]
+Changing input A of cell $flatten\_303_.$auto$liberty.cc:61:parse_func_reduce$2932_gate ($_NOT_): $auto$rename.cc:497:execute$5616_gate -> \Sum [9]
+Changing input A of cell $flatten\_309_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5621_gate -> \Sum [10]
+Changing input A of cell $flatten\_309_.$auto$liberty.cc:61:parse_func_reduce$4184_gate ($_NOT_): $auto$rename.cc:497:execute$5621_gate -> \Sum [10]
+Changing input A of cell $flatten\_318_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5621_gate -> \Sum [10]
+Changing input A of cell $flatten\_322_.$auto$liberty.cc:108:parse_func_reduce$4190_gate ($_AND_): $auto$rename.cc:497:execute$5626_gate -> \Sum [11]
+Changing input A of cell $flatten\_328_.$auto$liberty.cc:61:parse_func_reduce$2932_gate ($_NOT_): $auto$rename.cc:497:execute$5626_gate -> \Sum [11]
+Changing input B of cell $flatten\_333_.$auto$liberty.cc:124:parse_func_reduce$328_gate ($_OR_): $auto$rename.cc:497:execute$5631_gate -> \Sum [12]
+Changing input A of cell $flatten\_346_.$auto$liberty.cc:61:parse_func_reduce$2932_gate ($_NOT_): $auto$rename.cc:497:execute$5631_gate -> \Sum [12]
+Changing input A of cell $flatten\_351_.$auto$liberty.cc:108:parse_func_reduce$4318_gate ($_AND_): $auto$rename.cc:497:execute$5636_gate -> \Sum [13]
+Changing input A of cell $flatten\_351_.$auto$liberty.cc:61:parse_func_reduce$4320_gate ($_NOT_): $auto$rename.cc:497:execute$5636_gate -> \Sum [13]
+Changing input A of cell $flatten\_358_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5636_gate -> \Sum [13]
+Changing input A of cell $flatten\_362_.$auto$liberty.cc:108:parse_func_reduce$4318_gate ($_AND_): $auto$rename.cc:497:execute$5641_gate -> \Sum [14]
+Changing input A of cell $flatten\_362_.$auto$liberty.cc:61:parse_func_reduce$4320_gate ($_NOT_): $auto$rename.cc:497:execute$5641_gate -> \Sum [14]
+Changing input A of cell $flatten\_371_.$auto$liberty.cc:108:parse_func_reduce$2834_gate ($_AND_): $auto$rename.cc:497:execute$5641_gate -> \Sum [14]
+Changing input A of cell $flatten\_375_.$auto$liberty.cc:108:parse_func_reduce$4318_gate ($_AND_): $auto$rename.cc:497:execute$5646_gate -> \Sum [15]
+Changing input A of cell $flatten\_375_.$auto$liberty.cc:61:parse_func_reduce$4320_gate ($_NOT_): $auto$rename.cc:497:execute$5646_gate -> \Sum [15]
+Changing input A of cell $add$/work/labs/07-implementation/rtl/accumulator.sv:13$2_gold ($add): { 1'0 \Sum_gold } -> { 1'0 \Sum }
+
+13. Executing HIERARCHY pass (managing design hierarchy).
+
+13.1. Analyzing design hierarchy..
+Top module:  \equiv
+
+13.2. Analyzing design hierarchy..
+Top module:  \equiv
+Removing unused module `\gate'.
+Removing unused module `\gold'.
+Removed 2 unused modules.
+
+14. Executing EQUIV_SIMPLE pass.
+Found 18 unproven $equiv cells (3 groups) in equiv:
+ Grouping SAT models for \Sum:
+  Trying to prove $equiv for \Sum [0]: failed.
+  Trying to prove $equiv for \Sum [1]: failed.
+  Trying to prove $equiv for \Sum [2]: failed.
+  Trying to prove $equiv for \Sum [3]: failed.
+  Trying to prove $equiv for \Sum [4]: failed.
+  Trying to prove $equiv for \Sum [5]: failed.
+  Trying to prove $equiv for \Sum [6]: failed.
+  Trying to prove $equiv for \Sum [7]: failed.
+  Trying to prove $equiv for \Sum [8]: failed.
+  Trying to prove $equiv for \Sum [9]: failed.
+  Trying to prove $equiv for \Sum [10]: failed.
+  Trying to prove $equiv for \Sum [11]: failed.
+  Trying to prove $equiv for \Sum [12]: failed.
+  Trying to prove $equiv for \Sum [13]: failed.
+  Trying to prove $equiv for \Sum [14]: failed.
+  Trying to prove $equiv for \Sum [15]: failed.
+  Trying to prove $equiv for \Valid: success!
+  Trying to prove $equiv for \Overflow: failed.
+Proved 1 previously unproven $equiv cells.
+
+15. Executing EQUIV_INDUCT pass.
+Found 17 unproven $equiv cells in module equiv:
+  Proving existence of base case for step 1. (8971 clauses over 3500 variables)
+  Proving induction step 1. (18559 clauses over 7194 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 2. (18560 clauses over 7194 variables)
+  Proving induction step 2. (28148 clauses over 10888 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 3. (28149 clauses over 10888 variables)
+  Proving induction step 3. (37737 clauses over 14582 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 4. (37738 clauses over 14582 variables)
+  Proving induction step 4. (47326 clauses over 18276 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 5. (47327 clauses over 18276 variables)
+  Proving induction step 5. (56915 clauses over 21970 variables)
+  Proof for induction step failed. Trying to prove individual $equiv from workset.
+  Trying to prove $equiv for \Sum [13]: failed.
+  Trying to prove $equiv for \Sum [12]: failed.
+  Trying to prove $equiv for \Sum [14]: failed.
+  Trying to prove $equiv for \Sum [15]: failed.
+  Trying to prove $equiv for \Sum [5]: failed.
+  Trying to prove $equiv for \Sum [9]: failed.
+  Trying to prove $equiv for \Overflow: failed.
+  Trying to prove $equiv for \Sum [6]: failed.
+  Trying to prove $equiv for \Sum [0]: failed.
+  Trying to prove $equiv for \Sum [1]: failed.
+  Trying to prove $equiv for \Sum [2]: failed.
+  Trying to prove $equiv for \Sum [8]: failed.
+  Trying to prove $equiv for \Sum [3]: failed.
+  Trying to prove $equiv for \Sum [10]: failed.
+  Trying to prove $equiv for \Sum [7]: failed.
+  Trying to prove $equiv for \Sum [11]: failed.
+  Trying to prove $equiv for \Sum [4]: failed.
+Proved 0 previously unproven $equiv cells.
+
+16. Executing EQUIV_STATUS pass.
+Found 18 $equiv cells in equiv:
+  Of those cells 1 are proven and 17 are unproven.
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5935: \Sum_gold [15] \Sum_gate [15]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5934: \Sum_gold [14] \Sum_gate [14]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5933: \Sum_gold [13] \Sum_gate [13]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5932: \Sum_gold [12] \Sum_gate [12]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5931: \Sum_gold [11] \Sum_gate [11]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5930: \Sum_gold [10] \Sum_gate [10]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5929: \Sum_gold [9] \Sum_gate [9]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5928: \Sum_gold [8] \Sum_gate [8]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5927: \Sum_gold [7] \Sum_gate [7]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5926: \Sum_gold [6] \Sum_gate [6]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5925: \Sum_gold [5] \Sum_gate [5]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5924: \Sum_gold [4] \Sum_gate [4]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5923: \Sum_gold [3] \Sum_gate [3]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5922: \Sum_gold [2] \Sum_gate [2]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5921: \Sum_gold [1] \Sum_gate [1]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5920: \Sum_gold [0] \Sum_gate [0]
+  Unproven $equiv $auto$equiv_make.cc:257:find_same_wires$5919: \Overflow_gold \Overflow_gate
+Found a total of 17 unproven $equiv cells.
+ERROR: Found 17 unproven $equiv cells in 'equiv_status -assert'.

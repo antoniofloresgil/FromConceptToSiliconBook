@@ -1,6 +1,12 @@
 # Integrated ASIC Flow with LibreLane {#sec-librelane}
 
-## Concepts {#librelane-concepts}
+Your OpenROAD script works. A colleague runs it a few months later and gets a different area and a new timing violation. The RTL has not changed. Was it the tool version, the cell library, a default value, or a setting that was typed once by hand and never written down?
+
+The previous chapters controlled each step. This one is about being able to repeat them all. LibreLane runs the flow from a single configuration and records every value it used, including those you did not choose. The price is a layer between you and the tools, and this chapter helps you decide when it is worth paying.
+
+The accumulator goes through the whole flow in this chapter, four times. The first run ends without an error, and its layout still has a problem. Finding out why is the most useful part.
+
+## One configuration, a repeatable flow {#librelane-concepts}
 
 LibreLane is open-source infrastructure for building and running digital ASIC implementation flows. It is the maintained successor to the OpenLane 2 codebase, now under the stewardship of the FOSSi Foundation. Rather than replacing the tools studied in the preceding chapter, it coordinates them: a reference flow named **Classic** runs a design through Yosys, OpenROAD, Magic, KLayout, Netgen and a set of checks to obtain a GDSII for suitable digital designs [@librelaneClassic].
 
@@ -117,7 +123,7 @@ For the examples in this chapter, select `sky130A` and the high-density standard
 
 ## The LibreLane design contract
 
-**Recipe status: adaptation template.** Resolve a LibreLane version, tool image and supported PDK before the commands below. `labs/07-implementation/config.yaml` and its referenced RTL/clock are checked for consistency and generic synthesis; the complete PDK-specific flow has not been executed by the automatic package.
+**Checked recipe** ([what the labels mean](../../appendices/reproducible-labs.qmd)): `labs/07-implementation/config.yaml` was run with LibreLane 3.0.20 and the SKY130 version that release expects. [Lab 27](../../labs/27-librelane/README.md) gives the exact image and commands, and keeps the reports.
 
 Each design directory contains a configuration file named `config.json`, `config.yaml`, `config.yml` or `config.tcl`. YAML and JSON are recommended: they are simpler, safer and easier to review than Tcl. Paths expressed with `dir::` are resolved relative to the design directory, which makes the configuration portable after cloning [@librelaneConfiguration].
 
@@ -138,7 +144,7 @@ Variables can be scoped to a PDK or standard-cell library. That is useful when t
 
 ### The effective configuration is the specification of a run
 
-The user configuration is deliberately small. LibreLane combines flow/PDK/library defaults and overrides, validates them and writes effective run configuration/state. Preserve those files using the names emitted by the selected release (the run tree below illustrates `config.json`); not every release writes a file named `resolved.json`. Identical user YAML can still run with different tools, PDK or defaults.
+The user configuration is deliberately small. LibreLane combines flow/PDK/library defaults and overrides, validates them and writes effective run configuration/state. In release 3.0.20 the file is called `resolved.json`. For the accumulator it holds more than 400 values, against the 14 written by hand. Identical user YAML can still run with different tools, PDK or defaults.
 
 Avoid silently relying on the latest PDK. For coursework and a book example, pin a known LibreLane release and PDK version in the project notes. For a real program, place those versions in CI and require a deliberate review for upgrades.
 
@@ -155,6 +161,7 @@ labs/07-implementation/
 ├── rtl/
 │   └── accumulator.sv
 ├── config.yaml
+├── pin_order.cfg
 ├── constraints.sdc
 └── tb_implementation.sv
 ```
@@ -180,6 +187,9 @@ CLOCK_PERIOD: 10.0
 FP_CORE_UTIL: 55
 PL_TARGET_DENSITY_PCT: expr::($FP_CORE_UTIL + 5)
 
+# One side for the controls, one for the operands, one for the results.
+IO_PIN_ORDER_CFG: dir::pin_order.cfg
+
 # Request the normal physical checks supported by the selected PDK.
 RUN_LINTER: true
 RUN_LVS: true
@@ -194,7 +204,7 @@ The source uses `logic`, `always_ff` and `always_comb`, so it must be parsed as 
 
 ### Step 2: constrain interface placement
 
-Leaving pins completely unconstrained is acceptable for an initial core experiment, but it is poor practice for a reusable macro. A pin-order file can place the clock and controls on one side and group the data buses. Create `pin_order.cfg`:
+Leaving pins completely unconstrained is acceptable for an initial core experiment, but it is poor practice for a reusable macro. A pin-order file can place the clock and controls on one side and group the data buses. The configuration above names it, and `pin_order.cfg` contains:
 
 ```text
 #N
@@ -213,13 +223,7 @@ Valid
 Overflow
 ```
 
-Then add this to `config.yaml`:
-
-```yaml
-FP_PIN_ORDER_CFG: dir::pin_order.cfg
-```
-
-The syntax uses regular expressions, hence the escaped brackets for buses. Check the final layout to verify that the exact port naming emitted by synthesis matches the expressions. Pin placement affects wire length, congestion and timing; it is a physical interface decision, not cosmetic formatting.
+Older releases called the variable `FP_PIN_ORDER_CFG`. The syntax uses regular expressions, hence the escaped brackets for buses. Check the final layout to verify that the exact port naming emitted by synthesis matches the expressions. Pin placement affects wire length, congestion and timing; it is a physical interface decision, not cosmetic formatting.
 
 ### Step 3: validate the environment and run synthesis only
 
@@ -235,13 +239,15 @@ The `--to` option stops after the named step. The run tag prevents this explorat
 
 ```text
 runs/synth-only/
-├── config.json          # resolved configuration for this run
-├── logs/
-├── reports/
-└── ... state information and step products ...
+├── resolved.json            # every value used, written or inherited
+├── flow.log, warning.log, error.log
+├── 01-verilator-lint/       # one numbered directory for each step
+├── ...
+├── 06-yosys-synthesis/      # its command, log, reports and states
+└── final/                   # the views produced so far
 ```
 
-Exact directory names can change between releases, but the principle does not: use the run's state, reports and resolved configuration, because output paths guessed from an old tutorial may be wrong. Verify the top module, source list, inferred flip-flops, unmapped cells, warnings and synthesis area. If the result contains unexpected latches, an unresolved module or no sequential cells, correct the RTL/source configuration first.
+This is the tree of release 3.0.20, and names can change in others. Verify the top module, source list, inferred flip-flops, unmapped cells, warnings and synthesis area. If the result contains unexpected latches, an unresolved module or no sequential cells, correct the RTL/source configuration first.
 
 ### Step 4: run the Classic flow
 
@@ -272,9 +278,42 @@ LibreLane resolves configuration, checks the PDK and source files, then drives t
 
 The Classic flow's step list is public and should be consulted for the installed release. A project can disable or substitute a step only when it has a documented reason and an equivalent verification plan [@librelaneClassic]. Record which configured steps actually ran: a successful command leaves disabled checks unrun, and they are not passes.
 
-### Step 5: inspect the result, as the exit code is not enough
+### Step 5: inspect the result, as the exit code is not enough {#sec-librelane-results}
 
-Start by reading the summarized metrics and the final timing reports. The critical questions are:
+The accumulator crosses the 76 steps in under a minute. The command ends with exit code 0, and the summary says that antenna, LVS and DRC have passed. It would be easy to stop reading here.
+
+A few lines earlier, a warning says that some signals change too slowly. Eleven pins exceed the limit for the time an edge may take, 0.75 ns, in a slow chip that is hot and has a low supply voltage. They all belong to one signal: a buffer that drives ten inputs. At room temperature and normal voltage, nothing fails.
+
+Why did the flow not stop? Because nobody asked it to. In this release, slow edges are only reported, and a setup failure stops the flow only at the typical condition. Those are defaults, recorded in `resolved.json` like any other. A second file makes the rule explicit:
+
+```yaml
+TIMING_VIOLATION_CORNERS: ["*"]
+MAX_SLEW_VIOLATION_CORNERS: ["*"]
+MAX_CAP_VIOLATION_CORNERS: ["*"]
+```
+
+The same layout now ends with exit code 2. A repair needs one more line, `MAX_FANOUT_CONSTRAINT: 6`, so that no cell drives more than six inputs:
+
+| Result | First run | Strict | Strict, repaired |
+| :--- | ---: | ---: | ---: |
+| Exit code | 0 | **2** | 0 |
+| Edges that are too slow | **11** | **11** | 0 |
+| Worst setup slack (ns) | +1.216 | +1.216 | +1.058 |
+| Worst hold slack (ns) | +0.137 | +0.137 | +0.143 |
+| Cells | 340 | 340 | 350 |
+| Cell area (µm²) | 3,130.5 | 3,130.5 | 3,258.1 |
+| Wire length (µm) | 6,914 | 6,914 | 7,880 |
+| DRC and LVS errors | 0 | 0 | 0 |
+
+: The accumulator in SKY130 at 10 ns, before and after the repair {#tbl-librelane-accumulator-runs}
+
+Slack is the worst of nine conditions: three combinations of process, voltage and temperature, each with three estimates of the wires. The repair costs 4% more cell area and 14% more wire.
+
+Two other attempts, made while preparing this chapter, did not work. Asking the repair step for more margin (`DESIGN_REPAIR_MAX_SLEW_PCT: 50`) or for attention to the slow condition (`RSZ_CORNERS`) left eleven failures in place. A setting with a promising name is still a hypothesis until a report confirms it.
+
+Two limits of this run are worth knowing. LibreLane warned that no constraint file had been given, so it used its own: inputs and outputs take 20% of the period. And the default flow does not prove that the final gates match the RTL. Lab 27 adds that proof for the repaired version: the 18 registers agree, and a netlist with one gate changed is rejected.
+
+For a design of your own, start with the summarized metrics and the final timing reports. The critical questions are:
 
 1. Did the flow select the intended `sky130A` PDK and `sky130_fd_sc_hd` library?
 2. Did every intended clock receive a period, and are there unconstrained paths?
@@ -295,19 +334,19 @@ The first command opens the OpenROAD database for physical inspection; the secon
 
 [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-librelane-controlled .learning-activity}
 
-Make a second configuration, `config-8ns.yaml`, identical except for:
+Ask for 125 MHz and change nothing else. A small file, `clock-8ns.yaml`, is enough, because LibreLane reads several configurations in order and the last value wins:
 
 ```yaml
 CLOCK_PERIOD: 8.0
 ```
 
-Run it with a new tag:
-
 ```bash
-librelane config-8ns.yaml --run-tag target-125MHz
+librelane config.yaml clock-8ns.yaml --run-tag target-125MHz
 ```
 
-Compare the resolved configuration, cell area, core area, worst setup slack, total negative slack, worst hold slack, buffer count, route DRC count and power estimate. Frequency alone is not a comparison. If 8 ns fails after routing but 10 ns passes, read the failing path and decide whether the correct action is a pipeline stage, a different microarchitecture, a lower target frequency, a floorplan change or an allowed library/constraint change.
+This run also ends with exit code 0. At the typical condition it has 3.058 ns to spare. In the slow, hot, low-voltage condition it misses setup by **0.216 ns**, and 22 pins have slow edges. DRC and LVS are clean, as before.
+
+The layout is well drawn and correctly connected, and it cannot be trusted at 125 MHz. The strict file would have said so with an error. Before choosing a remedy, read the failing path and decide between a pipeline stage, a different adder, a lower frequency and a change to the floorplan.
 
 ### Step 7: make an implementation record
 
@@ -445,15 +484,17 @@ Before declaring the accumulator or a larger SystemVerilog block fabrication-rea
 - Ownership and licenses for every RTL, macro, memory and standard-cell dependency.
 - Package, board, firmware and silicon-test plans.
 
+The flow can now be repeated from one configuration. Repeating a flow does not make its result fit for manufacture, and the next chapter takes up that question.
+
 ## Hands-on Experiments {#librelane-hands-on-experiments}
 
-For a book-wide IP example, use the common source/configuration manifest in @sec-complete-case. Its measured ASIC route uses direct OpenROAD and KLayout, and no LibreLane run is claimed. A managed-flow extension should consume the same three RTL modules and baseline parameters, declare a compatible PDK/library/SDC profile, and regenerate every result. Do not transplant the Nangate45 area/power/timing into a SKY130 LibreLane report or infer sign-off from the existing GDS readback.
+For a book-wide IP example, use the common source/configuration manifest in @sec-complete-case. Its measured ASIC route uses direct OpenROAD and KLayout; only the accumulator has been through LibreLane. A managed-flow extension should consume the same three RTL modules and baseline parameters, declare a compatible PDK/library/SDC profile, and regenerate every result. Do not transplant the Nangate45 area/power/timing into a SKY130 LibreLane report or infer sign-off from the existing GDS readback.
 
 ### Experiment 1: validate the baseline
 
 [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-librelane-01 .learning-activity}
 
-Run the accumulator at 10 ns. Make a one-page report containing the resolved PDK/library, cell and core area, worst setup/hold slack, count of route DRC markers, DRC/LVS result and final GDSII location. Inspect the OpenROAD view and identify the clock network and each grouped set of pins.
+Run the accumulator at 10 ns with [Lab 27](../../labs/27-librelane/README.md), or use its recorded reports. Make a one-page report containing the resolved PDK/library, cell and core area, worst setup/hold slack, count of route DRC markers, DRC/LVS result and final GDSII location. Inspect the OpenROAD view and identify the clock network and each grouped set of pins.
 
 ### Experiment 2: sweep placement density
 
@@ -471,7 +512,7 @@ Add a CI job that enters the pinned LibreLane environment, runs synthesis on eac
 
 [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-librelane-04 .learning-activity}
 
-Use the same RTL, 10 ns target and SKY130 library in the direct OpenROAD exercise and in LibreLane. Compare the visible inputs and outputs. Identify which Tcl choices LibreLane has taken from the PDK/default flow, and which design choices remain your responsibility. The expected lesson is not identical files or numbers; it is an understanding of why a reproducible managed flow is valuable after the underlying physical stages are understood.
+Use the same RTL, 10 ns target and SKY130 library in the direct OpenROAD exercise and in LibreLane. Compare the visible inputs and outputs. Identify which Tcl choices LibreLane has taken from the PDK/default flow, and which design choices remain your responsibility. Neither @sec-small-asic nor the study in @sec-openroad-study can stand in for the direct run, because both use another library. The expected lesson is not identical files or numbers; it is an understanding of why a reproducible managed flow is valuable after the underlying physical stages are understood.
 
 <!-- chapter-review:librelane -->
 

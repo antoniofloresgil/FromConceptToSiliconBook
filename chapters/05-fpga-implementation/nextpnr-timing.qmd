@@ -4,7 +4,11 @@
 
 []{#ref-bitstream .reference-destination}
 
-## Concepts {#nextpnr-timing-concepts}
+A synthesized netlist says which elements a design needs. It does not say how far apart they are. Two registers that look adjacent in the RTL can end up on opposite sides of the device, and the signal between them has to make the journey within one clock period.
+
+So the question of the last chapter, *does it fit?*, is followed by a harder one: *is it fast enough?* This chapter places and routes the design, finds its slowest path, and uses that path to decide what to change. The accelerator will need that decision before the chapter ends.
+
+## Distance, delay and the slowest path {#nextpnr-timing-concepts}
 
 []{#ref-nextpnr-timing-concepts .reference-destination}
 
@@ -60,9 +64,9 @@ For a same-clock register-to-register path, the available time is the period aft
 
 Timing closure shows that the paths meet their constraints; functional correctness, CDC safety and DDR calibration are separate questions. Configuration changes, debug instrumentation and routing seeds can all move the result, so repeat the affected checks instead of reusing an old frequency.
 
-## Implementation {#nextpnr-timing-implementation}
+## Place, route and program a design {#nextpnr-timing-implementation}
 
-**Recipe status: adaptation template.** Provide the pinned XC7 tools/database, generated netlist, constraints and firmware described by the selected Wally snapshot. Routing and bitstream commands require those external inputs.
+**Adaptation template** ([what the labels mean](../../appendices/reproducible-labs.qmd)): supply the pinned XC7 tools and database, the netlist, the constraints and the firmware of the selected Wally snapshot.
 
 
 ### nextpnr-xilinx and Project X-Ray
@@ -266,7 +270,7 @@ These figures describe the block alone, without board pins; @sec-complete-closur
 Students without a board follow the alternatives below and the deliverables in @sec-no-board. The physical experiments remain available for students with hardware. No experiment requires buying a board to complete the assessed course.
 
 1. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-01 .learning-activity} — Build the Nexys Video configuration and identify the generated JSON, routed JSON, report, FASM, frames and bitstream files.
-2. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-02 .learning-activity} — Request 50 MHz instead of 40 MHz without changing RTL. Compare the timing reports and explain why a failing 50 MHz report must not be ignored merely because the 40 MHz configuration runs.
+2. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-02 .learning-activity} — Request 50 MHz instead of 40 MHz without changing RTL. Compare the timing reports and explain why a failing 50 MHz report must not be ignored merely because the 40 MHz configuration runs. Compare your answer with @sec-answer-failing-frequency.
 3. [Advanced · C3 · board](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-03 .learning-activity} — Add an LED heartbeat generated from the synchronized system clock. Program SRAM and confirm it after every reset before debugging the processor.
 4. [Advanced · C3](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-04 .learning-activity} — Disconnect or rename one XDC port in a copy of the exercise. Observe the implementation error/warning, restore the constraint and verify that the pin name matches the top-level port exactly.
 5. [Advanced · C0 · board](../../learning-paths.qmd#sec-path-labels){#act-nextpnr-timing-05 .learning-activity} — Program only SRAM, power-cycle the board and confirm that the configuration vanishes. Then, after following the board-specific procedure, compare this with a deliberately programmed flash image.

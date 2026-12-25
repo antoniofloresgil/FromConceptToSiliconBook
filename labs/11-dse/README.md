@@ -32,7 +32,7 @@ Use `--bits 2` for a single smoke configuration or `--bits 1 2 4` for the full s
 
 The script reuses the pinned-source exporter and ELF loader from the executable
 project. Acquire the clone from `https://github.com/antoniofloresgil/cvw.git`:
-the pinned commit is in that fork, not in upstream `openhwgroup/cvw`.
+the pinned commit is in that fork, not in upstream `openhwfoundation/cvw`.
 Revision `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` is exported with license
 and source hashes. The supplied clone's branch remains unchanged.
 `tb_wally_dse.sv` derives rv32imc with caches, internal memories and prediction

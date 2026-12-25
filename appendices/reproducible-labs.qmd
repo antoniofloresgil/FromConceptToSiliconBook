@@ -24,7 +24,7 @@ cd FromConceptToSiliconBook
 | Status | Meaning | Examples |
 | --- | --- | --- |
 | **Checked recipe** | Executed with recorded tools/inputs and stated scope | Automatic labs; real Wally accelerator/divider runs; older Sail signature test |
-| **Adaptation template** | Review external versions, paths, technology or API options first | Physical Tcl, board programming, modern Sail command, gem5 sketch |
+| **Adaptation template** | Review external versions, paths, technology or API options first | Physical Tcl, board programming, modern Sail command |
 | **Exercise** | Implement/extend a design or check and produce new evidence | New accelerator features and full-SoC scenarios |
 
 : Recipe status values, their meaning and examples {#tbl-reproducible-labs-recipe-status-values-meaning}
@@ -301,6 +301,8 @@ The chapters name revisions, images and builds by a short form. This table is th
 | `3b30ba6` | Wally fork `antoniofloresgil/cvw`, commit | `3b30ba6b6519bd2c26c1437e6d61f632a35cef6c` |
 | `8f178fc` | nextpnr-Xilinx, commit | `8f178fc6a6d4dfbc57bef66c3ccff34d558047d5` |
 | `fd3e27cf` | OpenROAD flow image, by digest | `openroad/orfs@sha256:fd3e27cf1788815be526e86fbe449310d1114bf256fd6c7af9dced6eaf12c699` |
+| LibreLane 3.0.20 | LibreLane image, by digest | `ghcr.io/librelane/librelane@sha256:071e8621cccdeffaa00dcc51b36f1e37b1f03aa38bb8d16884e5619fe2243868` |
+| SKY130 | Process files used by that release | `8afc8346a57fe1ab7934ba5a6056ea8b43078e71` |
 | OpenROAD 24Q3 | Build inside that image | `24Q3-11382-g61879bec53` |
 | Yosys 0.70 | OSS CAD Suite build for ECP5 | `0.70+16` |
 | nextpnr 0.11.1 | OSS CAD Suite build for ECP5 | `0.11.1-63-g44a6c739` |
@@ -377,9 +379,11 @@ The [measured OpenROAD study](../labs/16-openroad-study/README.md) uses the reco
 
 [Lab 26](../labs/26-rtl-to-layout/README.md) uses the same image for the complete small flow of @sec-small-asic, from SystemVerilog to a layout that passes DRC and LVS. One command runs it, outside `run all`. `python labs/26-rtl-to-layout/verify_reference.py` recomputes the published numbers from the saved reports without running the tools.
 
+[Lab 27](../labs/27-librelane/README.md) takes the same accumulator through LibreLane for @sec-librelane. It uses its own image and the SKY130 process files, outside `run all`. `python labs/27-librelane/verify_reference.py` checks the saved reports of its four runs.
+
 The standalone [formal FIFO practice](../labs/15-formal/README.md) supports @sec-formal-verification using the existing teaching image. Run `python labs/15-formal/run.py` as its container command; its guide gives Linux/WSL and PowerShell recipes. It records BMC, induction/equivalence, reachability/vacuity controls, the defect counterexample and repaired/faulty simulation regression under `labs/build/formal/`. It runs explicitly outside the nine automatic entries and is checked separately by CI. Its FIFO equivalence proof does not close `DP-EQUIV` for the accelerator.
 
-Use @sec-verification-methodology for the requirement-driven hierarchy from RTL to physical release and production test. The package includes `labs/verification/project-plan.json`, a reusable plan template and an evidence collector. After the standalone and real Wally runs, generate `verification-evidence.json` using the commands in that chapter. Current source/artifact identities and expected checker completions are checked; equivalence, measured cross coverage, timing, physical and manufacturing obligations remain visible where unexecuted. This dossier complements the runner report rather than turning a simulation PASS into a physical qualification.
+To gather the results of these laboratories into one record, use the plan template and the evidence collector described in [the project appendix](executable-project.qmd#executable-project-verification-plan-and-evidence-collection).
 
 ## Reproduce the architectural-exploration study
 
@@ -447,4 +451,4 @@ The [boot chapter](../chapters/04-soc-architecture/boot-software-stack.qmd) and 
 
 This checked one-hart RV64 practice runs QEMU `virt`, explicit OpenSBI dynamic firmware and a compiled supervisor ELF offline. It records the DTB/DTS, linker map, UART log, package versions and firmware/source/output hashes under `labs/build/boot/`. It tests the supervisor handoff and selected SBI calls, then shuts down through SRST. It is optional, outside the nine automatic labs and current publication gate.
 
-The image pins its Ubuntu base but installs available package versions; archive the image and its report to reproduce that installation. The Linux kernel/initramfs sequence has its own source version and evidence. QEMU success says nothing about a bootable Wally FPGA platform. OpenSBI, Linux and QEMU remain external projects with their own licenses; their source trees and guest images are not bundled in the practice ZIP.
+The image pins its Ubuntu base but installs available package versions; archive the image and its report to reproduce that installation. The Linux kernel/initramfs sequence has its own source version and evidence. A bootable Wally FPGA platform is a separate result. OpenSBI, Linux and QEMU remain external projects with their own licenses; their source trees and guest images are not bundled in the practice ZIP.

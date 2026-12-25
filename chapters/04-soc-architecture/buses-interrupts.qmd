@@ -8,7 +8,7 @@ Distinguish a **protocol** from an **implementation**. Wally's EBU/uncore path u
 
 The AXI4-Lite endpoint, the APB GPIO, a byte FIFO, a PWM unit and their C drivers are checked by `python labs/run.py run mmio` in the [laboratory package](../../appendices/reproducible-labs.qmd), for channel independence, event handling, byte masks and driver compilation.
 
-## Concepts {#buses-interrupts-concepts}
+## Agreements between blocks {#buses-interrupts-concepts}
 
 ### From core to uncore
 
@@ -234,7 +234,7 @@ AW and W are independent: address first, data first and simultaneous arrival are
 
 Exchanging address and data arrival must not break the design. Each accepted payload needs storage or an equivalent control mechanism. AXI4 requires B to follow acceptance of the write address and final data beat; in Lite the only beat is also the final beat. Address acceptance alone cannot generate a successful write response.
 
-B itself may stall. A pending response cannot disappear or be replaced while BREADY is low. The response reports the outcome defined by the transaction's attributes and destination contract; it says nothing about global ordering.
+B itself may stall. A pending response cannot disappear or be replaced while BREADY is low. The response reports the outcome defined by the transaction's attributes and destination contract; global ordering needs its own mechanism.
 
 #### Read snapshots and side effects
 
@@ -404,7 +404,7 @@ For a pipeline, a precise trap must avoid unintended younger effects and duplica
 
 ![Machine-mode trap entry and return with direct mtvec. Hardware records the resume address and cause, saves and clears the interrupt enable and the previous privilege, and jumps to the handler base; software saves the registers it clobbers, and mret restores the state. The figure is conceptual: nesting, stack switching and vectored mode are not drawn.](../../figures/buses-trap-entry-return.svg){#fig-buses-trap-entry-return width=100% fig-alt="Hardware at trap entry, handler software and mret as three steps with the state each one changes"}
 
-## Implementation {#buses-interrupts-implementation}
+## Building the bus and interrupt path {#buses-interrupts-implementation}
 
 ### Following Wally's request path
 
@@ -706,6 +706,8 @@ void machine_trap(void) {
 Compile for the selected ISA/ABI and inspect the assembly. An integer-only exercise should avoid floating-point/vector instructions in the handler and callees unless their state is explicitly managed. Systems with nesting, stack switching or multiple privilege modes need a more complete entry convention.
 
 An asynchronous interrupt normally resumes interrupted execution; advancing `mepc` by four would be wrong. Advancing the PC is specific to exceptions, and compressed instructions need not occupy four bytes. The example treats synchronous exceptions as fatal so an invalid access is not accidentally hidden by interrupt handling.
+
+The processor can now reach a device through a bus, and the device can call for attention. The next chapter builds the devices themselves and asks what their registers should promise to software.
 
 ## Hands-on Experiments {#buses-interrupts-hands-on-experiments}
 

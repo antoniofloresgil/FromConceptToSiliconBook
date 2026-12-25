@@ -6,7 +6,7 @@ This chapter establishes the reasoning tools needed before studying Wally: small
 
 The units built here, an ALU, a register file and an iterative multiplier, are checked by `python labs/run.py run foundations` in the [laboratory package](../../appendices/reproducible-labs.qmd). The multiplier is tested at widths 1, 8 and 32, with every operand pair at width 8, and the test covers its latency, its output stalls and a reset in the middle of an operation.
 
-## Concepts {#microarchitecture-concepts}
+## From instructions to state and paths {#microarchitecture-concepts}
 
 ### Start with a state transition
 
@@ -168,7 +168,7 @@ Maintain a configuration record with source revision, elaboration parameters, me
 
 For functional comparison, observe retired architectural effects. For performance, observe elapsed cycles and well-defined events. Simulation-only testbench counters are not automatically software-readable PMU hardware.
 
-## Implementation {#microarchitecture-implementation}
+## Three small units, built and checked {#microarchitecture-implementation}
 
 ### A complete RV32 arithmetic unit
 
@@ -423,6 +423,8 @@ Two mistakes are common. Fewer cycles do not mean a faster implementation, becau
 [Preparation · C0](../../learning-paths.qmd#sec-path-labels){#act-microarchitecture-review .learning-activity}
 
 Trace one iterative multiplication from acceptance to completion. Count updates and identify the critical feedback operation using the supplied waveform.
+
+Compare your answer with @sec-answer-iterative-multiplier.
 
 ## Where this appears in Wally {#review-microarchitecture-wally .unnumbered .unlisted}
 
