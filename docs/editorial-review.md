@@ -1,8 +1,9 @@
 # Editorial review and improvement plan
 
 Working plan for bringing the book to a publishable edition. It covers pacing,
-the narrative thread, content, overflow and the obstacles to a commercial
-release. Tick items as they land. Delete this file, or move it to
+the narrative thread, content, overflow and the obstacles to publication. On
+26 December 2026 the author decided to keep the book open and not to sell it;
+earlier remarks about a commercial release are superseded. Tick items as they land. Delete this file, or move it to
 `docs/audits/`, when the plan is finished.
 
 - **Baseline:** commit `be9f5a9`, 24 December 2026; PDF of 664 pages.
@@ -120,11 +121,11 @@ Start these first in calendar time. Several depend on other people.
   its three crops are gone from the current tree, along with their notices. They
   remain in the Git history and in releases already published; decide whether that
   needs action when taking legal advice under P2.
-- [ ] **P2. Licence and business model.** The text is offered under CC BY-SA 4.0,
-  which lets anyone redistribute it, including commercially. Most publishers will
-  want to settle this before a contract. Decide between an open edition with paid
-  print, and different terms for future editions. Copies already released keep
-  their licence. Take legal advice, including on GPL files in the labs.
+- [x] **P2. Licence and business model.** **Decided (26 December 2026):** the
+  book keeps its current licences, CC BY-SA 4.0 for text and figures and MIT for
+  code, and is not planned for sale. The GPL files in the labs are declared as
+  exceptions in `NOTICE.md`. The former Figure 7.13 remains in the Git history;
+  whether to act on that is still the author's choice.
 - [x] **P3. Dependence on one textbook.** Chapters cite Harris et al. 55 times.
   `spike-sail.qmd` (19, 35, 55, 68, 169, 197), `wally-style.qmd:3` and
   `hsd-coursework.qmd` (13, 17, 35) refer to a "supplied edition", "the PDF" or
@@ -136,9 +137,9 @@ Start these first in calendar time. Several depend on other people.
   maintained errata and compatibility page, and keep version numbers out of prose
   unless the result depends on them. Done: the preface points to the version tables
   and to the repository for errors. A maintained errata page is the author's commitment.
-- [ ] **P6. Missing parts of a commercial book.** Preface, author biography,
-  acknowledgements, page-numbered index check, ISBN and copyright page, errata
-  address and back-cover copy. Ask one teacher or practitioner for a foreword.
+- [ ] **P6. Author's texts.** A short biography and acknowledgements. A foreword by
+  a teacher or practitioner and an ISBN are optional. Back-cover copy is dropped,
+  because the book is not sold.
 - [x] **P7. Upstream name.** Confirm the current name of the Wally upstream
   organization and use it consistently beside the fork. It is `openhwfoundation/cvw`;
   `openhwgroup/cvw` redirects there.
@@ -218,12 +219,12 @@ chapter" wording follow it.
 - [x] **R4b.** Extend the map from 1,584 words by absorbing the flow overview that
   OpenROAD and LibreLane repeat (with C7). The map keeps the only copy of the flow
   figure, and Lab 26 gives it a complete worked example.
-- [ ] **R5. Trim the long chapters.** Read each in full first. Targets: security
+- [x] **R5. Trim the long chapters.** Read each in full first. Targets: security
   5,000 words, boot 5,000, other architectures 4,500, multicore 4,800, clocking
   4,000 after R3. All were read and their repetition removed; only clocking meets its
   target. In the metric of the progress note below, security keeps about 6,650 words,
-  other architectures 5,830 and multicore 6,350. Going further means dropping topics,
-  which is an author decision.
+  other architectures 5,830 and multicore 6,350. Going further would mean dropping
+  topics. **Decided:** no chapter is withdrawn, so the present lengths stand.
 - [x] **R6. Finish the Nexys Video chapter.** It ends on unresolved DDR3. Close on
   the result that was obtained and make DDR3 a clearly labelled next step.
 - [x] **R7. Give each part a half-page opening**: the question it answers and what
@@ -323,7 +324,7 @@ The review blocks now total about 4,600 words, near the C4 target.
 | Step | Items | Size | Depends on |
 | --- | --- | --- | --- |
 | 1 | O1–O10, P1, R1–R4a | Done | Nothing |
-| 2 | P2, P4, P7 started | Decisions and letters | Author |
+| 2 | P2 and P7 done; P4 open | Letters to reviewers | Author |
 | 3 | T1–T19 | Done | Step 1 |
 | 4 | R4b, R7 | About 1,500 words | Step 1 |
 | 5 | C1–C8, R5, R6 and P3 per chapter | The main edit; one part per pull request | Step 4 |
@@ -367,7 +368,7 @@ A step is finished when:
 | # | Decision | Recommendation |
 | --- | --- | --- |
 | D1 | Figure 7.13: permission or redraw | **Decided:** redrawn |
-| D2 | Open licence with paid print, or a conventional contract | Settle before approaching publishers |
+| D2 | Open licence with paid print, or a conventional contract | **Decided:** current open licences kept; not sold |
 | D3 | New chapter order | **Decided:** accepted and applied |
 | D4 | Name of the episodes | "The accelerator at this stage" |
 | D5 | LibreLane and PMU: run or reduce | Run LibreLane; relabel the PMU chapter |
