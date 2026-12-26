@@ -359,7 +359,8 @@ A step is finished when:
   gem5, OpenROAD, Yosys with nextpnr, Sail and Spike.
 - [x] The FPGA chapter describes DDR3 at `3b30ba6` as unresolved, while later
   revisions of the fork document Linux booting from it. **Decided:** the
-  chapter stays at `3b30ba6` and a note points to the later result.
+  chapter stays at `3b30ba6`, a note points to the later result, and the
+  section closes with the two tool-flow faults that the fork's report found.
 
 ## 10. Decisions for the author
 
